@@ -174,7 +174,7 @@ impl StorageStore {
                 .ok()
                 .flatten()
                 .unwrap_or_default();
-            use crate::loop_guard::{LoopGuard, LoopStop, RecoveryDecision};
+            use crate::loop_guard::{LoopGuard, RecoveryDecision};
             use std::sync::atomic::Ordering;
 
             let mut offered_tools = crate::loop_guard::focus_tools_for_turn(mode, &turn_prompt_for_tools);
@@ -199,7 +199,7 @@ impl StorageStore {
             let mut guard = LoopGuard::new();
             let mut pending_notices: Vec<String> = Vec::new();
             let mut lsp_notified_statuses = std::collections::HashSet::new();
-            let mut rounds_done: u32 = 0;
+            let mut step_seq: u64 = 0;
             let mut last_prompt_tokens: u64 = 0;
             let goal_store = tessari_chat_infrastructure::tools::shared_goal_store();
             let mut goal_authority =
@@ -548,6 +548,12 @@ impl StorageStore {
                         pending_notices.push(reminder);
                     }
                 }
+                if let Some(reason) = guard.end_step() {
+                    let note = reason.note();
+                    record_event(&event_log, &log_file, "stream", note.as_str());
+                    let _ = append_chat_row(&chats, chat_id, Role::Assistant, note, 0, 0).await;
+                    break;
+                }
 
                 if outcome.calls.is_empty() && !outcome.unread {
                     if !outcome.text.trim().is_empty() {
@@ -584,7 +590,7 @@ impl StorageStore {
                         }
                     }
                     // Automatic goal continuation (dsh goal-round driver): only in modes
-                    // that offer update_goal, never after Stop, bounded by the loop ceiling.
+                    // that offer update_goal, bounded by the goal's own max_goal_rounds.
                     if matches!(
                         mode,
                         tessari_chat_ui::ComposerMode::Auto | tessari_chat_ui::ComposerMode::AskFirst
@@ -594,16 +600,6 @@ impl StorageStore {
                             chat_id.to_string().as_str(),
                             goal_store,
                         ) {
-                            if rounds_done >= crate::loop_guard::ABSOLUTE_MAX_ROUNDS {
-                                let note = LoopStop::RoundCeiling.note();
-                                record_event(&event_log, &log_file, "stream", note.as_str());
-                                let _ = append_chat_row(
-                                    &chats, chat_id, Role::Assistant, note, 0, 0,
-                                )
-                                .await;
-                                break;
-                            }
-                            rounds_done = rounds_done.saturating_add(1);
                             if let Some(reason) = guard.end_step() {
                                 record_event(&event_log, &log_file, "stream", reason.note().as_str());
                                 let _ = append_chat_row(
@@ -633,15 +629,6 @@ impl StorageStore {
                         )
                         .await;
                         if !sub_notices.is_empty() {
-                            if rounds_done >= crate::loop_guard::ABSOLUTE_MAX_ROUNDS {
-                                let note = LoopStop::RoundCeiling.note();
-                                let _ = append_chat_row(
-                                    &chats, chat_id, Role::Assistant, note, 0, 0,
-                                )
-                                .await;
-                                break;
-                            }
-                            rounds_done = rounds_done.saturating_add(1);
                             if let Some(reason) = guard.end_step() {
                                 record_event(&event_log, &log_file, "stream", reason.note().as_str());
                                 let _ = append_chat_row(
@@ -684,12 +671,9 @@ impl StorageStore {
                         )
                         .await;
                         if let Some(d) = st_out.deny_reason {
-                            if rounds_done < crate::loop_guard::ABSOLUTE_MAX_ROUNDS {
-                                stop_continued = true;
-                                pending_notices.push(d);
-                                rounds_done = rounds_done.saturating_add(1);
-                                continue;
-                            }
+                            stop_continued = true;
+                            pending_notices.push(d);
+                            continue;
                         }
                     }
                     break;
@@ -877,7 +861,7 @@ impl StorageStore {
                         )
                     {
                         let decided = {
-                            let id = format!("ap-{rounds_done}-{index}");
+                            let id = format!("ap-{step_seq}-{index}");
                             let (tx, mut rx) = tokio::sync::oneshot::channel();
                             *tool_approval_slot.lock().await = Some(PendingApproval {
                                 id: id.clone(),
@@ -1009,7 +993,7 @@ impl StorageStore {
                         match tessari_chat_infrastructure::tools::parse_ask_user_questions(arguments) {
                             Err(error) => format!("error: {error}"),
                             Ok(items) => {
-                                let qid = format!("uq-{rounds_done}-{index}");
+                                let qid = format!("uq-{step_seq}-{index}");
                                 let questions: Vec<tessari_chat_ui::UserQuestionItem> = items
                                     .iter()
                                     .map(|q| tessari_chat_ui::UserQuestionItem {
@@ -1158,7 +1142,6 @@ impl StorageStore {
                         output: pruned.chars().take(4_000).collect(),
                         failed,
                     }));
-                    guard.observe_result(name, arguments, failed, &pruned);
                     if let Err(error) = append_chat_row(
                         &chats,
                         chat_id,
@@ -1222,21 +1205,7 @@ impl StorageStore {
                     break;
                 }
                 if !outcome.calls.is_empty() {
-                    if let Some(reason) = guard.end_step() {
-                        record_event(&event_log, &log_file, "stream", reason.note().as_str());
-                        let _ = append_chat_row(
-                            &chats, chat_id, Role::Assistant, reason.note(), 0, 0,
-                        )
-                        .await;
-                        break;
-                    }
-                    rounds_done = rounds_done.saturating_add(1);
-                    if rounds_done >= crate::loop_guard::ABSOLUTE_MAX_ROUNDS {
-                        let note = LoopStop::RoundCeiling.note();
-                        record_event(&event_log, &log_file, "stream", note.as_str());
-                        let _ = append_chat_row(&chats, chat_id, Role::Assistant, note, 0, 0).await;
-                        break;
-                    }
+                    step_seq = step_seq.saturating_add(1);
                 }
                 if outcome.unread {
                     match guard.request_recovery(true) {

@@ -16,8 +16,6 @@ use tessari_chat_types::{ChatId, EngineId, MessageId};
 use tessari_chat_ui::views::StreamEvent;
 use tessari_chat_ui::ComposerMode;
 
-const MAX_CHILD_TOOL_ROUNDS: u32 = 12;
-
 #[derive(Clone)]
 pub(crate) struct ChildContext {
     pub engine: Arc<dyn Engine>,
@@ -111,7 +109,8 @@ pub(crate) async fn run_child_agent_turn(
     let mut last_finish: Option<String> = None;
     let noop_send: &(dyn Fn(std::result::Result<StreamEvent, String>) + Sync) = &|_| {};
 
-    for _round in 0..MAX_CHILD_TOOL_ROUNDS {
+    let mut guard = crate::loop_guard::LoopGuard::new();
+    loop {
         if cancel.load(Ordering::Relaxed) || ctx.cancel.load(Ordering::Relaxed) {
             return Ok(ChildTurnOutput {
                 text: last_text,
@@ -190,6 +189,19 @@ pub(crate) async fn run_child_agent_turn(
 
         let mut notices = Vec::new();
         for call in &outcome.calls {
+            if let Some(reminder) = guard.observe_call(&call.name, &call.arguments) {
+                notices.push(reminder);
+            }
+        }
+        if guard.end_step().is_some() {
+            return Ok(ChildTurnOutput {
+                text: last_text,
+                cancelled: false,
+                finish_reason: Some("repeat_loop".to_string()),
+                messages: convo,
+            });
+        }
+        for call in &outcome.calls {
             let gate = crate::tool_gate::decide_tool_gate(
                 ctx.mode,
                 is_read_only(&call.name),
@@ -265,13 +277,6 @@ pub(crate) async fn run_child_agent_turn(
             }
         }
     }
-
-    Ok(ChildTurnOutput {
-        text: last_text,
-        cancelled: false,
-        finish_reason: last_finish.or_else(|| Some("round_limit".to_string())),
-        messages: convo,
-    })
 }
 
 pub(crate) fn cleanup_child_processes(child_owner: &str) {

@@ -70,7 +70,7 @@ impl Engine for PartialThenFailEngine {
     }
 }
 
-fn build_store_with_engine(
+pub(crate) fn build_store_with_engine(
     base: &std::path::Path,
     storage: &Storage,
     engine: Arc<dyn Engine>,

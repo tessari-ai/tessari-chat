@@ -54,103 +54,137 @@ fn test_third_consecutive_repeat_gives_gentle_reminder_fifth_detailed_no_stop() 
 }
 
 #[test]
-fn test_progress_guard_allows_long_productive_work() {
+fn test_different_arg_calls_in_5s_never_stop() {
     let mut guard = LoopGuard::new();
-    for step in 0..30 {
-        let path = format!("file_{step}.txt");
-        let content = format!("unique content {step}");
-        guard.observe_call("read_file", &path);
-        guard.observe_result("read_file", &path, false, &content);
-        assert_eq!(guard.end_step(), None, "step {step} made new progress");
+    for i in 0..40u64 {
+        let args = format!(r#"{{"file_path":"file_{i}.txt"}}"#);
+        guard.observe_call_at("read", &args, i * 100);
+        assert_eq!(
+            guard.end_step(),
+            None,
+            "different file_path calls must never hit a round/progress stop (i={i})"
+        );
     }
 }
 
 #[test]
-fn test_progress_guard_stops_repeated_work_after_four_repeats() {
+fn test_identical_canonical_calls_16_in_60s_stop_as_tight_repeat() {
     let mut guard = LoopGuard::new();
-    // Strata initializes sinceNew=1 on the first new result, so the 4th
-    // identical result reaches REPEATED_RESULT_LIMIT = 4 ("Four copies").
-    for repeat in 0..4 {
-        guard.observe_call("list_files", "{}");
-        guard.observe_result("list_files", "{}", false, "(empty)");
-        let outcome = guard.end_step();
-        if repeat < 3 {
-            assert_eq!(outcome, None, "result {} still below limit", repeat + 1);
+    for i in 0..15u64 {
+        let args = if i.is_multiple_of(2) {
+            r#"{"pattern":"*.same","path":"."}"#
         } else {
-            assert_eq!(outcome, Some(LoopStop::RepeatedWork));
-        }
-    }
-}
-
-#[test]
-fn test_progress_guard_stops_no_progress_after_twelve_error_steps() {
-    let mut guard = LoopGuard::new();
-    for step in 0..12 {
-        let path = format!("missing_{step}.txt");
-        guard.observe_result("read_file", &path, true, "error: not found");
-        let outcome = guard.end_step();
-        if step < 11 {
-            assert_eq!(outcome, None);
-        } else {
-            assert_eq!(outcome, Some(LoopStop::NoProgress));
-        }
-    }
-}
-
-#[test]
-fn test_alternating_ab_with_no_new_results_stops_as_no_progress() {
-    let mut guard = LoopGuard::new();
-    let mut stop_at = None;
-    for step in 1..=20 {
-        let (name, args) = if step % 2 == 1 {
-            ("list_files", "{\"path\":\"a\"}")
-        } else {
-            ("dir_tree", "{\"path\":\"b\"}")
+            r#"{ "path": ".", "pattern": "*.same" }"#
         };
-        guard.observe_result(name, args, false, "same old answer");
-        if let Some(reason) = guard.end_step() {
-            stop_at = Some((step, reason));
-            break;
-        }
+        guard.observe_call_at("glob", args, i * 500);
+        assert_eq!(
+            guard.end_step(),
+            None,
+            "15 identical calls inside 60 s are still below threshold {i}"
+        );
     }
-    // Alternating A,B reaches 4 accumulated repeats on B at step 8 (Strata sinceNew map semantics).
-    assert_eq!(stop_at, Some((8, LoopStop::RepeatedWork)));
+    guard.observe_call_at("glob", r#"{"path":".","pattern":"*.same"}"#, 8_000);
+    assert_eq!(
+        guard.end_step(),
+        Some(LoopStop::TightRepeatLoop),
+        "16th canonical-identical call within 60 s triggers TightRepeatLoop"
+    );
+    let note = LoopStop::TightRepeatLoop.note();
+    assert!(
+        note.contains("16") && note.contains("60 s"),
+        "note names count and window: {note}"
+    );
 }
 
 #[test]
-fn test_recovery_budgets_share_two_prompt_cap_and_tool_fixes_reset_on_success() {
+fn test_identical_calls_spaced_over_160s_never_stop() {
     let mut guard = LoopGuard::new();
-    // Unread fix 1 -> nudge; a successful tool resets consecutive fix count.
-    match guard.request_recovery(true) {
-        RecoveryDecision::Nudge(text) => assert!(text.contains("could not be read")),
-        other => panic!("expected nudge 1, got {other:?}"),
+    for i in 0..16u64 {
+        let elapsed_ms = i * 10_000;
+        guard.observe_call_at("glob", r#"{"pattern":"*.same"}"#, elapsed_ms);
+        assert_eq!(
+            guard.end_step(),
+            None,
+            "identical calls spaced 10 s apart (t={elapsed_ms} ms) are not a 60 s tight loop"
+        );
     }
-    guard.observe_result("read_file", "{}", false, "file content ok");
-    // Recovery prompt 2 (shared budget now exhausted after this one).
-    match guard.request_recovery(true) {
-        RecoveryDecision::Nudge(_) => {}
-        other => panic!("expected nudge 2, got {other:?}"),
-    }
-    // Third attempt exceeds shared MAX_RECOVERY_PROMPTS = 2.
-    assert_eq!(
-        guard.request_recovery(false),
-        RecoveryDecision::Stop(LoopStop::RecoveryLimit)
-    );
+}
 
-    // Two malformed fixes in a row with NO successful tool call in between hit MAX_TOOL_FIXES.
-    let mut guard2 = LoopGuard::new();
-    assert!(matches!(
-        guard2.request_recovery(true),
-        RecoveryDecision::Nudge(_)
-    ));
-    assert!(matches!(
-        guard2.request_recovery(true),
-        RecoveryDecision::Nudge(_)
-    ));
+#[test]
+fn test_interleaved_below_threshold_never_stops_but_tight_cluster_does() {
+    let mut guard = LoopGuard::new();
+    for i in 0..60u64 {
+        let name = match i % 4 {
+            0 => ("glob", r#"{"pattern":"A"}"#),
+            1 => ("glob", r#"{"pattern":"B"}"#),
+            2 => ("glob", r#"{"pattern":"A2"}"#),
+            _ => ("read", r#"{"file_path":"C"}"#),
+        };
+        guard.observe_call_at(name.0, name.1, i * 50);
+        assert_eq!(
+            guard.end_step(),
+            None,
+            "interleaved keys stay below threshold"
+        );
+    }
+
+    let mut tight = LoopGuard::new();
+    for i in 0..48u64 {
+        let key = i % 12;
+        tight.observe_call_at("read", &format!(r#"{{"file_path":"f_{key}.rs"}}"#), i * 50);
+        assert_eq!(
+            tight.end_step(),
+            None,
+            "12 interleaved keys of count 4 never reach 16"
+        );
+    }
+    for i in 0..15u64 {
+        tight.observe_call_at("glob", r#"{"pattern":"hot"}"#, 3_000 + i * 10);
+        assert_eq!(tight.end_step(), None, "15 hot calls still below threshold");
+    }
+    tight.observe_call_at("glob", r#"{"pattern":"hot"}"#, 3_160);
+    assert_eq!(tight.end_step(), Some(LoopStop::TightRepeatLoop));
+}
+
+#[test]
+fn test_recovery_cutoffs_and_unread_nudge_without_small_caps() {
+    let mut guard = LoopGuard::new();
+    for i in 0..12u64 {
+        let decision = guard.request_recovery_at(false, i * 1_000);
+        assert!(
+            matches!(decision, RecoveryDecision::Nudge(ref text) if text.contains("cut off")),
+            "length cutoff {i} must return CUTOFF_NUDGE, got {decision:?}"
+        );
+    }
+
+    let mut unread_guard = LoopGuard::new();
+    for i in 0..15u64 {
+        let decision = unread_guard.request_recovery_at(true, i * 1_000);
+        assert!(
+            matches!(decision, RecoveryDecision::Nudge(ref text) if text.contains("could not be read")),
+            "unread fix {i} below 16 in 60 s must Nudge, got {decision:?}"
+        );
+        assert_eq!(unread_guard.end_step(), None);
+    }
     assert_eq!(
-        guard2.request_recovery(true),
-        RecoveryDecision::Stop(LoopStop::ToolFixLimit)
+        unread_guard.request_recovery_at(true, 15_500),
+        RecoveryDecision::Stop(LoopStop::TightRepeatLoop),
+        "16th identical recovery inside 60 s stops as TightRepeatLoop"
     );
+}
+
+#[test]
+fn test_varied_queries_with_same_result_shape_never_stop() {
+    let mut guard = LoopGuard::new();
+    for i in 0..30u64 {
+        let args = format!(r#"{{"pattern":"query_{i}"}}"#);
+        guard.observe_call_at("grep", &args, i * 200);
+        assert_eq!(
+            guard.end_step(),
+            None,
+            "30 varied requests never stop from identical result text or progress counters"
+        );
+    }
 }
 
 #[test]

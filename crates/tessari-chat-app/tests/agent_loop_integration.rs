@@ -357,12 +357,11 @@ async fn test_two_round_tool_loop_keeps_preamble_on_call_turn_and_tool_result_bo
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn test_identical_tool_loop_reminds_user_role_and_stops_cleanly_without_system_notes() {
-    let server = spawn_scripted_server(vec![
-        tool_turn(&[("call_loop", "glob", r#"{"pattern":"*"}"#)], "tool_calls"),
-        tool_turn(&[("call_loop", "glob", r#"{"pattern":"*"}"#)], "tool_calls"),
-        tool_turn(&[("call_loop", "glob", r#"{"pattern":"*"}"#)], "tool_calls"),
-        tool_turn(&[("call_loop", "glob", r#"{"pattern":"*"}"#)], "tool_calls"),
-    ]);
+    let server = spawn_scripted_server(
+        (0..16)
+            .map(|_| tool_turn(&[("call_loop", "glob", r#"{"pattern":"*"}"#)], "tool_calls"))
+            .collect(),
+    );
     let harness = make_harness(&server.base_url, "repeatloop").await;
 
     let events = drain_reply(
@@ -382,8 +381,8 @@ async fn test_identical_tool_loop_reminds_user_role_and_stops_cleanly_without_sy
     );
     assert_eq!(
         bodies.len(),
-        4,
-        "loop must stop on 4th identical result without a 5th round"
+        16,
+        "loop must keep running past 4 and stop on the 16th identical request inside 60 s without a 17th round"
     );
 
     let last_msgs = bodies[3]["messages"]
@@ -422,6 +421,27 @@ async fn test_identical_tool_loop_reminds_user_role_and_stops_cleanly_without_sy
     assert_eq!(
         stop_notes, 1,
         "exactly one assistant stop note persisted: {persisted:?}"
+    );
+    let tight_notes: Vec<usize> = persisted
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| {
+            m.role() == Role::Assistant && m.content().contains("16 times within 60 s")
+        })
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(
+        tight_notes.len(),
+        1,
+        "stop note names exact 16-in-60s contract: {persisted:?}"
+    );
+    let tool_rows = persisted
+        .iter()
+        .filter(|m| m.role() == Role::System && m.content().starts_with("[tool "))
+        .count();
+    assert_eq!(
+        tool_rows, 15,
+        "16th identical call is stopped BEFORE its tool batch runs (15 batches persisted)"
     );
     clean_root(&harness.root_dir);
 }
