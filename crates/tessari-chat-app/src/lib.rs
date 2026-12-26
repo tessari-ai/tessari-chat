@@ -89,6 +89,7 @@ mod send_queue_stream_tests;
 mod server_bridge;
 #[cfg(test)]
 mod skill_gate_tests;
+pub mod startup_db;
 pub mod store;
 #[cfg(test)]
 mod store_mcp_market_tests;

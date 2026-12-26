@@ -6,6 +6,7 @@ mod storage;
 pub mod chats;
 pub mod cloud_providers;
 pub mod engines;
+pub mod lifecycle;
 pub mod mcp_servers;
 pub mod model_settings;
 pub mod plugins;

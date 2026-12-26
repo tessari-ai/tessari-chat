@@ -19,6 +19,7 @@ use crate::engines::{
     keyspace_options as engines_keyspace_options, EngineRepository, EnginesService,
     TessariKvEngineRepository,
 };
+use crate::lifecycle::DbCloseHandle;
 use crate::mcp_servers::{
     keyspace_options as mcp_servers_keyspace_options, McpServersRepository, McpServersService,
     TessariKvMcpServersRepository,
@@ -42,6 +43,83 @@ use crate::ssh_hosts::{
 };
 use crate::Result;
 
+#[cfg(unix)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct DbPermissionReport {
+    pub hardened: usize,
+    pub skipped_missing: usize,
+    pub warnings: usize,
+}
+
+#[cfg(unix)]
+pub(crate) fn harden_db_permissions_with<F, C>(
+    path: &Path,
+    before_chmod: F,
+    set_perms: C,
+) -> Result<DbPermissionReport>
+where
+    F: Fn(&Path),
+    C: Fn(&Path, std::fs::Permissions) -> std::io::Result<()>,
+{
+    use std::os::unix::fs::PermissionsExt;
+    let mut report = DbPermissionReport::default();
+    // Root directory 0700 boundary stays strict before and after open.
+    set_perms(path, std::fs::Permissions::from_mode(0o700))
+        .map_err(|e| crate::Error::Engine(format!("chmod db dir {}: {e}", path.display())))?;
+    let entries = std::fs::read_dir(path)
+        .map_err(|e| crate::Error::Engine(format!("read db dir {}: {e}", path.display())))?;
+    for entry in entries {
+        let p = match entry {
+            Ok(entry) => entry.path(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                report.skipped_missing = report.skipped_missing.saturating_add(1);
+                continue;
+            }
+            Err(e) => {
+                report.warnings = report.warnings.saturating_add(1);
+                eprintln!(
+                    "warning: reading db dir entry under {} failed: {e}",
+                    path.display()
+                );
+                continue;
+            }
+        };
+        before_chmod(&p);
+        let meta = match std::fs::symlink_metadata(&p) {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                report.skipped_missing = report.skipped_missing.saturating_add(1);
+                continue;
+            }
+            Err(e) => {
+                report.warnings = report.warnings.saturating_add(1);
+                eprintln!("warning: lstat db entry {} failed: {e}", p.display());
+                continue;
+            }
+        };
+        let mode = if meta.file_type().is_file() {
+            Some(0o600)
+        } else if meta.file_type().is_dir() {
+            Some(0o700)
+        } else {
+            None
+        };
+        if let Some(m) = mode {
+            match set_perms(&p, std::fs::Permissions::from_mode(m)) {
+                Ok(()) => report.hardened = report.hardened.saturating_add(1),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    report.skipped_missing = report.skipped_missing.saturating_add(1);
+                }
+                Err(e) => {
+                    report.warnings = report.warnings.saturating_add(1);
+                    eprintln!("warning: chmod db entry {} failed: {e}", p.display());
+                }
+            }
+        }
+    }
+    Ok(report)
+}
+
 /// Aggregate exposing only domain services.
 #[derive(Clone)]
 pub struct Storage {
@@ -54,6 +132,7 @@ pub struct Storage {
     cloud_providers: CloudProvidersService,
     ssh_hosts: SshHostService,
     plugins: PluginsService,
+    close_handle: DbCloseHandle,
 }
 
 #[cfg(unix)]
@@ -69,27 +148,12 @@ fn prepare_db_dir_permissions(path: &Path) -> Result<()> {
 
 #[cfg(unix)]
 fn harden_db_permissions(path: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
-        .map_err(|e| crate::Error::Engine(format!("chmod db dir {}: {e}", path.display())))?;
-    let entries = std::fs::read_dir(path)
-        .map_err(|e| crate::Error::Engine(format!("read db dir {}: {e}", path.display())))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| crate::Error::Engine(format!("db dir entry: {e}")))?;
-        let meta = std::fs::symlink_metadata(entry.path())
-            .map_err(|e| crate::Error::Engine(format!("lstat {}: {e}", entry.path().display())))?;
-        let mode = if meta.file_type().is_file() {
-            Some(0o600)
-        } else if meta.file_type().is_dir() {
-            Some(0o700)
-        } else {
-            None
-        };
-        if let Some(m) = mode {
-            std::fs::set_permissions(entry.path(), std::fs::Permissions::from_mode(m)).map_err(
-                |e| crate::Error::Engine(format!("chmod {}: {e}", entry.path().display())),
-            )?;
-        }
+    let report = harden_db_permissions_with(path, |_| {}, |p, m| std::fs::set_permissions(p, m))?;
+    if report.warnings > 0 || report.skipped_missing > 0 {
+        eprintln!(
+            "db permission hardening summary: hardened={} skipped_missing={} warnings={} (open kept healthy)",
+            report.hardened, report.skipped_missing, report.warnings
+        );
     }
     Ok(())
 }
@@ -157,6 +221,7 @@ impl Storage {
             Arc::new(TessariKvMcpServersRepository::new(db.clone()).await?);
         let ssh_hosts: Arc<dyn SshHostsRepository> =
             Arc::new(TessariKvSshHostsRepository::new(db.clone()).await?);
+        let db_arc_for_lifecycle = db.clone();
         let plugins: Arc<dyn PluginsRepository> =
             Arc::new(TessariKvPluginsRepository::new(db).await?);
         Ok(Self {
@@ -169,6 +234,7 @@ impl Storage {
             cloud_providers: CloudProvidersService::new(cloud_providers),
             ssh_hosts: SshHostService::new(ssh_hosts),
             plugins: PluginsService::new(plugins),
+            close_handle: DbCloseHandle::new(db_arc_for_lifecycle),
         })
     }
 
@@ -210,6 +276,11 @@ impl Storage {
     /// SSH hosts registry domain service.
     pub fn ssh_hosts(&self) -> SshHostService {
         self.ssh_hosts.clone()
+    }
+
+    /// Handle for bounded clean `Db::close` on shutdown (holds no service handles).
+    pub fn close_handle(&self) -> DbCloseHandle {
+        self.close_handle.clone()
     }
 
     /// Plugins registry domain service.

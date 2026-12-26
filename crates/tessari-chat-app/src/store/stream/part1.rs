@@ -168,12 +168,13 @@ impl StorageStore {
             };
             // The default system prompt (Settings screen) leads the history
             // when the chat itself does not start with a system message.
-            let app_settings: tessari_chat_ui::AppSettings = settings_service
-                .get("app_settings")
-                .await
-                .ok()
-                .flatten()
-                .unwrap_or_default();
+            let app_settings_raw: tessari_chat_storage::Result<Option<tessari_chat_ui::AppSettings>> =
+                settings_service.get("app_settings").await;
+            if let Some(warn) = crate::startup_db::app_settings_fallback_warning(&app_settings_raw) {
+                tracing::warn!(warning = %warn, "per-turn app_settings load falling back to defaults");
+            }
+            let app_settings: tessari_chat_ui::AppSettings =
+                app_settings_raw.ok().flatten().unwrap_or_default();
             use crate::loop_guard::{LoopGuard, RecoveryDecision};
             use std::sync::atomic::Ordering;
 

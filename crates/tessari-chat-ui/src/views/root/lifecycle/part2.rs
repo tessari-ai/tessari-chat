@@ -57,8 +57,14 @@ impl RootView {
                 self.state.app_settings = settings.clone();
                 let store = self.store.clone();
                 let settings = settings.clone();
-                cx.spawn(async move |_this, _cx| {
-                    let _ = store.save_app_settings(&settings).await;
+                cx.spawn(async move |this, cx| {
+                    if let Some(msg) = crate::views::db_error::settings_save_error_message(
+                        store.save_app_settings(&settings).await,
+                    ) {
+                        let _ = this.update(&mut *cx, |this, cx| {
+                            this.dispatch(Message::SkillStatusNotice(Some(msg)), cx)
+                        });
+                    }
                 })
                 .detach();
             }
@@ -74,8 +80,14 @@ impl RootView {
                 settings.effort_levels.insert(key, levels.clone());
                 self.state.app_settings = settings.clone();
                 let store = self.store.clone();
-                cx.spawn(async move |_this, _cx| {
-                    let _ = store.save_app_settings(&settings).await;
+                cx.spawn(async move |this, cx| {
+                    if let Some(msg) = crate::views::db_error::settings_save_error_message(
+                        store.save_app_settings(&settings).await,
+                    ) {
+                        let _ = this.update(&mut *cx, |this, cx| {
+                            this.dispatch(Message::SkillStatusNotice(Some(msg)), cx)
+                        });
+                    }
                 })
                 .detach();
             }

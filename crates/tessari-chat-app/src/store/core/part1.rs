@@ -150,6 +150,7 @@ impl StorageStore {
     }
 
     pub async fn shutdown(&self) -> std::result::Result<(), String> {
+        self.cancel_reply_impl();
         let _ = self.server_manager.stop().await;
         let mcp_manager = self.mcp_manager.clone();
         let _ = bridge(async move {
@@ -176,14 +177,12 @@ impl StorageStore {
     }
 
     pub(crate) async fn load_app_settings_impl(&self) -> tessari_chat_ui::AppSettings {
-        let loaded: tessari_chat_ui::AppSettings = self
-            .services
-            .settings
-            .get("app_settings")
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default();
+        let raw_result: tessari_chat_storage::Result<Option<tessari_chat_ui::AppSettings>> =
+            self.services.settings.get("app_settings").await;
+        if let Some(warn) = crate::startup_db::app_settings_fallback_warning(&raw_result) {
+            tracing::warn!(warning = %warn, "load_app_settings falling back to defaults");
+        }
+        let loaded: tessari_chat_ui::AppSettings = raw_result.ok().flatten().unwrap_or_default();
         if let Ok(mut guard) = self.models_dir_setting.write() {
             *guard = loaded.models_dir.clone();
         }
