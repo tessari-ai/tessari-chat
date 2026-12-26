@@ -17,6 +17,8 @@ pub struct QueuedItem {
     pub attachments: Vec<String>,
     /// Optional skill instructions captured for a `/skill args` send.
     pub skill: Option<(String, String)>,
+    /// True when this queue item compacts chat history instead of starting a model turn.
+    pub compact: bool,
 }
 
 /// Per-chat auto-drain policy.
@@ -133,12 +135,29 @@ impl SendQueue {
     }
 
     /// Appends an item to a chat's FIFO queue and returns its stable item id.
+    /// Appends a `/compact` command item to a chat's FIFO queue.
+    pub fn enqueue_compact(&mut self, chat_id: ChatId) -> u64 {
+        self.enqueue_item(chat_id, "/compact".to_string(), Vec::new(), None, true)
+    }
+
+    /// Appends a text message item to a chat's FIFO queue.
     pub fn enqueue(
         &mut self,
         chat_id: ChatId,
         text: String,
         attachments: Vec<String>,
         skill: Option<(String, String)>,
+    ) -> u64 {
+        self.enqueue_item(chat_id, text, attachments, skill, false)
+    }
+
+    fn enqueue_item(
+        &mut self,
+        chat_id: ChatId,
+        text: String,
+        attachments: Vec<String>,
+        skill: Option<(String, String)>,
+        compact: bool,
     ) -> u64 {
         self.next_item_id = self.next_item_id.saturating_add(1);
         let id = self.next_item_id;
@@ -149,6 +168,7 @@ impl SendQueue {
             text,
             attachments,
             skill,
+            compact,
         });
         self.enqueued_total = self.enqueued_total.saturating_add(1);
         id

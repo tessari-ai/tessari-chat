@@ -16,6 +16,8 @@ mod cloud_providers_view;
 mod command_palette_view;
 #[cfg(test)]
 mod compact_bridge_window_tests;
+#[cfg(test)]
+mod compact_queue;
 mod engines;
 #[cfg(test)]
 mod ext_tools_window_tests;

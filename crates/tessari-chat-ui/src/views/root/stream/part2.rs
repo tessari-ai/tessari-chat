@@ -88,24 +88,23 @@ impl RootView {
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
                 self.dispatch(Message::DraftChanged(String::new()), cx);
-                let store = self.store.clone();
-                cx.spawn(async move |this, cx| {
-                    let message = match chat_id {
-                        Some(id) => match store.compact_chat(id).await {
-                            Ok(true) => Message::ContextFill {
-                                used_pct: 0,
-                                action: crate::app_settings::ContextFillAction::CompactHistory,
-                            },
-                            Ok(false) => {
-                                Message::Error("nothing to compact in this chat yet".to_string())
+                self.close_palette_popup();
+                if let Some(target) = chat_id.or(self.active_turn_chat) {
+                    self.send_queue.enqueue_compact(target);
+                    let busy = self.state.streaming.is_some()
+                        || self.active_turn_chat.is_some()
+                        || self.compact_in_flight;
+                    if !busy {
+                        for eff in self.send_queue.kick_if_idle(target, false) {
+                            if let QueueEffect::Start(item) = eff {
+                                self.launch_queued(item, cx);
                             }
-                            Err(error) => Message::Error(error),
-                        },
-                        None => Message::Error("no chat to compact".to_string()),
-                    };
-                    let _ = this.update(&mut *cx, |this, cx| this.dispatch(message, cx));
-                })
-                .detach();
+                        }
+                    }
+                    cx.notify();
+                } else {
+                    self.dispatch(Message::Error("no chat to compact".to_string()), cx);
+                }
                 return;
             }
             Ok(Some(crate::commands::ComposerCommand::Skill { name, args })) => {
@@ -226,6 +225,52 @@ impl RootView {
         self.enqueue_or_begin(chat_id, draft, attachments, None, cx);
     }
 
+    /// Runs `/compact` outside a model turn, holding the turn slot so queued prompts wait for it.
+    pub(crate) fn run_compact_for_chat(&mut self, chat_id: ChatId, cx: &mut Context<Self>) {
+        self.compact_in_flight = true;
+        cx.notify();
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let result = store.compact_chat(chat_id).await;
+            let _ = this.update(&mut *cx, |this, cx| {
+                this.compact_in_flight = false;
+                match result {
+                    Ok(true) => {
+                        this.dispatch(
+                            Message::ContextFill {
+                                used_pct: 0,
+                                action: crate::app_settings::ContextFillAction::CompactHistory,
+                            },
+                            cx,
+                        );
+                        if let Some(QueueEffect::Start(next)) =
+                            this.send_queue.on_turn_quiesced(chat_id, true)
+                        {
+                            this.launch_queued(next, cx);
+                        }
+                    }
+                    Ok(false) => {
+                        this.dispatch(
+                            Message::Error("nothing to compact in this chat yet".to_string()),
+                            cx,
+                        );
+                        if let Some(QueueEffect::Start(next)) =
+                            this.send_queue.on_turn_quiesced(chat_id, true)
+                        {
+                            this.launch_queued(next, cx);
+                        }
+                    }
+                    Err(error) => {
+                        this.send_queue.pause_for_error(chat_id);
+                        this.dispatch(Message::Error(error), cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Enqueues into the target chat's FIFO when a turn is busy, else sends now.
     pub(crate) fn enqueue_or_begin(
         &mut self,
@@ -235,7 +280,9 @@ impl RootView {
         skill: Option<(String, String)>,
         cx: &mut Context<Self>,
     ) {
-        let busy = self.state.streaming.is_some() || self.active_turn_chat.is_some();
+        let busy = self.state.streaming.is_some()
+            || self.active_turn_chat.is_some()
+            || self.compact_in_flight;
         if busy {
             if let Some(target) = chat_id.or(self.active_turn_chat) {
                 self.send_queue.enqueue(target, text, attachments, skill);

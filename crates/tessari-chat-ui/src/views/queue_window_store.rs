@@ -27,6 +27,7 @@ pub(crate) struct QueueWindowStore {
     pub(crate) senders: GateList,
     pub(crate) cancel_calls: Arc<Mutex<usize>>,
     pub(crate) close_on_cancel: AtomicBool,
+    pub(crate) compact_error: Mutex<Option<String>>,
 }
 
 impl QueueWindowStore {
@@ -40,6 +41,7 @@ impl QueueWindowStore {
             senders: Arc::new(Mutex::new(Vec::new())),
             cancel_calls: Arc::new(Mutex::new(0)),
             close_on_cancel: AtomicBool::new(true),
+            compact_error: Mutex::new(None),
         }
     }
 
@@ -339,6 +341,17 @@ impl ChatStore for QueueWindowStore {
     }
 
     async fn compact_chat(&self, chat_id: ChatId) -> Result<bool, String> {
+        if let Some(err) = self
+            .compact_error
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+        {
+            if let Ok(mut calls) = self.inner.compact_calls.lock() {
+                calls.push(chat_id);
+            }
+            return Err(err);
+        }
         self.inner.compact_chat(chat_id).await
     }
 

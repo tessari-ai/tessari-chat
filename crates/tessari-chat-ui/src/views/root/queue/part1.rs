@@ -31,7 +31,9 @@ impl RootView {
         chat_id: ChatId,
         cx: &mut Context<Self>,
     ) {
-        let busy = self.state.streaming.is_some() || self.active_turn_chat.is_some();
+        let busy = self.state.streaming.is_some()
+            || self.active_turn_chat.is_some()
+            || self.compact_in_flight;
         let effs = match kind {
             QueueActionKind::Delete => {
                 self.send_queue.delete(chat_id, item_id);
@@ -71,6 +73,10 @@ impl RootView {
     }
 
     pub(crate) fn launch_queued(&mut self, item: QueuedItem, cx: &mut Context<Self>) {
+        if item.compact {
+            self.run_compact_for_chat(item.chat_id, cx);
+            return;
+        }
         self.begin_reply_for(
             Some(item.chat_id),
             item.text,

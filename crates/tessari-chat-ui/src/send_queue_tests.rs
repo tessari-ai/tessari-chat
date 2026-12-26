@@ -435,3 +435,41 @@ fn on_turn_quiesced_false_alone_pauses_auto_queue_without_prior_pause_call() {
     assert_eq!(texts(&q, chat), vec!["hold-1", "hold-2"]);
     assert!(q.loss_accounting_holds());
 }
+
+#[test]
+fn queue_enqueue_compact_preserves_fifo_order_and_compact_flag() {
+    let mut q = SendQueue::new();
+    let chat = ChatId::new();
+
+    q.enqueue(chat, "before".to_string(), Vec::new(), None);
+    q.enqueue_compact(chat);
+    q.enqueue(chat, "after".to_string(), Vec::new(), None);
+
+    let items = q.items(chat);
+    assert_eq!(items.len(), 3);
+    assert!(!items[0].compact);
+    assert!(
+        items[1].compact,
+        "middle item must be marked as compact command: {items:?}"
+    );
+    assert_eq!(items[1].text, "/compact");
+    assert!(items[1].attachments.is_empty() && items[1].skill.is_none());
+    assert!(!items[2].compact);
+    assert_eq!(q.enqueued_total(), 3);
+
+    let mut flags = Vec::new();
+    for _ in 0..3 {
+        if let Some(QueueEffect::Start(it)) = q.on_turn_quiesced(chat, true) {
+            flags.push(it.compact);
+        } else {
+            panic!("expected queued item to drain");
+        }
+    }
+    assert_eq!(flags, vec![false, true, false]);
+    assert_eq!(q.dispatched_total(), 3);
+    assert_eq!(
+        q.enqueued_total(),
+        q.dispatched_total(),
+        "loss accounting: none dropped"
+    );
+}

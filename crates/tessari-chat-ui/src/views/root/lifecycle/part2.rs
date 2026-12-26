@@ -118,7 +118,9 @@ impl RootView {
             self.strategy_check_git_eligibility(cx);
         }
         if let Some(selected_id) = selected_chat {
-            let slot_busy = self.state.streaming.is_some() || self.active_turn_chat.is_some();
+            let slot_busy = self.state.streaming.is_some()
+                || self.active_turn_chat.is_some()
+                || self.compact_in_flight;
             if !slot_busy {
                 if let Some(QueueEffect::Start(item)) = self
                     .send_queue
