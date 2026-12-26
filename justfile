@@ -16,6 +16,26 @@ run: build
 bundle: release
     sh deploy/macos/build-app-bundle.sh
 
+# Build the macOS bundle and install (copy) it into Applications (default /Applications, or pass a folder)
+to_apps dest="/Applications": bundle
+    #!/bin/sh
+    set -eu
+    if [ "$(uname -s)" != "Darwin" ]; then
+        echo "to_apps is supported on macOS only" >&2
+        exit 1
+    fi
+    dest="{{dest}}"
+    src="target/Tessari Chat.app"
+    mkdir -p "$dest"
+    tmp="$dest/.Tessari Chat.app.installing"
+    trap 'rm -rf "$tmp"' EXIT
+    rm -rf "$tmp"
+    ditto "$src" "$tmp"
+    codesign --verify --deep --strict "$tmp"
+    rm -rf "$dest/Tessari Chat.app"
+    mv "$tmp" "$dest/Tessari Chat.app"
+    echo "installed: $dest/Tessari Chat.app"
+
 # Build the local installable DMG image (implies release + bundle)
 dmg: bundle
     sh deploy/macos/build-dmg.sh

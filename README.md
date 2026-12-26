@@ -62,6 +62,14 @@ just dmg
 sh deploy/macos/build-dmg.sh
 ```
 
+To copy the freshly built `Tessari Chat.app` straight into `/Applications` (macOS, builds the release bundle first, verifies its signature before replacing an older copy and never launches or kills the app itself), run:
+
+```sh
+just to_apps
+# or install into a different folder:
+just to_apps "/path/to/Applications"
+```
+
 Open the `.dmg` and drag `Tessari Chat` into `Applications`. The local bundle is ad-hoc signed and **not** Apple-notarized; if macOS quarantines it, open it once via right-click **Open** in Finder.
 
 After pulling new commits, quit and reopen the app (or run `cargo run -p tessari-chat-app` again) so the window runs the freshly built binary. Full build notes are in [Development and data locations](docs/development.md).
