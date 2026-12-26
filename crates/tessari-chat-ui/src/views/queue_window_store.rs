@@ -20,6 +20,7 @@ type McpDisMap = std::collections::BTreeMap<String, std::collections::BTreeSet<S
 
 type GateSender = mpsc::UnboundedSender<std::result::Result<StreamEvent, String>>;
 type GateList = Arc<Mutex<Vec<Option<GateSender>>>>;
+type ProjectDefaultDirCalls = Arc<Mutex<Vec<(ProjectId, Option<String>)>>>;
 
 pub(crate) struct QueueWindowStore {
     pub(crate) inner: FakeStore,
@@ -28,6 +29,8 @@ pub(crate) struct QueueWindowStore {
     pub(crate) cancel_calls: Arc<Mutex<usize>>,
     pub(crate) close_on_cancel: AtomicBool,
     pub(crate) compact_error: Mutex<Option<String>>,
+    pub(crate) project_default_dir_calls: ProjectDefaultDirCalls,
+    pub(crate) project_rows: Mutex<Vec<ChatProject>>,
 }
 
 impl QueueWindowStore {
@@ -42,6 +45,8 @@ impl QueueWindowStore {
             cancel_calls: Arc::new(Mutex::new(0)),
             close_on_cancel: AtomicBool::new(true),
             compact_error: Mutex::new(None),
+            project_default_dir_calls: Arc::new(Mutex::new(Vec::new())),
+            project_rows: Mutex::new(Vec::new()),
         }
     }
 
@@ -294,6 +299,28 @@ impl ChatStore for QueueWindowStore {
         self.inner
             .append_user_message(chat_id, content, attachments)
             .await
+    }
+
+    async fn set_project_default_dir(
+        &self,
+        project_id: ProjectId,
+        dir: Option<String>,
+    ) -> Result<ChatProject, String> {
+        if let Ok(mut calls) = self.project_default_dir_calls.lock() {
+            calls.push((project_id, dir.clone()));
+        }
+        let mut rows = self
+            .project_rows
+            .lock()
+            .map_err(|_| "project rows lock poisoned".to_string())?;
+        rows.iter_mut()
+            .find(|row| row.id() == project_id)
+            .map(|slot| {
+                let updated = slot.clone().with_default_working_dir(dir.clone());
+                *slot = updated.clone();
+                updated
+            })
+            .ok_or_else(|| "project not found".to_string())
     }
 
     async fn set_chat_working_dir(

@@ -4,6 +4,8 @@ mod entity;
 #[cfg(test)]
 mod memory;
 #[cfg(test)]
+mod project_default_dir_tests;
+#[cfg(test)]
 mod remote_target_tests;
 mod repository;
 mod service;

@@ -36,13 +36,21 @@ impl ChatService {
         project_id: Option<ProjectId>,
     ) -> Result<Chat> {
         let now = now_millis()?;
+        let inherited_dir = match project_id {
+            Some(pid) => self
+                .repository
+                .get_project(&pid.to_string())
+                .await?
+                .and_then(|p| p.default_working_dir),
+            None => None,
+        };
         let entity = ChatEntity {
             id: ChatId::new().to_string(),
             title: title.unwrap_or_else(|| tessari_chat_core::chats::UNTITLED_CHAT.to_string()),
             created_at_millis: now,
             updated_at_millis: now,
             project_id: project_id.map(|id| id.to_string()),
-            working_dir: None,
+            working_dir: inherited_dir,
             execution_strategy: ExecutionStrategy::default().as_str().to_string(),
             worktree_dir: None,
             remote_target: None,
@@ -282,9 +290,36 @@ impl ChatService {
             name: name.unwrap_or_else(|| UNTITLED_PROJECT.to_string()),
             created_at_millis: now,
             updated_at_millis: now,
+            default_working_dir: None,
         };
         self.repository.save_project(&entity).await?;
         Self::entity_to_project(entity)
+    }
+
+    /// Sets (or clears with `None`) the default working folder for NEW chats in a project.
+    pub async fn set_project_default_dir(
+        &self,
+        project_id: ProjectId,
+        dir: Option<String>,
+    ) -> Result<ChatProject> {
+        let entity = self
+            .repository
+            .get_project(&project_id.to_string())
+            .await?
+            .ok_or(crate::Error::ProjectNotFound)?;
+        let clean = dir.and_then(|d| {
+            let trimmed = d.trim().to_string();
+            (!trimmed.is_empty()).then_some(trimmed)
+        });
+        let updated = ProjectEntity {
+            id: entity.id,
+            name: entity.name,
+            created_at_millis: entity.created_at_millis,
+            updated_at_millis: now_millis()?,
+            default_working_dir: clean,
+        };
+        self.repository.save_project(&updated).await?;
+        Self::entity_to_project(updated)
     }
 
     /// Renames a project.
@@ -304,6 +339,7 @@ impl ChatService {
             name: project.name().to_string(),
             created_at_millis: system_to_millis(project.created_at())?,
             updated_at_millis: now_millis()?,
+            default_working_dir: project.default_working_dir().map(str::to_string),
         };
         self.repository.save_project(&updated).await?;
         Self::entity_to_project(updated)
@@ -381,7 +417,8 @@ impl ChatService {
             entity.name,
             millis_to_system(entity.created_at_millis)?,
             millis_to_system(entity.updated_at_millis)?,
-        ))
+        )
+        .with_default_working_dir(entity.default_working_dir))
     }
 
     fn entity_to_message(entity: &MessageEntity) -> Result<ChatMessage> {

@@ -50,6 +50,9 @@ pub(crate) struct ProjectEntity {
     pub id: String,
     /// Display name.
     pub name: String,
+    /// Optional default folder for new chats (`None` on legacy rows).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_working_dir: Option<String>,
     /// Creation time (unix millis).
     pub created_at_millis: i64,
     /// Last update time (unix millis).

@@ -510,6 +510,15 @@ pub trait ChatStore: Send + Sync {
         self.load_plugin_overview().await
     }
 
+    /// Sets or clears the default folder inherited by NEW chats in a project.
+    async fn set_project_default_dir(
+        &self,
+        _project_id: ProjectId,
+        _dir: Option<String>,
+    ) -> std::result::Result<ChatProject, String> {
+        Err("project default folder is unavailable".to_string())
+    }
+
     /// Persists per-rule declarative hook enable flag for a plugin.
     async fn set_plugin_hook_item_enabled(
         &self,

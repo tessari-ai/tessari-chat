@@ -46,6 +46,8 @@ mod pg2p_plugins_window_tests;
 mod plugins_window_store;
 #[cfg(test)]
 mod plugins_window_store_core;
+#[cfg(test)]
+mod project_folder;
 mod root;
 mod search;
 mod search_options;

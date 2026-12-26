@@ -38,6 +38,7 @@ pub(crate) mod lifecycle_1;
 pub(crate) mod lifecycle_2;
 #[path = "palette/part1.rs"]
 pub(crate) mod palette_1;
+mod project_folder;
 #[path = "queue/part1.rs"]
 pub(crate) mod queue_1;
 #[path = "render/part1.rs"]

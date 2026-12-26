@@ -11,6 +11,7 @@ pub struct ChatProject {
     name: String,
     created_at: SystemTime,
     updated_at: SystemTime,
+    default_working_dir: Option<String>,
 }
 
 impl ChatProject {
@@ -21,6 +22,7 @@ impl ChatProject {
             name: name.into(),
             created_at: now,
             updated_at: now,
+            default_working_dir: None,
         }
     }
 
@@ -36,7 +38,19 @@ impl ChatProject {
             name,
             created_at,
             updated_at,
+            default_working_dir: None,
         }
+    }
+
+    /// Default working directory assigned to NEW chats in this project (`None` when unset).
+    pub fn default_working_dir(&self) -> Option<&str> {
+        self.default_working_dir.as_deref()
+    }
+
+    /// Sets the default folder inherited by new chats (builder style).
+    pub fn with_default_working_dir(mut self, dir: Option<String>) -> Self {
+        self.default_working_dir = dir;
+        self
     }
 
     /// Project id.

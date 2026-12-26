@@ -372,6 +372,14 @@ impl ChatStore for StorageStore {
     ) -> Result<Chat, String> {
         StorageStore::append_user_message_impl(self, chat_id, content, atts).await
     }
+    async fn set_project_default_dir(
+        &self,
+        project_id: ProjectId,
+        dir: Option<String>,
+    ) -> Result<tessari_chat_core::chats::ChatProject, String> {
+        StorageStore::set_project_default_dir_impl(self, project_id, dir).await
+    }
+
     async fn set_chat_working_dir(&self, chat_id: ChatId, wdir: String) -> Result<Chat, String> {
         StorageStore::set_chat_working_dir_impl(self, chat_id, wdir).await
     }
