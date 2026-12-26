@@ -1242,14 +1242,6 @@ pub(super) fn model_section_label(
 }
 
 /// Display label of a context size in thousands of tokens.
-fn context_label(k: u32) -> String {
-    if k >= 1024 {
-        format!("{}M", k / 1024)
-    } else {
-        format!("{k}K")
-    }
-}
-
 /// The context-size select: a chip showing the current size (or "Custom");
 /// clicking it opens the preset dropdown.
 fn context_select_button(
@@ -1261,7 +1253,7 @@ fn context_select_button(
     let label = if this.state.context_custom_mode {
         "Custom".to_string()
     } else {
-        context_label(this.context_k)
+        super::stats::context_label(this.context_k)
     };
     div()
         .id("context-select")
@@ -1323,7 +1315,7 @@ fn context_menu(
                     gpui::transparent_black()
                 })
                 .text_color(t.text_primary)
-                .child(context_label(k))
+                .child(super::stats::context_label(k))
                 .on_click(cx.listener(move |this, _event, window, cx| {
                     this.context_k = k;
                     this.state.context_custom_mode = false;

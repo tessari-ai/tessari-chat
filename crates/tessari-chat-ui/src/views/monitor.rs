@@ -17,7 +17,7 @@ use gpui_component::{h_flex, v_flex};
 
 use crate::theme::Theme;
 
-use super::stats::{format_count, now_millis};
+use super::stats::{context_pair_label, now_millis};
 use super::RootView;
 
 /// One resource snapshot: CPU load and system memory.
@@ -239,7 +239,7 @@ pub(super) fn monitor_panel(
                     this.state
                         .context_window
                         .filter(|window| *window > 0)
-                        .map(|window| format!("{} / {}", format_count(used), format_count(window)))
+                        .map(|window| context_pair_label(used, window))
                         .unwrap_or_else(|| "No model loaded".to_string()),
                     this.state
                         .context_window

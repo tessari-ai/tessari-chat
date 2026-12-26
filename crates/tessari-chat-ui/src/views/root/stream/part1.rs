@@ -227,11 +227,14 @@ impl RootView {
             let (used, estimated) = self.state.context_occupancy().unwrap_or((0, true));
             let pct = (used.saturating_mul(100) / window.max(1)).min(100);
             let used_str = if estimated {
-                format!("~{}", format_count(used))
+                format!("~{}", crate::views::stats::format_context_tokens(used))
             } else {
-                format_count(used)
+                crate::views::stats::format_context_tokens(used)
             };
-            let label = format!("Context: {used_str} / {} ({pct}%)", format_count(window));
+            let label = format!(
+                "Context: {used_str} / {} ({pct}%)",
+                crate::views::stats::format_context_tokens(window)
+            );
             let pct_u16 = u16::try_from(pct).unwrap_or(100);
             let fill_w = f32::from(pct_u16) * 0.96;
             col = col.child(

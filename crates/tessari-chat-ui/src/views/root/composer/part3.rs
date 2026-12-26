@@ -147,11 +147,7 @@ pub(crate) fn effort_menu(
                 .pb_2()
                 .children(CONTEXT_PRESETS.into_iter().map(|k| {
                     let selected = !this.state.context_custom_mode && this.context_k == k;
-                    let label = if k >= 1024 {
-                        "1M".to_string()
-                    } else {
-                        format!("{k}K")
-                    };
+                    let label = crate::views::stats::context_label(k);
                     div()
                         .id(gpui::SharedString::from(format!("menu-toklimit-{k}")))
                         .role(gpui::Role::Button)

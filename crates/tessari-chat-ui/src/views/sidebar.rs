@@ -404,12 +404,10 @@ fn loaded_model_block(
         )
         .child(div().text_xs().text_color(t.text_secondary).child(status));
     if let Some(window) = this.state.context_window.filter(|window| *window > 0) {
-        block = block.child(
-            div()
-                .text_xs()
-                .text_color(t.text_secondary)
-                .child(format!("{} context", super::stats::format_count(window))),
-        );
+        block = block.child(div().text_xs().text_color(t.text_secondary).child(format!(
+            "{} context",
+            super::stats::format_context_tokens(window)
+        )));
     }
     block.on_click(cx.listener(|this, _event, _window, cx| {
         this.dispatch(Message::Nav(crate::app::NavSection::ActiveModel), cx);
