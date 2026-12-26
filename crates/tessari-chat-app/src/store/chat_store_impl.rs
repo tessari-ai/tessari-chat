@@ -509,6 +509,11 @@ impl ChatStore for StorageStore {
     async fn cloud_fetch_models(&self, id: String) -> Result<CloudFetchResultData, String> {
         StorageStore::cloud_fetch_models_impl(self, id).await
     }
+    async fn restore_startup_engine(
+        &self,
+    ) -> std::result::Result<Option<(String, Option<u64>)>, String> {
+        StorageStore::restore_startup_engine_impl(self).await
+    }
     async fn cloud_connect(&self, id: String, model_id: String) -> Result<String, String> {
         StorageStore::cloud_connect_impl(self, id, model_id).await
     }

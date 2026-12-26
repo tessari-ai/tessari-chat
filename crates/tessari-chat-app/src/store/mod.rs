@@ -38,6 +38,7 @@ pub(crate) mod remote_1;
 pub(crate) mod server_1;
 #[path = "skills/part1.rs"]
 pub(crate) mod skills_1;
+pub(crate) mod startup_restore;
 #[path = "stream/part1.rs"]
 pub(crate) mod stream_1;
 #[path = "stream/part2.rs"]

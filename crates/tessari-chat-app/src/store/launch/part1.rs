@@ -16,9 +16,10 @@ impl StorageStore {
         let engines_root = self.engines_root.clone();
         let engines_service = self.services.engines.clone();
         let settings_service = self.services.settings.clone();
+        let settings_for_cloud_clear = settings_service.clone();
         let event_log = self.event_log.clone();
         let log_file = self.log_file.clone();
-        bridge(async move {
+        let result: std::result::Result<String, String> = bridge(async move {
             let route = route_load(std::path::Path::new(&path))?;
             let port: u16 = std::env::var("TESSARI_CHAT_PORT")
                 .ok()
@@ -444,6 +445,7 @@ impl StorageStore {
                 }
             }
         })
-        .await
+        .await;
+        super::startup_restore::complete_local_load_result(&settings_for_cloud_clear, result).await
     }
 }

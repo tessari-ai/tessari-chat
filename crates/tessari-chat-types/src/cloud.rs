@@ -10,6 +10,15 @@ pub const CLOUD_SECRET_MASK: &str = "****";
 /// Reserved preset id for a user-configured custom endpoint.
 pub const CUSTOM_PRESET_ID: &str = "custom";
 
+/// Last connected cloud provider and model, remembered separately from `app_settings`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSelection {
+    /// Cloud provider record id.
+    pub provider_id: String,
+    /// Connected model id.
+    pub model_id: String,
+}
+
 /// Upstream chat wire protocol family of a cloud provider.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

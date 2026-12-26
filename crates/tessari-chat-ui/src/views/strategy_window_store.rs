@@ -14,6 +14,7 @@ use tessari_chat_core::chats::{Chat, ChatProject, ExecutionStrategy};
 use tessari_chat_types::{ChatId, ProjectId};
 
 type McpDisMap = std::collections::BTreeMap<String, std::collections::BTreeSet<String>>;
+type StartupRestoreReply = std::sync::Mutex<Option<Result<Option<(String, Option<u64>)>, String>>>;
 
 pub(crate) struct StrategyWindowStore {
     pub(crate) inner: FakeStore,
@@ -21,6 +22,10 @@ pub(crate) struct StrategyWindowStore {
     pub(crate) worktree_dir_ok: Option<String>,
     pub(crate) ensure_error: Option<String>,
     pub(crate) ensure_calls: Arc<AtomicUsize>,
+    pub(crate) startup_restore_calls: Arc<AtomicUsize>,
+    pub(crate) startup_restore_reply: StartupRestoreReply,
+    pub(crate) startup_restored_label: std::sync::Mutex<Option<String>>,
+    pub(crate) startup_restored_window: std::sync::Mutex<Option<Option<u64>>>,
 }
 
 impl StrategyWindowStore {
@@ -39,6 +44,10 @@ impl StrategyWindowStore {
             worktree_dir_ok,
             ensure_error,
             ensure_calls: Arc::new(AtomicUsize::new(0)),
+            startup_restore_calls: Arc::new(AtomicUsize::new(0)),
+            startup_restore_reply: std::sync::Mutex::new(None),
+            startup_restored_label: std::sync::Mutex::new(None),
+            startup_restored_window: std::sync::Mutex::new(None),
         }
     }
 
@@ -200,10 +209,28 @@ impl ChatStore for StrategyWindowStore {
     ) -> Result<Chat, String> {
         self.inner.set_chat_working_dir(chat_id, working_dir).await
     }
+    async fn restore_startup_engine(&self) -> Result<Option<(String, Option<u64>)>, String> {
+        self.startup_restore_calls.fetch_add(1, Ordering::SeqCst);
+        self.startup_restore_reply
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+            .unwrap_or(Ok(None))
+    }
     async fn engine_label(&self) -> String {
+        if let Ok(guard) = self.startup_restored_label.lock() {
+            if let Some(label) = guard.as_ref() {
+                return label.clone();
+            }
+        }
         self.inner.engine_label().await
     }
     async fn context_window(&self) -> Option<u64> {
+        if let Ok(guard) = self.startup_restored_window.lock() {
+            if let Some(win) = guard.as_ref() {
+                return *win;
+            }
+        }
         self.inner.context_window().await
     }
     async fn discover_models(&self) -> Result<Vec<ModelListItem>, String> {

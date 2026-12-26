@@ -179,7 +179,10 @@ impl StorageStore {
         let mgr = self.server_manager.clone();
         let event_log = self.event_log.clone();
         let log_file = self.log_file.clone();
-        bridge(async move {
+        let settings_for_selection = self.services.settings.clone();
+        let provider_id_for_save = id.clone();
+        let model_id_for_save = model_id.trim().to_string();
+        let result: std::result::Result<String, String> = bridge(async move {
             let model_id = model_id.trim().to_string();
             if model_id.is_empty() {
                 return Err("model id is required".to_string());
@@ -254,6 +257,21 @@ impl StorageStore {
             );
             Ok(label)
         })
-        .await
+        .await;
+        if result.is_ok() {
+            let selection = tessari_chat_types::CloudSelection {
+                provider_id: provider_id_for_save,
+                model_id: model_id_for_save,
+            };
+            if let Err(err) = super::startup_restore::persist_last_cloud_selection(
+                &settings_for_selection,
+                &selection,
+            )
+            .await
+            {
+                tracing::warn!(%err, "could not persist last_cloud_selection");
+            }
+        }
+        result
     }
 }

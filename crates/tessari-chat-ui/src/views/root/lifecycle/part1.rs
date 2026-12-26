@@ -258,13 +258,19 @@ impl RootView {
         view.refresh_mcp(cx);
         let store = view.store.clone();
         cx.spawn(async move |this, cx| {
+            let restore_result = store.restore_startup_engine().await;
+            let restore_notice =
+                crate::views::startup_restore::startup_restore_notice(&restore_result);
             let label = store.engine_label().await;
             let _ = this.update(&mut *cx, |this, cx| {
                 this.dispatch(Message::EngineLabel(label), cx)
             });
             let window = store.context_window().await;
             let _ = this.update(&mut *cx, |this, cx| {
-                this.dispatch(Message::ContextWindow(window), cx)
+                this.dispatch(Message::ContextWindow(window), cx);
+                if let Some(notice) = restore_notice {
+                    this.dispatch(Message::SkillStatusNotice(Some(notice)), cx);
+                }
             });
         })
         .detach();

@@ -694,4 +694,11 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<String, String> {
         Err("cloud model activation is unavailable in this store".to_string())
     }
+
+    /// Reconnects the last saved cloud selection at startup (`Ok(None)` when none / unsupported).
+    async fn restore_startup_engine(
+        &self,
+    ) -> std::result::Result<Option<(String, Option<u64>)>, String> {
+        Ok(None)
+    }
 }

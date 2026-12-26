@@ -9,8 +9,8 @@ mod ssh;
 pub use cloud::{
     cloud_model_supports_images, default_cloud_model_id, is_loopback_base_url,
     normalize_kimi_coding_base_url, CloudModelOption, CloudPreset, CloudProviderDraft,
-    CuratedModelSeed, KeyCheck, ProtocolFamily, CLOUD_SECRET_MASK, CUSTOM_PRESET_ID,
-    DEFAULT_KIMI_MODEL_ID,
+    CloudSelection, CuratedModelSeed, KeyCheck, ProtocolFamily, CLOUD_SECRET_MASK,
+    CUSTOM_PRESET_ID, DEFAULT_KIMI_MODEL_ID,
 };
 pub use cloud_presets::{
     cloud_listing_is_public, cloud_preset, cloud_preset_catalog, CLOUD_FEATURED_PRESETS,

@@ -91,6 +91,7 @@ mod sidebar_popover_window_tests;
 mod skills_plugin_blocks;
 mod skills_view;
 mod ssh_location_view;
+pub(crate) mod startup_restore;
 mod stats;
 mod strata_family_view;
 #[cfg(test)]
