@@ -1524,7 +1524,9 @@
     "session_source": "",
     "trigger": "",
     "mode": "auto",
-    "files": {},
+    "files": {
+      ".bgv/05_project_profile.md": "t"
+    },
     "env": {},
     "seed_flags": [],
     "skills": [],
@@ -1684,7 +1686,9 @@
     "session_source": "",
     "trigger": "",
     "mode": "auto",
-    "files": {},
+    "files": {
+      ".bgv/05_project_profile.md": "t"
+    },
     "env": {},
     "seed_flags": [],
     "skills": [],
@@ -3602,6 +3606,120 @@
     "mode": "auto",
     "files": {
       ".bgv/06_repo_policy.yaml": "cycle:\n  mode: continuous"
+    },
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-framing-gate-block",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/main.rs"
+    },
+    "prompt": "",
+    "tool_output": "",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-framing-gate-block",
+    "expect_matched": false,
+    "tool_name": "write",
+    "tool_input": {
+      "file_path": ".bgv/plans/new.md"
+    },
+    "prompt": "",
+    "tool_output": "",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {
+      ".bgv/05_project_profile.md": "t"
+    },
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-pre-code-block-first",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/main.rs"
+    },
+    "prompt": "",
+    "tool_output": "",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-plan-gate-no-bgv",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "/repo/src/a.rs"
+    },
+    "prompt": "",
+    "tool_output": "",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "bgv-nobg-plan-warned"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-sr-prepopulate-framing",
+    "expect_matched": false,
+    "tool_name": "",
+    "tool_input": {},
+    "prompt": "",
+    "tool_output": "",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "other",
+    "trigger": "",
+    "mode": "auto",
+    "files": {
+      ".bgv/plans/ACTIVE_PLAN.md": "ptr"
     },
     "env": {},
     "seed_flags": [],

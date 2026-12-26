@@ -123,12 +123,20 @@ pub(crate) fn file_contains_checked(
     plugin_root: &Path,
 ) -> Result<bool, String> {
     let p = resolve_sandbox_path(raw, cwd, plugin_root)?;
-    let meta = std::fs::metadata(&p).map_err(|e| format!("metadata failed: {e}"))?;
+    let meta = match std::fs::metadata(&p) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("metadata failed: {e}")),
+    };
     if !meta.is_file() {
         return Err(format!("path is not a regular file: {}", p.display()));
     }
     use std::io::Read;
-    let f = std::fs::File::open(&p).map_err(|e| format!("open failed: {e}"))?;
+    let f = match std::fs::File::open(&p) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("open failed: {e}")),
+    };
     let mut limited = f.take(MAX_FILE_READ_BYTES);
     let mut buf = Vec::new();
     limited

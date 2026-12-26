@@ -262,3 +262,254 @@ fn pg6_bgv_fixture_bash_evidence_flags_unlock_commit_gate_across_events() {
         "commit gate unblocks after QUALITY+TESTS flags recorded"
     );
 }
+
+struct FixtureCall<'a> {
+    event: HookEvent,
+    session_source: &'a str,
+    tool_name: &'a str,
+    file_path: &'a str,
+}
+
+fn run_fixture_event(
+    rules: &[tessari_chat_infrastructure::plugins::hooks::CompiledRule],
+    call: FixtureCall<'_>,
+    cwd: &std::path::Path,
+    plugin_root: &std::path::Path,
+    state: &mut HookSessionState,
+    loaded: &LoadedContextTracker,
+) -> HookOutcome {
+    let mut tool_input = serde_json::json!({});
+    if !call.file_path.is_empty() {
+        tool_input = serde_json::json!({"file_path": call.file_path, "content": "x"});
+    }
+    let input_json = tool_input.to_string();
+    let ctx = HookEvalContext {
+        event: call.event,
+        session_source: call.session_source,
+        trigger: "",
+        prompt: "edit code",
+        tool_name: call.tool_name,
+        tool_input_json: &input_json,
+        tool_output: "",
+        context_text: "",
+        last_assistant_message: "",
+        cwd,
+        plugin_root,
+        mode: "auto",
+        context_tokens: None,
+        context_window_tokens: 200_000,
+        loaded,
+    };
+    evaluate_declarative(
+        rules,
+        call.event,
+        "bgv-ai-agent-framework",
+        &ctx,
+        state,
+        &|_| None,
+    )
+}
+
+fn fixture_rules_of(
+    all: &[tessari_chat_infrastructure::plugins::hooks::CompiledRule],
+    event: HookEvent,
+) -> Vec<tessari_chat_infrastructure::plugins::hooks::CompiledRule> {
+    all.iter().filter(|r| r.event == event).cloned().collect()
+}
+
+#[test]
+fn test_fixture_relative_bgv_plan_write_is_exempt_from_pretooluse_denies() {
+    let (rules, w) = parse_rules_json(RULES_JSON);
+    assert!(w.is_empty());
+    let pre = fixture_rules_of(&rules, HookEvent::PreToolUse);
+    let t_root = TempDir::new("rel-bgv-exempt");
+    let cwd = &t_root.0;
+    let plug = t_root.0.join("plugin-root");
+    std::fs::create_dir_all(&plug).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    write_file(&cwd.join(".bgv/05_project_profile.md"), "profile");
+    // Deliberately NO .bgv/plans/ACTIVE_PLAN.md yet: model is writing its first plan file.
+    // Governor skill and rust ref seeded so only path-exemption gates are under test.
+    let mut loaded = LoadedContextTracker::default();
+    loaded.record_injected_skill("bgv-using-framework");
+    loaded.refs.insert((
+        "bgv-rust-developer".to_string(),
+        "references/rust-tooling-and-checks.md".to_string(),
+    ));
+    let mut state = HookSessionState::default();
+
+    let out = run_fixture_event(
+        &pre,
+        FixtureCall {
+            event: HookEvent::PreToolUse,
+            session_source: "",
+            tool_name: "write",
+            file_path: ".bgv/plans/2026-12-27/plan.md",
+        },
+        cwd,
+        &plug,
+        &mut state,
+        &loaded,
+    );
+
+    assert!(
+        out.deny_reason.is_none(),
+        "relative .bgv path must be exempt from framing/plan/pre-code denies, got deny: {:?}",
+        out.deny_reason
+    );
+}
+
+#[test]
+fn test_fixture_non_bgv_folder_does_not_block_edits_even_without_plan_flags() {
+    let (rules, w) = parse_rules_json(RULES_JSON);
+    assert!(w.is_empty());
+    let pre = fixture_rules_of(&rules, HookEvent::PreToolUse);
+    let t_root = TempDir::new("non-bgv-cwd");
+    let cwd = &t_root.0;
+    let plug = t_root.0.join("plugin-root");
+    std::fs::create_dir_all(&plug).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    std::fs::create_dir_all(cwd.join("src")).unwrap_or_else(|e| panic!("mkdir src: {e}"));
+    // Governor skill loaded and rust refs read so skill-presence and rust-ref gates are satisfied;
+    // only framing / pre-code gates would deny here.
+    let mut loaded = LoadedContextTracker::default();
+    loaded.record_injected_skill("bgv-using-framework");
+    loaded.refs.insert((
+        "bgv-rust-developer".to_string(),
+        "references/rust-tooling-and-checks.md".to_string(),
+    ));
+    let mut state = HookSessionState::default();
+
+    let out = run_fixture_event(
+        &pre,
+        FixtureCall {
+            event: HookEvent::PreToolUse,
+            session_source: "startup",
+            tool_name: "write",
+            file_path: "src/main.rs",
+        },
+        cwd,
+        &plug,
+        &mut state,
+        &loaded,
+    );
+
+    assert!(
+        out.deny_reason.is_none(),
+        "non-BGV folder without .bgv/05_project_profile.md must not hard-block Edit/Write: {:?}",
+        out.deny_reason
+    );
+}
+
+#[test]
+fn test_fixture_startup_session_start_prepopulates_framing_when_plan_exists() {
+    let (rules, w) = parse_rules_json(RULES_JSON);
+    assert!(w.is_empty());
+    let ss = fixture_rules_of(&rules, HookEvent::SessionStart);
+    let t_root = TempDir::new("ss-startup-plan");
+    let cwd = &t_root.0;
+    let plug = t_root.0.join("plugin-root");
+    std::fs::create_dir_all(&plug).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    write_file(&cwd.join(".bgv/plans/ACTIVE_PLAN.md"), "pointer");
+    let loaded = LoadedContextTracker::default();
+    let mut state = HookSessionState::default();
+
+    let _ = run_fixture_event(
+        &ss,
+        FixtureCall {
+            event: HookEvent::SessionStart,
+            session_source: "startup",
+            tool_name: "",
+            file_path: "",
+        },
+        cwd,
+        &plug,
+        &mut state,
+        &loaded,
+    );
+
+    assert!(
+        state.flags.contains("bgv-g-framing"),
+        "startup SessionStart with ACTIVE_PLAN.md on disk must pre-populate bgv-g-framing: {:?}",
+        state.flags
+    );
+}
+
+#[test]
+fn test_fixture_governor_missing_reminder_fires_once_not_every_prompt() {
+    let (rules, w) = parse_rules_json(RULES_JSON);
+    assert!(w.is_empty());
+    let up = fixture_rules_of(&rules, HookEvent::UserPromptSubmit);
+    let t_root = TempDir::new("prompt-once");
+    let cwd = &t_root.0;
+    let plug = t_root.0.join("plugin-root");
+    std::fs::create_dir_all(&plug).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    write_file(&cwd.join(".bgv/05_project_profile.md"), "profile");
+    let loaded = LoadedContextTracker::default();
+    let mut state = HookSessionState::default();
+
+    let mut matches = 0usize;
+    for _ in 0..2 {
+        let out = run_fixture_event(
+            &up,
+            FixtureCall {
+                event: HookEvent::UserPromptSubmit,
+                session_source: "user_prompt",
+                tool_name: "",
+                file_path: "",
+            },
+            cwd,
+            &plug,
+            &mut state,
+            &loaded,
+        );
+        matches += out
+            .audit
+            .iter()
+            .filter(|a| a.matched && a.rule_id == "bgv-skill-presence-prompt")
+            .count();
+    }
+
+    assert_eq!(
+        matches, 1,
+        "governor-not-loaded reminder must fire at most once per session, not on every prompt"
+    );
+}
+
+#[test]
+fn test_fixture_non_bgv_plan_warning_fires_once_not_every_edit() {
+    let (rules, w) = parse_rules_json(RULES_JSON);
+    assert!(w.is_empty());
+    let pre = fixture_rules_of(&rules, HookEvent::PreToolUse);
+    let t_root = TempDir::new("nobg-warn-once");
+    let cwd = &t_root.0;
+    let plug = t_root.0.join("plugin-root");
+    std::fs::create_dir_all(&plug).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    let loaded = LoadedContextTracker::default();
+    let mut state = HookSessionState::default();
+
+    let mut matches = 0usize;
+    for _ in 0..2 {
+        let out = run_fixture_event(
+            &pre,
+            FixtureCall {
+                event: HookEvent::PreToolUse,
+                session_source: "",
+                tool_name: "edit",
+                file_path: "src/a.rs",
+            },
+            cwd,
+            &plug,
+            &mut state,
+            &loaded,
+        );
+        matches += out
+            .audit
+            .iter()
+            .filter(|a| a.matched && a.rule_id == "bgv-plan-gate-no-bgv")
+            .count();
+    }
+
+    assert_eq!(
+        matches, 1,
+        "non-BGV plan warning must fire at most once per session, not on every edit"
+    );
+}

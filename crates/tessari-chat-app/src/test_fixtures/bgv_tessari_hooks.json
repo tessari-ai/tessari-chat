@@ -117,7 +117,7 @@
       "then": [
         {
           "type": "inject_context",
-          "text": "CRITICAL: CLAUDE.md NOT FOUND in project root. Run /bgv-bootstrap (bgv-project-bootstrap) to create CLAUDE.md before any work."
+          "text": "CRITICAL: CLAUDE.md NOT FOUND in project root. Run manual BGV baseline bootstrap (bgv-project-bootstrap) to create CLAUDE.md before any work."
         }
       ],
       "matcher": "startup"
@@ -151,7 +151,7 @@
       "then": [
         {
           "type": "inject_context",
-          "text": "Warning: .bgv scope profile not found (no .bgv/05_project_profile.md reachable). Run /bgv-bootstrap to initialize BGV baseline."
+          "text": "Warning: .bgv scope profile not found (no .bgv/05_project_profile.md reachable). Run manual BGV baseline bootstrap to initialize BGV baseline."
         }
       ],
       "matcher": "startup"
@@ -201,7 +201,7 @@
       "then": [
         {
           "type": "inject_context",
-          "text": "Warning: bootstrap/last-check.md missing in .bgv scope. Run /bgv-bootstrap refresh before governed execution."
+          "text": "Warning: bootstrap/last-check.md missing in .bgv scope. Run manual BGV baseline bootstrap check before governed execution."
         }
       ],
       "matcher": "startup"
@@ -499,7 +499,7 @@
           "flag": "bgv-g-framing"
         }
       ],
-      "matcher": "resume|compact"
+      "matcher": "startup|resume|compact"
     },
     {
       "id": "bgv-sr-no-scopedir",
@@ -513,7 +513,7 @@
       "then": [
         {
           "type": "inject_context",
-          "text": "Scope .bgv profile not found on resume. Full bootstrap recovery steps: 1) Read CLAUDE.md; 2) load bgv-project-bootstrap and bgv-using-framework; 3) Read workflow-governance.md and 03_scg-grammar.md in full; 4) reload active domain skills + refs; 5) read .bgv registers or run /bgv-bootstrap if missing; 6) resolve scope symlink-first; 7) print [BGV_STAGE]/[BGV_SKILLS]/[BGV_RESUME] before work."
+          "text": "Scope .bgv profile not found on resume. Full bootstrap recovery steps: 1) Read CLAUDE.md; 2) load bgv-project-bootstrap and bgv-using-framework; 3) Read workflow-governance.md and 03_scg-grammar.md in full; 4) reload active domain skills + refs; 5) read .bgv registers or run manual BGV baseline bootstrap if missing; 6) resolve scope symlink-first; 7) print [BGV_STAGE]/[BGV_SKILLS]/[BGV_RESUME] before work."
         }
       ],
       "matcher": "resume|compact"
@@ -621,7 +621,7 @@
       "then": [
         {
           "type": "inject_context",
-          "text": "HOOK ENFORCEMENT \u2014 MANDATORY RECOVERY SEQUENCE (context compaction/resume):\n1. Re-read /opt/work/code/tessari-ai/CLAUDE.md via Read tool.\n2. Load bgv-project-bootstrap and bgv-using-framework via skill tool (MCP bgv-skills-framework is local-fallback here).\n3. Read bgv-using-framework/references/workflow-governance.md (all 1235 lines in 3 Read parts) and bgv-writing-skills/references/03_scg-grammar.md (360 lines) in full.\n3a. Reload every active domain/workflow skill via skill tool and its specific references via Read (Rust: bgv-rust-developer + situation refs; GUI: bgv-rust-interface-developer).\n4. Read .bgv scope registers: 00_agreement.md (Addenda 3-4 Variant A), 01_progress.md top, 02_questions.md (READ ONLY, never edit), 05_project_profile.md, 06_repo_policy.yaml, 12_local_rules.md, ACTIVE_PLAN.md pointer.\n5. Read active plan Exact next step and _mini snapshot; verify 02_questions.md sha and Success Criteria sha unchanged; set autopilot-run=active on all 4 pointers.\n6. Print [BGV_CONTEXT_MINI] status=used, [BGV_KB_INDEX], [BGV_GOAL], [BGV_STAGE]/[BGV_SKILLS] note=re-activated-after-compression, [BGV_RESUME] and [BGV_CYCLE_MODE] mode=continuous.\n7. Continue active wave in continuous single-window mode without asking permission or re-asking granted push authorizations; no store calls while agent_memory.enabled=false."
+          "text": "BGV SessionStart (resume/compact): verify recovery state before code work:\n1. Re-read nearest ancestor CLAUDE.md (relative to working folder) via Read.\n2. Load bgv-project-bootstrap and bgv-using-framework via skill tool if those skills exist in this app.\n3. Read governor required references via skill/read_skill_ref or Read when available.\n4. Reload .bgv registers for the active scope (project scopes may live under .bgv/projects/<name> or a .bgv symlink): 01_progress.md top, 05_project_profile.md, 06_repo_policy.yaml, 12_local_rules.md when present, plans/ACTIVE_PLAN.md and active plan file. Never edit 02_questions.md if protected by local rules.\n5. Resume the active plan's current wave in the stated queue order."
         }
       ],
       "matcher": "resume|compact"
@@ -647,6 +647,12 @@
               "type": "skill_loaded",
               "name": "bgv-using-framework"
             }
+          },
+          {
+            "not": {
+              "type": "flag_set",
+              "flag": "bgv-gov-missing-reminded"
+            }
           }
         ]
       },
@@ -654,6 +660,10 @@
         {
           "type": "inject_context",
           "text": "Skill presence (scope=.bgv): Governor bgv-using-framework NOT LOADED in tracker. Load it via skill tool and Read required governance refs before code work; ensure domain skill loaded for task."
+        },
+        {
+          "type": "set_flag",
+          "flag": "bgv-gov-missing-reminded"
         }
       ]
     },
@@ -676,6 +686,12 @@
           {
             "type": "skill_loaded",
             "name": "bgv-using-framework"
+          },
+          {
+            "not": {
+              "type": "flag_set",
+              "flag": "bgv-gov-loaded-reminded"
+            }
           }
         ]
       },
@@ -683,6 +699,10 @@
         {
           "type": "inject_context",
           "text": "Skill presence: Governor bgv-using-framework loaded (per skill tracker). Confirm required workflow-governance.md and 03_scg-grammar.md refs and domain skill refs were read in this window."
+        },
+        {
+          "type": "set_flag",
+          "flag": "bgv-gov-loaded-reminded"
         }
       ]
     },
@@ -759,7 +779,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -781,6 +801,10 @@
               "type": "flag_set",
               "flag": "bgv-g-framing"
             }
+          },
+          {
+            "type": "file_exists",
+            "path": ".bgv/05_project_profile.md"
           }
         ]
       },
@@ -801,7 +825,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -835,7 +859,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -879,7 +903,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -901,6 +925,10 @@
               "type": "flag_set",
               "flag": "bgv-resumed"
             }
+          },
+          {
+            "type": "file_exists",
+            "path": ".bgv/05_project_profile.md"
           }
         ]
       },
@@ -923,9 +951,15 @@
         "all": [
           {
             "not": {
+              "type": "flag_set",
+              "flag": "bgv-nobg-plan-warned"
+            }
+          },
+          {
+            "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -940,8 +974,12 @@
       },
       "then": [
         {
+          "type": "set_flag",
+          "flag": "bgv-nobg-plan-warned"
+        },
+        {
           "type": "inject_context",
-          "text": "Plan gate warning: no .bgv scope profile found for working directory. Run /bgv-bootstrap to initialize .bgv before governed edits."
+          "text": "Plan note: working folder has no .bgv/05_project_profile.md scope profile; BGV plan gates stand down in non-BGV folders (shown once per session)."
         }
       ],
       "matcher": "Edit|Write"
@@ -955,7 +993,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -1165,7 +1203,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }
@@ -1211,7 +1249,7 @@
             "not": {
               "type": "text_matches",
               "field": "file_path",
-              "pattern": "(/\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
+              "pattern": "((^|/)\\.bgv/|/CLAUDE\\.md$|/MEMORY\\.md$|/AGENTS\\.md$|/hooks/|\\.tessari-plugin/)",
               "mode": "regex",
               "ignore_case": true
             }

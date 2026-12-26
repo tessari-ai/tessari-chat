@@ -151,7 +151,7 @@ All 6 events are wired on the real `StorageStore` worker (`stream_reply` turn an
 | `PreCompact` | Before history compaction - both manual (`trigger: "manual"`) and auto threshold (`trigger: "auto"`) | Downgraded to context note |
 | `Stop` | At end of turn loop | Can request bounded continuation per engine policy; never loops unbounded |
 
-Hook chat visibility: every fired/blocked action emits a stored `[tool plugin_hook <plugin>:<rule_id>] ...` row rendered as a normal collapsible tool card with verb `Hook fired`, `fired:` or `blocked:` status text (non-color label text, status `blocked` when failed) and live `PluginHookNotice` status line updates.
+Hook chat visibility: every fired/blocked action emits a stored `[tool plugin_hook <plugin>:<rule_id>] ...` row rendered as a normal collapsible tool card with verb `Hook fired`, `fired:` or `blocked:` status text (non-color label text, status `blocked` when failed) and live `PluginHookNotice` status line updates. Rule condition evaluations treat missing `file_contains` targets as `false` (never a condition error), `context_pct_gte` as `false` when `context_window_tokens` is unknown (`0`), and record successful `read`/`read_skill_ref` reference loads; BGV framing/pre-code Edit/Write hard blocks only engage inside a folder containing `.bgv/05_project_profile.md` and exempt relative `.bgv/` paths as well as absolute ones.
 
 ### Rule fields (strict allowed keys)
 

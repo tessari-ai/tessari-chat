@@ -383,3 +383,145 @@ fn pg6_session_flag_store_is_bounded() {
         "session flag set bounded to {MAX_SESSION_FLAGS}"
     );
 }
+
+#[test]
+fn test_file_contains_missing_target_file_evaluates_false_without_condition_error() {
+    let fx = CtxFixture::new("fc-missing");
+    let state = &mut HookSessionState::default();
+
+    let positive = run_one(
+        json!({"event":"UserPromptSubmit","when":{"type":"file_contains","path":"missing-policy.yaml","pattern":"agent_memory"},"then":[{"type":"notify","text":"hit"}]}),
+        &fx.context(HookEvent::UserPromptSubmit, "hi"),
+        state,
+    );
+    assert!(
+        positive.audit.iter().all(|a| a.error.is_none()),
+        "missing target file must not produce condition error: {:?}",
+        positive.audit
+    );
+    assert_eq!(
+        positive.notices.len(),
+        0,
+        "missing file does not contain pattern"
+    );
+
+    let negated = run_one(
+        json!({"event":"UserPromptSubmit","when":{"not":{"type":"file_contains","path":"missing-policy.yaml","pattern":"agent_memory"}},"then":[{"type":"notify","text":"not-hit"}]}),
+        &fx.context(HookEvent::UserPromptSubmit, "hi"),
+        state,
+    );
+    assert!(
+        negated.audit.iter().all(|a| a.error.is_none()),
+        "not of missing file_contains must not error: {:?}",
+        negated.audit
+    );
+    assert_eq!(
+        negated.notices.len(),
+        1,
+        "not of false on missing file must be true"
+    );
+
+    std::fs::write(fx.cwd.join("policy.yaml"), "other: value")
+        .unwrap_or_else(|e| panic!("write: {e}"));
+    let present_no_match = run_one(
+        json!({"event":"UserPromptSubmit","when":{"type":"file_contains","path":"policy.yaml","pattern":"agent_memory"},"then":[{"type":"notify","text":"hit"}]}),
+        &fx.context(HookEvent::UserPromptSubmit, "hi"),
+        state,
+    );
+    assert_eq!(present_no_match.notices.len(), 0);
+}
+
+#[test]
+fn test_context_pct_gte_unknown_zero_window_returns_false() {
+    let fx = CtxFixture::new("ctx-pct-zero-win");
+    let mut ctx = fx.context(HookEvent::PostToolUse, "");
+    ctx.context_tokens = Some(900_000);
+    ctx.context_window_tokens = 0;
+
+    let out = run_one(
+        json!({"event":"PostToolUse","when":{"type":"context_pct_gte","percent":80},"then":[{"type":"notify","text":"ctx80"}]}),
+        &ctx,
+        &mut HookSessionState::default(),
+    );
+
+    assert!(
+        out.notices.is_empty(),
+        "unknown window (0) must never produce context percentage verdict, got {:?}",
+        out.notices
+    );
+
+    ctx.context_window_tokens = 1_000_000;
+    let out_real = run_one(
+        json!({"event":"PostToolUse","when":{"type":"context_pct_gte","percent":80},"then":[{"type":"notify","text":"ctx80"}]}),
+        &ctx,
+        &mut HookSessionState::default(),
+    );
+    assert_eq!(
+        out_real.notices.len(),
+        1,
+        "90% of 1M still fires once window known"
+    );
+}
+
+#[test]
+fn test_read_tool_of_skill_reference_marks_skill_ref_loaded() {
+    let mut tracker = LoadedContextTracker::default();
+    tracker.record_tool_outcome(
+        "read",
+        r#"{"file_path":"/repo/.claude/skills/bgv-rust-developer/references/rust-tooling-and-checks.md"}"#,
+        "ref body",
+        false,
+    );
+
+    assert!(
+        tracker.refs.iter().any(|(sk, rf)| {
+            sk == "bgv-rust-developer" && rf == "references/rust-tooling-and-checks.md"
+        }),
+        "Read of skill reference file must record ref in tracker: {:?}",
+        tracker.refs
+    );
+
+    let loaded = tracker.clone();
+    let fx = CtxFixture::new("read-ref-rule");
+    let mut eval_ctx = fx.context(HookEvent::PreToolUse, "");
+    eval_ctx.loaded = &loaded;
+    eval_ctx.tool_name = "edit";
+    eval_ctx.tool_input_json = r#"{"file_path":"src/lib.rs"}"#;
+    let rule = json!({
+        "event":"PreToolUse",
+        "when":{"type":"skill_ref_loaded","skill":"bgv-rust-developer","ref":"references/rust-tooling-and-checks.md"},
+        "then":[{"type":"notify","text":"ref-known"}]
+    });
+    let out = evaluate_declarative(
+        &parse_all(vec![rule]),
+        HookEvent::PreToolUse,
+        "pack",
+        &eval_ctx,
+        &mut HookSessionState::default(),
+        &|_| None,
+    );
+    assert_eq!(
+        out.notices.len(),
+        1,
+        "skill_ref_loaded predicate satisfied via Read"
+    );
+
+    let mut plain = LoadedContextTracker::default();
+    plain.record_tool_outcome(
+        "read",
+        r#"{"file_path":"/project/src/references/rust-tooling-and-checks.md"}"#,
+        "x",
+        false,
+    );
+    plain.record_tool_outcome(
+        "read",
+        r#"{"file_path":"/repo/skills/other-skill/references/topic.md"}"#,
+        "err",
+        true,
+    );
+    assert!(
+        plain.refs.is_empty(),
+        "non-skill or failed reads never mark skill refs: {:?}",
+        plain.refs
+    );
+}

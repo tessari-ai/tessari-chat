@@ -71,6 +71,28 @@ impl LoadedContextTracker {
             {
                 self.refs.insert((skill.to_string(), file.to_string()));
             }
+        } else if tool_name.eq_ignore_ascii_case("read") || tool_name == "read_file" {
+            let raw_path = args
+                .get("file_path")
+                .or_else(|| args.get("path"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let norm = raw_path.replace('\\', "/");
+            let segs: Vec<&str> = norm.split('/').filter(|seg| !seg.is_empty()).collect();
+            for idx in (0..segs.len()).rev() {
+                if segs[idx] == "skills" && idx + 2 < segs.len() {
+                    let skill = segs[idx + 1];
+                    let rel = segs[idx + 2..].join("/");
+                    if !skill.is_empty()
+                        && !rel.is_empty()
+                        && (self.refs.len() < MAX_TRACKED_ITEMS
+                            || self.refs.contains(&(skill.to_string(), rel.clone())))
+                    {
+                        self.refs.insert((skill.to_string(), rel));
+                    }
+                    break;
+                }
+            }
         }
     }
 }

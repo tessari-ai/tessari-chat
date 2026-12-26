@@ -202,12 +202,15 @@ pub(crate) fn eval_condition(
             Ok(env_lookup(name).as_deref() == Some(value.as_str()))
         }
         Condition::ModeIs { mode } => Ok(ctx.mode.eq_ignore_ascii_case(mode)),
-        Condition::ContextPctGte { percent } => Ok(ctx
-            .context_tokens
-            .map(|t| {
-                t.saturating_mul(100) / ctx.context_window_tokens.max(1) >= u64::from(*percent)
-            })
-            .unwrap_or(false)),
+        Condition::ContextPctGte { percent } => {
+            if ctx.context_window_tokens == 0 {
+                return Ok(false);
+            }
+            Ok(ctx
+                .context_tokens
+                .map(|t| t.saturating_mul(100) / ctx.context_window_tokens >= u64::from(*percent))
+                .unwrap_or(false))
+        }
         Condition::FlagSet { flag } => Ok(state.flags.contains(flag)),
         Condition::All(items) => {
             for c in items {
