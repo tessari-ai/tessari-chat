@@ -1,18 +1,33 @@
-//! Embedded monochrome brand tray icon (`logo-mark.svg` silhouette, 32x32 RGBA).
+//! Embedded monochrome brand tray icon (`logo-mark.svg` center mark + wavy outer ring from `logo.svg`, 32x32 RGBA).
 //! Pure black RGB on transparent alpha for macOS template tinting; zero new crate deps.
 
 pub(crate) const TRAY_WIDTH: u32 = 32;
 pub(crate) const TRAY_HEIGHT: u32 = 32;
 
 const ALPHA_RLE: &[u16] = &[
-    0xff00, 0x8c00, 0x01b0, 0x09ff, 0x0199, 0x1400, 0x0166, 0x0aff, 0x0113, 0x1200, 0x0199, 0x0151,
-    0x0140, 0x0100, 0x08ff, 0x01bf, 0x0100, 0x0160, 0x1200, 0x0140, 0x0153, 0x0200, 0x0153, 0x0120,
-    0x03ff, 0x0146, 0x012d, 0x0300, 0x0166, 0x1100, 0x0140, 0x0100, 0x01c2, 0x0166, 0x024d, 0x03ff,
-    0x024d, 0x0171, 0x01b8, 0x014d, 0x01b1, 0x0199, 0x0f00, 0x010a, 0x0240, 0x0300, 0x0166, 0x03ff,
-    0x0160, 0x0400, 0x0126, 0x1000, 0x018f, 0x016c, 0x010d, 0x0200, 0x0159, 0x0100, 0x03ff, 0x0100,
-    0x0113, 0x0200, 0x0166, 0x1300, 0x014d, 0x014e, 0x0166, 0x0159, 0x0100, 0x03ff, 0x0100, 0x0166,
-    0x0260, 0x1500, 0x0199, 0x0300, 0x03ff, 0x0300, 0x0160, 0x1900, 0x03ff, 0x1e00, 0x01ff, 0xff00,
-    0x3000,
+    0xac00, 0x0108, 0x016f, 0x01a7, 0x0192, 0x013a, 0x1a00, 0x0116, 0x01d1, 0x01cd, 0x017a, 0x0196,
+    0x01f2, 0x01e7, 0x01c3, 0x01cd, 0x01af, 0x0142, 0x1300, 0x0115, 0x0167, 0x01e9, 0x01ac, 0x0105,
+    0x0200, 0x010d, 0x013c, 0x0160, 0x0153, 0x017f, 0x01f3, 0x0159, 0x1000, 0x0106, 0x0197, 0x01f9,
+    0x01d1, 0x0155, 0x0900, 0x0152, 0x01ec, 0x010a, 0x0f00, 0x018e, 0x01d1, 0x0126, 0x0c00, 0x01c9,
+    0x019f, 0x0e00, 0x0105, 0x01f3, 0x0136, 0x0d00, 0x011d, 0x01e4, 0x019f, 0x0109, 0x0c00, 0x0120,
+    0x01ff, 0x0103, 0x0e00, 0x011f, 0x01c4, 0x01b0, 0x0c00, 0x0163, 0x01cf, 0x0300, 0x01b0, 0x09ff,
+    0x0199, 0x0200, 0x0113, 0x01f3, 0x0130, 0x0a00, 0x0106, 0x01ce, 0x0172, 0x0200, 0x0166, 0x0aff,
+    0x0113, 0x0300, 0x01cc, 0x0154, 0x0a00, 0x016e, 0x01d4, 0x0108, 0x0199, 0x0151, 0x0140, 0x0100,
+    0x08ff, 0x01bf, 0x0100, 0x0160, 0x0100, 0x0105, 0x01ee, 0x0136, 0x0a00, 0x01bc, 0x016a, 0x0200,
+    0x0140, 0x0153, 0x0200, 0x0153, 0x0120, 0x03ff, 0x0146, 0x012d, 0x0300, 0x0166, 0x011b, 0x01ff,
+    0x0106, 0x0a00, 0x01bc, 0x016a, 0x0200, 0x0140, 0x0100, 0x01c2, 0x0166, 0x024d, 0x03ff, 0x024d,
+    0x0171, 0x01b8, 0x014d, 0x01b1, 0x0199, 0x01ff, 0x0106, 0x0a00, 0x016e, 0x01d4, 0x0108, 0x010a,
+    0x0240, 0x0300, 0x0166, 0x03ff, 0x0160, 0x0400, 0x0126, 0x0105, 0x01ee, 0x0136, 0x0a00, 0x0106,
+    0x01ce, 0x0172, 0x018f, 0x016c, 0x010d, 0x0200, 0x0159, 0x0100, 0x03ff, 0x0100, 0x0113, 0x0200,
+    0x0166, 0x0200, 0x01cc, 0x0154, 0x0b00, 0x0163, 0x01cf, 0x0200, 0x014d, 0x014e, 0x0166, 0x0159,
+    0x0100, 0x03ff, 0x0100, 0x0166, 0x0260, 0x0200, 0x0113, 0x01f3, 0x0130, 0x0b00, 0x0120, 0x01ff,
+    0x0103, 0x0200, 0x0199, 0x0300, 0x03ff, 0x0300, 0x0160, 0x0100, 0x011f, 0x01c4, 0x01b0, 0x0c00,
+    0x0105, 0x01f3, 0x0136, 0x0600, 0x03ff, 0x0400, 0x011d, 0x01e4, 0x019f, 0x0109, 0x0d00, 0x018e,
+    0x01d1, 0x0126, 0x0600, 0x01ff, 0x0500, 0x01c9, 0x019f, 0x0f00, 0x0106, 0x0197, 0x01f9, 0x01d1,
+    0x0155, 0x0900, 0x0152, 0x01ec, 0x010a, 0x1100, 0x0115, 0x0167, 0x01e9, 0x01ac, 0x0105, 0x0200,
+    0x010d, 0x013c, 0x0160, 0x0153, 0x017f, 0x01f3, 0x0159, 0x1400, 0x0116, 0x01d1, 0x01cd, 0x017a,
+    0x0196, 0x01f2, 0x01e7, 0x01c3, 0x01cd, 0x01af, 0x0142, 0x1600, 0x0108, 0x016f, 0x01a7, 0x0192,
+    0x013a, 0xaf00,
 ];
 
 pub(crate) fn decode_tray_rgba() -> [u8; 4096] {
@@ -85,22 +100,13 @@ mod tests {
             "silhouette alpha ratio out of band: {ratio:.3}"
         );
 
-        // Outer clear-space columns fully transparent -> not full-bleed rounded square badge or bubble.
-        for x in 0..=6_usize {
-            for y in 0..32_usize {
+        // Outermost border rows/columns stay transparent -> not a full-bleed badge; wavy ring sits inside.
+        for i in 0..32_usize {
+            for (x, y) in [(i, 0), (i, 31), (0, i), (31, i)] {
                 assert_eq!(
                     pixel(&rgba, x, y).3,
                     0,
-                    "left clear column {x} must be empty"
-                );
-            }
-        }
-        for x in 26..32_usize {
-            for y in 0..32_usize {
-                assert_eq!(
-                    pixel(&rgba, x, y).3,
-                    0,
-                    "right clear column {x} must be empty"
+                    "outer border pixel ({x},{y}) must be transparent (not a badge)"
                 );
             }
         }
@@ -159,5 +165,73 @@ mod tests {
             side_alpha(7, 12) && side_alpha(20, 26),
             "network mesh flanks must be present beside T stem"
         );
+    }
+
+    #[test]
+    fn tray_template_has_closed_wavy_outer_ring_with_inner_gap() {
+        let (rgba, _, _) = tray_template_rgba();
+        let alpha = |x: usize, y: usize| pixel(&rgba, x, y).3;
+
+        // Closed wavy ring from brand logo: all 16 rays from center hit opaque ring in radial band [8, 12.5].
+        let mut ray_hits = 0_usize;
+        for k in 0..16_usize {
+            let angle = (std::f64::consts::TAU * f64::from(k as u32)) / 16.0;
+            let mut hit = false;
+            for step in 0..=90_usize {
+                let r = 8.0 + f64::from(step as u32) * (4.5 / 90.0);
+                let x = (15.5 + r * angle.cos()).round() as i32;
+                let y = (15.5 + r * angle.sin()).round() as i32;
+                if (0..32).contains(&x)
+                    && (0..32).contains(&y)
+                    && alpha(x as usize, y as usize) >= 128
+                {
+                    hit = true;
+                    break;
+                }
+            }
+            if hit {
+                ray_hits += 1;
+            }
+        }
+        assert_eq!(
+            ray_hits, 16,
+            "outer ring must be closed around center (16/16 rays)"
+        );
+
+        // Ring extends into outer columns on both sides (anti-aliased stroke alpha >= 64).
+        let min_col_64 = (0..32)
+            .filter(|&x| (0..32).any(|y| alpha(x, y) >= 64))
+            .min()
+            .unwrap_or(99);
+        let max_col_64 = (0..32)
+            .filter(|&x| (0..32).any(|y| alpha(x, y) >= 64))
+            .max()
+            .unwrap_or(0);
+        assert!(
+            min_col_64 <= 6,
+            "ring reaches left outer band, min col {min_col_64}"
+        );
+        assert!(
+            max_col_64 >= 26,
+            "ring reaches right outer band, max col {max_col_64}"
+        );
+
+        // Inner separation corridor between center T/mesh and ring stays non-solid (not a filled disc).
+        let transparent_gap_px = (0..32)
+            .flat_map(|y| (0..32).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let dx2 = (2 * x as i32 - 31) * (2 * x as i32 - 31);
+                let dy2 = (2 * y as i32 - 31) * (2 * y as i32 - 31);
+                (100..=256).contains(&(dx2 + dy2)) && alpha(x, y) == 0
+            })
+            .count();
+        assert!(
+            transparent_gap_px >= 40,
+            "inner gap corridor must stay mostly transparent between center and ring, got {transparent_gap_px} px"
+        );
+
+        for (x, y) in [(0, 0), (1, 1), (30, 30), (31, 31)] {
+            assert_eq!(alpha(x, y), 0, "corner ({x},{y}) remains clear");
+        }
     }
 }
