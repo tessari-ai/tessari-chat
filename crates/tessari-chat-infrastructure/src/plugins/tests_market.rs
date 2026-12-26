@@ -317,9 +317,13 @@ fn pg2p_tessari_manifest_overlay_loads_repo_style_plugin() {
         1,
         "tessariHooks relative file loaded inside root"
     );
+    assert!(
+        p.command_hooks.is_empty(),
+        "native tessariHooks manifest suppresses Claude hooks/hooks.json command inventory"
+    );
     assert_eq!(
-        p.command_hooks.len(),
-        1,
-        "default hooks/hooks.json external commands inventoried for trust gate"
+        p.command_hooks_raw,
+        serde_json::json!({}),
+        "native overlay plugin exposes empty command_hooks_raw"
     );
 }

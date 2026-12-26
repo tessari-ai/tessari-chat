@@ -66,9 +66,9 @@ pub struct ParsedPlugin {
     pub mcp_servers: BTreeMap<String, Value>,
     /// Raw declarative rules from `hooks/tessari-hooks.json` and `tessariHooks`.
     pub declarative_rules_raw: Vec<Value>,
-    /// External command hook summaries `(entry_key, command_preview)`.
+    /// External command hook summaries `(entry_key, command_preview)` (empty for native-source plugins).
     pub command_hooks: Vec<(String, String)>,
-    /// Canonical command hooks JSON for capability fingerprint.
+    /// Canonical command hooks JSON for capability fingerprint (empty object for native-source plugins).
     pub command_hooks_raw: Value,
     /// Non-fatal parse/path warnings (skipped items recorded here).
     pub warnings: Vec<String>,
@@ -315,8 +315,16 @@ pub fn parse_plugin_dir(root: &Path) -> Result<ParsedPlugin, String> {
         }
     }
 
-    let (command_hooks, command_hooks_raw) =
-        collect_command_hooks(&canon, raw_manifest.as_ref().and_then(|m| m.hooks.as_ref()));
+    let native_hooks_declared = raw_manifest
+        .as_ref()
+        .and_then(|m| m.tessari_hooks.as_ref())
+        .is_some()
+        || canon.join(".tessari-plugin").join("plugin.json").is_file();
+    let (command_hooks, command_hooks_raw) = if native_hooks_declared {
+        (Vec::new(), Value::Object(serde_json::Map::new()))
+    } else {
+        collect_command_hooks(&canon, raw_manifest.as_ref().and_then(|m| m.hooks.as_ref()))
+    };
 
     Ok(ParsedPlugin {
         name,

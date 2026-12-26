@@ -194,7 +194,10 @@ async fn pg6_command_hook_trust_and_item_toggle_gate_execution() {
     let cwd = t.0.join("work");
     std::fs::create_dir_all(&cwd).unwrap_or_else(|e| panic!("mkdir: {e}"));
     let plug = t.0.join("cmd-plugin");
-    make_hook_plugin(&plug, "cmdpack", json!({"version":1,"hooks":[]}));
+    write_json(
+        &plug.join(".claude-plugin/plugin.json"),
+        &json!({"name":"cmdpack","version":"1.0.0","description":"pure Claude command hook fixture"}),
+    );
     let count_file = t.0.join("cmd-hook-count.txt");
     let script = plug.join("hook-script.sh");
     write_file(

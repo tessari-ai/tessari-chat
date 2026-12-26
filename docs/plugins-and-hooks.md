@@ -25,7 +25,7 @@ my-plugin/
     build.md                 # slash command markdown (subfolders -> colon names)
   .mcp.json                  # optional MCP server map ({"mcpServers": {...}} or direct map)
   hooks/
-    hooks.json               # external command hooks (Claude format; inventoried, untrusted by default)
+    hooks.json               # external command hooks (Claude format; only inventoried on pure Claude plugins, never on native-source plugins)
     tessari-hooks.json       # declarative JSON hook rules (auto-loaded when present)
 ```
 
@@ -44,8 +44,12 @@ Both `.claude-plugin/plugin.json` and `.tessari-plugin/plugin.json` are read if 
 | `skills` | path string or array of `./` path strings | Default `skills/` scanned automatically; explicit `skills` is additive to default `skills/` and deduplicated by local name | Each entry may point to one skill folder containing `SKILL.md` or a container directory of skill folders |
 | `commands` | path string/array, or object map | Default `commands/` used when `commands` is absent; setting `commands` replaces the default directory source with the listed sources | Array/string entries are `./` `.md` files or directories (recursive `.md` scan). Object map values need exactly one of `source` (`./` file path) or `content` (inline markdown), plus optional `description` and `argumentHint` (or `argument-hint`) |
 | `mcpServers` | object map | Empty unless set; merged with root `.mcp.json` (manifest keys merge into `.mcp.json` map) | MCP server definitions owned by the plugin; auto-connected only while plugin is enabled, not awaiting capability review and linked in plugin link map |
-| `hooks` | object map, inline object, or `./` file path string | Merged with `hooks/hooks.json` (per-event groups appended) | External command hooks inventory (`PreToolUse`, `PostToolUse`, etc. groups with `matcher` and `hooks` arrays) |
-| `tessariHooks` | `./` path string, inline array of rules, or inline `{"hooks":[...]}` object | Additive to auto-discovered `hooks/tessari-hooks.json` | Declarative hook rules loaded into the generic Rust hook engine |
+| `hooks` | object map, inline object, or `./` file path string | Pure Claude plugins (no `.tessari-plugin/plugin.json` and no `tessariHooks`): merged with `hooks/hooks.json`. Native-source plugins: ignored and not inventoried | External command hooks inventory (`PreToolUse`, `PostToolUse`, etc. groups with `matcher` and `hooks` arrays) for pure Claude plugins only |
+| `tessariHooks` | `./` path string, inline array of rules, or inline `{"hooks":[...]}` object | Additive to auto-discovered `hooks/tessari-hooks.json`; declaring `tessariHooks` (or having `.tessari-plugin/plugin.json`) suppresses Claude command hooks | Declarative hook rules loaded into the generic Rust hook engine |
+
+### Native-source vs pure Claude hook source rule
+
+A plugin is treated as **native-source** when `tessariHooks` is set in the effective merged manifest OR `.tessari-plugin/plugin.json` exists on disk. For native-source plugins Tessari Chat never reads or inventories Claude command hooks (`hooks/hooks.json` or manifest `hooks`): `command_hooks` is empty, `command_hooks_raw` is `{}`, so Claude script hooks never appear in the Plugins UI list, never enter the active hook snapshot and never affect the plugin capability fingerprint (editing root `hooks/hooks.json` cannot reset trust or trigger capability review on a native plugin). Declarative native rules still load exactly once per `parse_plugin_dir` pass from `hooks/tessari-hooks.json` and `tessariHooks`. Pure Claude plugins (neither `tessariHooks` nor `.tessari-plugin/plugin.json`) keep the full Claude command-hook inventory and the per-plugin `trust_command_hooks` gate. A marketplace file (`marketplace.json`) is not needed when linking a plugin folder in place (`Link folder`, `origin: External`).
 
 Unknown fields in `plugin.json` are ignored by the serde reader without failing the plugin.
 
@@ -265,11 +269,11 @@ Every JSON block marked below is extracted from this file and parsed by a Rust t
 
 ## 7. External command hooks (Claude `hooks/hooks.json`) and trust model
 
-External command hooks use the Claude `hooks/hooks.json` format: top-level `"hooks"` object mapping event names (`PreToolUse`, `PostToolUse`, `SessionStart`, `UserPromptSubmit`, `Stop`, etc.) to arrays of `{ "matcher": "...", "hooks": [ { "type": "command", "command": "...", "args": [...], "timeout": 5 } ] }` groups. Non-`command` hook entries (such as Claude `"prompt"` hooks) are skipped in inventory with non-runnable status.
+External command hooks use the Claude `hooks/hooks.json` format: top-level `"hooks"` object mapping event names (`PreToolUse`, `PostToolUse`, `SessionStart`, `UserPromptSubmit`, `Stop`, etc.) to arrays of `{ "matcher": "...", "hooks": [ { "type": "command", "command": "...", "args": [...], "timeout": 5 } ] }` groups. Non-`command` hook entries (such as Claude `"prompt"` hooks) are skipped in inventory. **Scope**: external command hooks are inventoried only for pure Claude plugins; plugins with native hooks (`.tessari-plugin/plugin.json` or `tessariHooks`) do not pull in Claude command hooks at all.
 
 Security posture - all enforced in runtime:
 
-- **Default OFF**: `trust_command_hooks` defaults to `false` for every plugin, including external linked folders. Command hooks are inventoried and shown on the plugin page with a visible untrusted/skipped state, but are **never spawned** while untrusted.
+- **Default OFF**: `trust_command_hooks` defaults to `false` for every plugin, including external linked folders. On pure Claude plugins, command hooks are inventoried and shown on the plugin page with a visible untrusted/skipped state, but are **never spawned** while untrusted. Native-source plugins have no external command hooks in inventory or runtime.
 - **Per-plugin explicit trust + capability review**: command hooks enter the active snapshot only when `entry.runnable` AND `row.trust_command_hooks == true` AND `row.pending_capability_review == false` AND `entry.key` is NOT in `row.disabled_command_hook_keys`. Disabling trust stops future runs immediately.
 - **Process spawn form**: when entry has `args` array, spawned as `Command::new(command).args(args)` (exec form, no shell). When `args` is omitted, spawned via `/bin/sh` (`-c` command string).
 - **Timeouts and cancellation**: bounded `timeout` clamped to **1..=15 s** (default **5 s** when invalid or 0), `kill_on_drop` so dropped tasks terminate child process, never executed on UI thread (async tokio process on runtime).
@@ -280,8 +284,8 @@ Security posture - all enforced in runtime:
 
 The BGV framework's original `hooks/hooks.json` command entries point at `hooks/scripts/*.mjs` Node scripts written for the Claude Code host hook protocol (host-specific stdin JSON payload shapes, transcript file paths, `.claude` settings paths and `CLAUDE_PLUGIN_ROOT` conventions). Tessari Chat does not emulate Claude's host transcript files for external scripts:
 
-- Keeping `trust_command_hooks = false` (the default) is recommended when linking BGV for declarative rules: our ported Variant A rules in `.tessari-plugin/hooks.json` run in pure Rust and need no Node runtime.
-- If a user explicitly enables command-hook trust, external `node .../*.mjs` scripts require `node` on PATH and only receive the environment and stdin schema Tessari's command runner provides - they may no-op or report their own fallback guidance rather than Claude-host-specific transcript checks. This is a documented boundary, not silent compatibility.
+- Native-source linking (any plugin with `.tessari-plugin/plugin.json` or `tessariHooks`, such as BGV linked by `Link folder`) now suppresses Claude `hooks/hooks.json` inventory entirely: only the native declarative rules run (in pure Rust, no Node runtime needed), and the Claude script hooks no longer appear in the Plugins UI.
+- For a **pure Claude** plugin where a user explicitly enables command-hook trust, external `node .../*.mjs` scripts require `node` on PATH and only receive the environment and stdin schema Tessari's command runner provides - they may no-op or report their own fallback guidance rather than Claude-host-specific transcript checks. This is a documented boundary, not silent compatibility.
 
 ## 8. Residual boundaries and not-verified items
 

@@ -124,6 +124,10 @@ async fn tessari_portable_plugin_overlay_in_place_and_hooks_isolated() {
         "skills scanned once without duplicates: {row:?}"
     );
     assert_eq!(row.commands_count, 1, "commands count exact: {row:?}");
+    assert_eq!(
+        row.command_hooks_count, 0,
+        "native overlay plugin inventories no Claude command hooks"
+    );
 
     let skill_rows = storage
         .skills()
@@ -176,7 +180,7 @@ async fn tessari_portable_plugin_overlay_in_place_and_hooks_isolated() {
     );
     assert!(
         !sentinel.exists(),
-        "untrusted external command hook must NEVER execute on worker PreToolUse"
+        "native-source plugin never pulls Claude hooks/hooks.json so script is never spawned"
     );
     assert!(
         events.iter().any(|e| matches!(e, StreamEvent::ToolFinished { name, failed, .. } if name == "write" && *failed)),
@@ -253,9 +257,14 @@ async fn tessari_live_bgv_plugin_path_smoke() {
         "81 declarative rules parsed from live tessariHooks"
     );
     assert!(
-        !parsed.command_hooks.is_empty(),
-        "root Claude hooks/hooks.json command hooks inventoried (listed, untrusted): count {}",
+        parsed.command_hooks.is_empty(),
+        "native tessariHooks plugin does not inventory root Claude hooks/hooks.json: count {}",
         parsed.command_hooks.len()
+    );
+    assert_eq!(
+        parsed.command_hooks_raw,
+        serde_json::json!({}),
+        "native tessariHooks plugin has empty command_hooks_raw"
     );
     assert!(
         parsed
@@ -298,6 +307,10 @@ async fn tessari_live_bgv_plugin_path_smoke() {
     assert!(
         row.enabled && !row.trust_command_hooks,
         "enabled, untrusted command hooks by default: {row:?}"
+    );
+    assert_eq!(
+        row.command_hooks_count, 0,
+        "native plugin overview reports 0 Claude command hooks"
     );
     assert_eq!(
         row.skills_count,

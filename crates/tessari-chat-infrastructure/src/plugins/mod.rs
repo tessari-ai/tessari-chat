@@ -6,6 +6,8 @@ mod hooks_inventory;
 mod layout;
 mod manifest;
 mod marketplace;
+#[cfg(test)]
+mod native_source_tests;
 mod scan_parts;
 #[cfg(test)]
 mod test_support;
