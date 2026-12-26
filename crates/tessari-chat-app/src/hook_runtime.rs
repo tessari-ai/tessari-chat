@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use tessari_chat_core::chats::{Chat, Role};
@@ -99,13 +100,26 @@ pub(crate) struct HookRuntimeHandle {
     pub(crate) inner: Arc<HookRuntimeInner>,
 }
 
-#[derive(Default)]
 pub(crate) struct HookRuntimeInner {
+    enabled: AtomicBool,
     pub(crate) snapshot: RwLock<Arc<HookSnapshotData>>,
     pub(crate) audit: Mutex<VecDeque<HookAuditItem>>,
     pub(crate) flags: Mutex<BTreeMap<ChatId, HookSessionState>>, // bgv-allow(shared-map-lock): per-chat hook flags, sync guard scoped and dropped before every .await, key lookup only
     pub(crate) loaded: Mutex<BTreeMap<ChatId, LoadedContextTracker>>, // bgv-allow(shared-map-lock): per-chat loaded skill tracker, sync guard scoped and dropped before every .await
     pub(crate) started: Mutex<HashSet<ChatId>>,
+}
+
+impl Default for HookRuntimeInner {
+    fn default() -> Self {
+        Self {
+            enabled: AtomicBool::new(true),
+            snapshot: RwLock::default(),
+            audit: Mutex::default(),
+            flags: Mutex::default(),
+            loaded: Mutex::default(),
+            started: Mutex::default(),
+        }
+    }
 }
 
 fn extract_injected_skill_name(content: &str) -> Option<&str> {
@@ -118,6 +132,25 @@ fn extract_injected_skill_name(content: &str) -> Option<&str> {
 }
 
 impl HookRuntimeHandle {
+    pub(crate) fn set_hooks_enabled(&self, enabled: bool) {
+        self.inner.enabled.store(enabled, Ordering::Relaxed);
+        if !enabled {
+            if let Ok(mut m) = self.inner.flags.lock() {
+                m.clear();
+            }
+            if let Ok(mut m) = self.inner.loaded.lock() {
+                m.clear();
+            }
+            if let Ok(mut s) = self.inner.started.lock() {
+                s.clear();
+            }
+        }
+    }
+
+    pub(crate) fn hooks_enabled(&self) -> bool {
+        self.inner.enabled.load(Ordering::Relaxed)
+    }
+
     pub(crate) async fn refresh(&self, svc: &PluginsService, plugins_root: &Path) -> usize {
         let Ok(rows) = svc.list().await else {
             return self
@@ -221,6 +254,9 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn try_mark_session_started(&self, chat_id: ChatId) -> bool {
+        if !self.hooks_enabled() {
+            return false;
+        }
         if let Ok(mut set) = self.inner.started.lock() {
             if set.contains(&chat_id) || set.len() >= MAX_TRACKED_CHATS {
                 return false;
@@ -239,7 +275,7 @@ impl HookRuntimeHandle {
         output: &str,
         failed: bool,
     ) {
-        if self.is_empty() {
+        if self.is_empty() || !self.hooks_enabled() {
             return;
         }
         if let Ok(mut map) = self.inner.loaded.lock() {
@@ -256,7 +292,7 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn record_injected_skill(&self, chat_id: ChatId, skill_name: &str) {
-        if self.is_empty() || skill_name.trim().is_empty() {
+        if self.is_empty() || !self.hooks_enabled() || skill_name.trim().is_empty() {
             return;
         }
         if let Ok(mut map) = self.inner.loaded.lock() {
@@ -270,7 +306,7 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn seed_injected_skills_from_messages(&self, chat_id: ChatId, chat: &Chat) {
-        if self.is_empty() {
+        if self.is_empty() || !self.hooks_enabled() {
             return;
         }
         let names: Vec<String> = chat
@@ -285,6 +321,9 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) async fn fire(&self, chat_id: ChatId, input: HookEventInput) -> HookOutcome {
+        if !self.hooks_enabled() {
+            return HookOutcome::default();
+        }
         let snapshot = self.snapshot();
         if snapshot.is_empty() {
             return HookOutcome::default();
@@ -350,10 +389,15 @@ impl HookRuntimeHandle {
         chat_id: ChatId,
         emissions: &[HookEmission],
     ) -> bool {
+        if !self.hooks_enabled() {
+            return false;
+        }
         let mut wrote = false;
         for em in emissions
             .iter()
-            .filter(|e| !e.text.trim().is_empty())
+            .filter(|e| {
+                !(e.kind == "context" && e.event == "SessionStart") && !e.text.trim().is_empty()
+            })
             .take(MAX_PERSISTED_EMISSIONS)
         {
             let target = format!("{}:{}", em.plugin_name, em.rule_id);

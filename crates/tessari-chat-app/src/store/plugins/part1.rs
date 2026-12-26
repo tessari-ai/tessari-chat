@@ -24,6 +24,19 @@ impl StorageStore {
         self.load_plugin_overview().await.map(|o| o.plugins)
     }
 
+    pub(crate) async fn set_plugins_hooks_enabled_impl(
+        &self,
+        enabled: bool,
+    ) -> std::result::Result<(), String> {
+        self.services
+            .settings
+            .set("plugins.hooks_enabled", &enabled)
+            .await
+            .map_err(|e| e.to_string())?;
+        self.hook_handle.set_hooks_enabled(enabled);
+        Ok(())
+    }
+
     pub(crate) async fn load_plugin_overview_impl(
         &self,
     ) -> std::result::Result<tessari_chat_ui::plugin_state::PluginOverviewData, String> {

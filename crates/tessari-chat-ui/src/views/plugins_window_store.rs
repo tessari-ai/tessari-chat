@@ -432,6 +432,13 @@ impl ChatStore for PluginsWindowStore {
         Ok(format!("EXPANDED FOR {args}"))
     }
 
+    async fn set_plugins_hooks_enabled(&self, enabled: bool) -> Result<PluginOverviewData, String> {
+        self.calls_lock().push(format!("hooks_master:{enabled}"));
+        let mut ov = self.ov();
+        ov.hooks_enabled = enabled;
+        Ok(ov.clone())
+    }
+
     async fn set_plugin_hook_item_enabled(
         &self,
         plugin_id: String,

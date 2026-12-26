@@ -173,9 +173,16 @@ pub(crate) async fn build_overview(
         }
     }
     let marketplaces = crate::plugin_marketplace::marketplace_items(settings).await;
+    let hooks_enabled = settings
+        .get::<bool>("plugins.hooks_enabled")
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(true);
     Ok(PluginOverviewData {
         plugins,
         marketplaces,
         commands,
+        hooks_enabled,
     })
 }

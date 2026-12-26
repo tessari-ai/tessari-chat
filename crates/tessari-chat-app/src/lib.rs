@@ -42,6 +42,8 @@ mod hook_test_support;
 mod hook_worker_more_tests;
 #[cfg(test)]
 mod hook_worker_tests;
+#[cfg(test)]
+mod hooks_switch;
 mod loop_guard;
 mod lsp;
 pub(crate) mod mcp_bridge;

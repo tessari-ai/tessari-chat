@@ -244,6 +244,7 @@ impl RootView {
             ssh_inputs: crate::views::settings_ssh::SshInputs::new(window, cx),
             active_turn_chat: None,
             compact_in_flight: false,
+            plugins_hooks_enabled: true,
             turn_cancel_kind: TurnCancelKind::Normal,
             reply_gen: 0,
             download_tasks: std::collections::HashMap::new(),

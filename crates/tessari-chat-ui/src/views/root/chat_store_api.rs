@@ -502,6 +502,14 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<crate::plugin_state::PluginOverviewData, String> {
         self.load_plugin_overview().await
     }
+    /// Globally enables or disables all plugin hooks while keeping skills and commands active.
+    async fn set_plugins_hooks_enabled(
+        &self,
+        _enabled: bool,
+    ) -> std::result::Result<crate::plugin_state::PluginOverviewData, String> {
+        self.load_plugin_overview().await
+    }
+
     /// Persists per-rule declarative hook enable flag for a plugin.
     async fn set_plugin_hook_item_enabled(
         &self,

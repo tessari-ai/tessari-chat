@@ -207,6 +207,13 @@ impl StorageStore {
             let supports_images = engine.supports_images();
             let mut turn_hook_notes: Vec<String> = Vec::new();
             let mut stop_continued = false;
+            let master_hooks_on = settings_service
+                .get::<bool>("plugins.hooks_enabled")
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or(true);
+            hook_handle.set_hooks_enabled(master_hooks_on);
             if !hook_handle.is_empty() {
                 if hook_handle.try_mark_session_started(chat_id) {
                     let mut ss_in = crate::hook_runtime::HookEventInput::base(
@@ -667,10 +674,9 @@ impl StorageStore {
                         st_in.context_tokens = Some(last_prompt_tokens);
                         st_in.context_window_tokens = context_window_tokens;
                         let st_out = hook_handle.fire(chat_id, st_in).await;
-                        let mut stop_notes: Vec<String> = Vec::new();
                         crate::hook_delivery::deliver_hook_outcome(
                             &st_out,
-                            &mut stop_notes,
+                            &mut Vec::new(),
                             &hook_handle,
                             &chats,
                             chat_id,
@@ -680,9 +686,6 @@ impl StorageStore {
                         if let Some(d) = st_out.deny_reason {
                             if rounds_done < crate::loop_guard::ABSOLUTE_MAX_ROUNDS {
                                 stop_continued = true;
-                                for n in stop_notes {
-                                    pending_notices.push(n);
-                                }
                                 pending_notices.push(d);
                                 rounds_done = rounds_done.saturating_add(1);
                                 continue;

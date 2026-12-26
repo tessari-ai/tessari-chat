@@ -298,6 +298,7 @@ pub struct RootView {
     /// Chat of the currently streaming turn when known (`None` while idle).
     pub(crate) active_turn_chat: Option<ChatId>,
     pub(crate) compact_in_flight: bool,
+    pub(crate) plugins_hooks_enabled: bool,
     /// Why the active turn is being cancelled (explicit Stop vs `Send now`).
     turn_cancel_kind: TurnCancelKind,
     /// Monotonic turn generation so a stale pump never clobbers a newer one.

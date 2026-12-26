@@ -179,7 +179,7 @@ pub struct PluginCommandItem {
 }
 
 /// Atomic snapshot of plugins, marketplaces and active plugin commands.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginOverviewData {
     /// Non-archived installed plugins (enabled and disabled).
     pub plugins: Vec<PluginItem>,
@@ -187,4 +187,17 @@ pub struct PluginOverviewData {
     pub marketplaces: Vec<MarketplaceItem>,
     /// Slash commands of ACTIVE (enabled, non-archived) plugins.
     pub commands: Vec<PluginCommandItem>,
+    /// Global master switch for all plugin hooks (default `true`; skills/commands unaffected).
+    pub hooks_enabled: bool,
+}
+
+impl Default for PluginOverviewData {
+    fn default() -> Self {
+        Self {
+            plugins: Vec::new(),
+            marketplaces: Vec::new(),
+            commands: Vec::new(),
+            hooks_enabled: true,
+        }
+    }
 }

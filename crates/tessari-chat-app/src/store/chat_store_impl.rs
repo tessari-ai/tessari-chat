@@ -267,6 +267,14 @@ impl ChatStore for StorageStore {
     async fn render_plugin_command(&self, name: String, args: String) -> Result<String, String> {
         StorageStore::render_plugin_command_impl(self, name, args).await
     }
+    async fn set_plugins_hooks_enabled(
+        &self,
+        enabled: bool,
+    ) -> Result<tessari_chat_ui::plugin_state::PluginOverviewData, String> {
+        StorageStore::set_plugins_hooks_enabled_impl(self, enabled).await?;
+        StorageStore::load_plugin_overview_impl(self).await
+    }
+
     async fn set_plugin_hook_item_enabled(
         &self,
         id: String,

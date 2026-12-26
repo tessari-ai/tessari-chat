@@ -22,8 +22,15 @@ pub(crate) async fn deliver_hook_outcome(
         }
     }
     if let Some(tx) = sender {
-        for notice in out.notices.iter().take(12) {
-            let _ = tx.unbounded_send(Ok(StreamEvent::PluginHookNotice(notice.clone())));
+        let mut sent: Vec<&str> = Vec::new();
+        for notice in &out.notices {
+            if sent.len() >= 3 {
+                break;
+            }
+            if !notice.trim().is_empty() && !sent.contains(&notice.as_str()) {
+                sent.push(notice.as_str());
+                let _ = tx.unbounded_send(Ok(StreamEvent::PluginHookNotice(notice.clone())));
+            }
         }
     }
     if handle

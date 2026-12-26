@@ -26,6 +26,8 @@ mod fake_cloud_store;
 #[cfg(test)]
 mod fake_store_fixtures;
 #[cfg(test)]
+mod hooks_master;
+#[cfg(test)]
 mod issue3_context_window_tests;
 mod launch_cloud_tab;
 #[cfg(test)]

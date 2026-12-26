@@ -51,6 +51,41 @@ pub(crate) fn plugins_screen(
                         }))
                     })),
             );
+    let hooks_enabled = this.plugins_hooks_enabled;
+    let toggle_label = if hooks_enabled {
+        "Disable all hooks"
+    } else {
+        "Enable all hooks"
+    };
+    let status_label = if hooks_enabled {
+        "Hooks enabled"
+    } else {
+        "Hooks disabled - skills and commands stay active"
+    };
+    outer = outer.child(
+        section_card("Plugin hooks", theme).child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(px(theme.space_3))
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(t.text_primary)
+                        .child(status_label),
+                )
+                .child(
+                    plugin_button("plugins-hooks-master-toggle", toggle_label, theme).on_click(
+                        cx.listener(move |this, _e, _w, cx| {
+                            let next = !this.plugins_hooks_enabled;
+                            this.run_plugin_action(PluginActionRequest::ToggleAllHooks(next), cx);
+                        }),
+                    ),
+                ),
+        ),
+    );
     if let Some(err) = &this.plugins_error {
         outer = outer.child(
             div()

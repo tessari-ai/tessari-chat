@@ -22,6 +22,7 @@ pub(crate) enum PluginActionRequest {
     InstallMarketplaceEntry(String, String),
     SetTrust(String, bool),
     ApplyReview(String),
+    ToggleAllHooks(bool),
     ToggleHookItem(String, String, bool),
     ToggleCommandItem(String, String, bool),
     ToggleMcpItem(String, String, bool),
@@ -50,6 +51,7 @@ impl RootView {
     /// Applies one fresh overview snapshot into all plugin view fields.
     pub(crate) fn apply_plugin_overview(&mut self, ov: &PluginOverviewData) {
         self.plugin_items = ov.plugins.clone();
+        self.plugins_hooks_enabled = ov.hooks_enabled;
         self.plugin_marketplaces = ov.marketplaces.clone();
         self.plugin_commands = ov
             .commands
@@ -190,6 +192,9 @@ impl RootView {
                 }
                 PluginActionRequest::ApplyReview(id) => {
                     store.apply_plugin_capability_update(id.clone()).await
+                }
+                PluginActionRequest::ToggleAllHooks(next) => {
+                    store.set_plugins_hooks_enabled(*next).await
                 }
                 PluginActionRequest::ToggleHookItem(p, k, next) => {
                     store
