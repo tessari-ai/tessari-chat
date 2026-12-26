@@ -300,6 +300,9 @@ impl ChatStore for StorageStore {
     async fn models_dir_apply(&self, cand: String) -> Result<String, String> {
         StorageStore::models_dir_apply_impl(self, cand).await
     }
+    async fn install_lsp_server(&self, server_id: String) -> Result<String, String> {
+        crate::lsp::install_lsp_servers_at(self.engines_root_path(), &server_id).await
+    }
     async fn list_engine_releases(&self) -> Result<Vec<(String, u64)>, String> {
         StorageStore::list_engine_releases_impl(self).await
     }

@@ -129,6 +129,36 @@ impl ChatFontSize {
     }
 }
 
+/// Opt-in post-edit LSP diagnostics settings (local trusted folders only).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct LspDiagnosticsSettings {
+    /// Master opt-in switch (default `false` - never runs when false).
+    pub enabled: bool,
+    /// User-approved canonicalizable folder paths where LSP checks may run.
+    pub trusted_roots: Vec<String>,
+    /// Optional absolute `rust-analyzer` binary path (`""` = auto resolve).
+    pub rust_analyzer_path: String,
+    /// Optional absolute `typescript-language-server` binary path (`""` = auto resolve).
+    pub ts_server_path: String,
+    /// Optional absolute `pyright-langserver` binary path (`""` = auto resolve).
+    pub pyright_path: String,
+}
+
+impl LspDiagnosticsSettings {
+    /// Sets the binary override slot for an LSP server kind id (`rust`, `typescript`, `python`).
+    /// Returns `true` when `server_id` is recognized.
+    pub fn set_binary_override(&mut self, server_id: &str, path: String) -> bool {
+        match server_id {
+            "rust" => self.rust_analyzer_path = path,
+            "typescript" => self.ts_server_path = path,
+            "python" => self.pyright_path = path,
+            _ => return false,
+        }
+        true
+    }
+}
+
 /// The whole app-settings row.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -153,6 +183,8 @@ pub struct AppSettings {
     pub models_dir: String,
     /// Chat body text size (Appearance -> Chat).
     pub chat_font_size: ChatFontSize,
+    /// Opt-in post-edit LSP diagnostics (`enabled=false` by default).
+    pub lsp_diagnostics: LspDiagnosticsSettings,
 }
 
 #[cfg(test)]
@@ -164,6 +196,11 @@ mod tests {
         let parsed: AppSettings = serde_json::from_str("{}").expect("empty settings parse");
         assert_eq!(parsed, AppSettings::default());
         assert_eq!(parsed.context.compact_threshold_pct, 20);
+        assert!(
+            !parsed.lsp_diagnostics.enabled,
+            "LSP diagnostics default OFF"
+        );
+        assert!(parsed.lsp_diagnostics.trusted_roots.is_empty());
     }
 
     #[test]

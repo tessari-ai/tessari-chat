@@ -320,7 +320,7 @@ fn system_prompt_screen(this: &RootView, theme: &Theme) -> impl IntoElement {
 fn defaults_screen(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> impl IntoElement {
     let t = theme.colors;
     let defaults = &this.state.app_settings.defaults;
-    section_card("Defaults", theme)
+    let defaults_card = section_card("Defaults", theme)
         .child(
             v_flex().gap(px(2.0)).child(caption("Reasoning effort", theme)).child(
                 h_flex()
@@ -445,5 +445,11 @@ fn defaults_screen(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -
                 .child(
                     "Defaults apply when the app launches; changing them does not touch the current session's selectors.",
                 ),
-        )
+        );
+
+    v_flex()
+        .w_full()
+        .gap(px(theme.space_4))
+        .child(defaults_card)
+        .child(super::lsp::lsp_diagnostics_card(this, theme, cx))
 }

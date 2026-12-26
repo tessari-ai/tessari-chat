@@ -604,6 +604,14 @@ pub trait ChatStore: Send + Sync {
         self.save_app_settings(&settings).await?;
         Ok(normalized)
     }
+
+    /// Installs one language server by explicit user `Install` button click (`rust`, `typescript`, `python`).
+    /// Returns installed binary path on success; default keeps non-production test stores untouched.
+    async fn install_lsp_server(&self, server_id: String) -> std::result::Result<String, String> {
+        Err(format!(
+            "LSP server install is unavailable for '{server_id}' in this store backend"
+        ))
+    }
     /// Runs MCP healthchecks (`All`, one `Id`, or one `Name` even when disabled).
     async fn mcp_test(
         &self,

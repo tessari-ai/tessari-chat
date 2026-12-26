@@ -28,6 +28,7 @@ mod issue3_context_window_tests;
 mod launch_cloud_tab;
 #[cfg(test)]
 mod launch_cloud_window_tests;
+mod lsp;
 mod mcp_actions;
 #[cfg(test)]
 mod mcp_tabs_consistency_window_tests;

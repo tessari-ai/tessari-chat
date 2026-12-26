@@ -77,6 +77,7 @@ impl StorageStore {
             ),
             services,
             engines_root,
+            lsp_pool: std::sync::Arc::new(tessari_chat_infrastructure::lsp::LspPool::default()),
             skill_dirs,
             engine,
             engine_id,
@@ -94,6 +95,10 @@ impl StorageStore {
             event_log: Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new())),
             log_file,
         }
+    }
+
+    pub(crate) fn engines_root_path(&self) -> &std::path::Path {
+        &self.engines_root
     }
 
     /// Rebuilds the active declarative/command hook snapshot from enabled plugin rows.

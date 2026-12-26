@@ -182,6 +182,8 @@ pub struct RootView {
     pub(crate) models_dir_pending_input: Option<String>,
     pub(crate) models_dir_error: Option<String>,
     pub(crate) models_dir_busy: bool,
+    pub(crate) lsp_install_busy: Option<String>,
+    pub(crate) lsp_install_notes: std::collections::BTreeMap<String, String>,
     pub(crate) plugin_items: Vec<crate::plugin_state::PluginItem>,
     pub(crate) plugin_marketplaces: Vec<crate::plugin_state::MarketplaceItem>,
     pub(crate) plugin_commands: Vec<crate::plugin_state::PluginCommandItem>,

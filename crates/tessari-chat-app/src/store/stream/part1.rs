@@ -25,6 +25,7 @@ impl StorageStore {
         let event_log = self.event_log.clone();
         let log_file = self.log_file.clone();
         let mcp_manager = self.mcp_manager.clone();
+        let lsp_pool = self.lsp_pool.clone();
         let mcp_settings_svc = self.services.settings.clone();
         let ssh_hosts_for_tools = self.ssh_hosts.clone();
         let ssh_transport_for_tools = self.ssh_transport.clone();
@@ -192,6 +193,7 @@ impl StorageStore {
             offered_tools.extend(mcp_offer.specs.iter().cloned());
             let mut guard = LoopGuard::new();
             let mut pending_notices: Vec<String> = Vec::new();
+            let mut lsp_notified_statuses = std::collections::HashSet::new();
             let mut rounds_done: u32 = 0;
             let mut last_prompt_tokens: u64 = 0;
             let goal_store = tessari_chat_infrastructure::tools::shared_goal_store();
@@ -1156,6 +1158,24 @@ impl StorageStore {
                             &chats,
                             chat_id,
                             Some(&sender),
+                        )
+                        .await;
+                    }
+                    if !cancel.load(Ordering::Relaxed) {
+                        crate::lsp::maybe_run_post_edit_lsp_check(
+                            &lsp_pool,
+                            crate::lsp::PostEditToolCall {
+                                name,
+                                arguments,
+                                failed,
+                                is_remote: turn_remote_target.is_some(),
+                                working_dir: working_dir
+                                    .as_deref()
+                                    .map(std::path::Path::new),
+                            },
+                            &app_settings,
+                            &mut pending_notices,
+                            &mut lsp_notified_statuses,
                         )
                         .await;
                     }

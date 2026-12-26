@@ -61,7 +61,7 @@ The loader reads only the fields listed above. The following Claude Code plugin 
 |---|---|
 | `agents/` subagent definition files | **not_implemented** - plugin `agents/*.md` files are NOT registered as subagents and are not launched by our `subagent` delegation tools. Only `skills/` and `commands/` are surfaced. |
 | `outputStyles` / `output-styles` | Ignored - output styles are not loaded into chat responses. |
-| `lspServers` | Ignored - plugin-provided language servers are not spawned or configured by Tessari Chat in v1. |
+| `lspServers` | Ignored - plugin-provided language servers are not spawned or configured by Tessari Chat in v1 (the built-in opt-in post-edit LSP diagnostics in `Settings` -> `Defaults` do not read this manifest field). |
 | `channels` | Ignored - channel definitions are not read. |
 | `bin/` executable PATH injection | Ignored - plugin `bin/` folders are NOT added to tool subprocess `PATH`. |
 | `userConfig` prompts/options schema | Ignored as configuration UI schema; no per-plugin `userConfig` settings form is generated. `CLAUDE_PLUGIN_ROOT` in supported command/path fields is resolved to the plugin directory, and per-plugin data directory paths are provided to command expansion where supported. |

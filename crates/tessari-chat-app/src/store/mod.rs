@@ -105,6 +105,7 @@ pub struct StorageStore {
     ssh_transport: std::sync::Arc<dyn tessari_chat_infrastructure::ssh_transport::SshTransport>,
     /// Root of the installed engines (`<data root>/engines`).
     engines_root: PathBuf,
+    lsp_pool: std::sync::Arc<tessari_chat_infrastructure::lsp::LspPool>,
     /// Folders scanned for system and installed skills (source, dir).
     skill_dirs: Vec<(&'static str, PathBuf)>,
     engine: Arc<dyn Engine>,
