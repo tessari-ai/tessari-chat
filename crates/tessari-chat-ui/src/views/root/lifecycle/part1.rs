@@ -26,6 +26,8 @@ impl RootView {
         cx.subscribe(&palette_search, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.palette_index = 0;
+                this.palette_options_scroll
+                    .set_offset(gpui::Point::default());
                 cx.notify();
             }
         })

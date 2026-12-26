@@ -403,6 +403,9 @@ mod nested_scroll_tests;
 mod user_question_view_tests;
 
 #[cfg(test)]
+#[path = "palette/scroll_tests.rs"]
+mod palette_scroll_tests;
+#[cfg(test)]
 #[path = "../w10_palette_grid_tests.rs"]
 mod w10_palette_grid_tests;
 #[cfg(test)]

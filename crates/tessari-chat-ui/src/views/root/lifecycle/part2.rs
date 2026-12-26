@@ -12,6 +12,8 @@ impl RootView {
                     let query = crate::commands::palette_query_from_draft(text);
                     self.palette_open = true;
                     self.palette_index = 0;
+                    self.palette_options_scroll
+                        .set_offset(gpui::Point::default());
                     self.palette_seed = Some(query);
                 }
             }

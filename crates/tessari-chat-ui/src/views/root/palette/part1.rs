@@ -93,6 +93,10 @@ impl RootView {
             crate::commands::palette_key_action(&commands, self.palette_index, key)
         {
             self.palette_index = next;
+            if !rows.is_empty() {
+                self.palette_options_scroll
+                    .scroll_to_item(self.palette_index);
+            }
         }
         cx.notify();
     }

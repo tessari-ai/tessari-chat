@@ -128,6 +128,7 @@ pub(crate) fn render_command_palette(
 
     let options_list = v_flex()
         .id("command-palette-options")
+        .debug_selector(|| "command-palette-options".to_string())
         .w_full()
         .max_h(px(200.0))
         .track_scroll(scroll_handle)
