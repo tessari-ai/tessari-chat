@@ -141,6 +141,14 @@ pub(crate) fn fold_system_messages(
     super::wire_history::build_wire_messages(messages)
 }
 
+pub(crate) fn fold_system_messages_with_attachments(
+    messages: &[tessari_chat_core::chats::ChatMessage],
+    prepared: &std::collections::BTreeMap<String, tessari_chat_core::engines::PreparedAttachment>,
+    supports_images: bool,
+) -> Vec<crate::engines::wire_history::WireMessage> {
+    super::wire_history::build_wire_messages_with_attachments(messages, prepared, supports_images)
+}
+
 #[derive(serde::Deserialize)]
 struct ApiChunk {
     #[serde(default)]

@@ -57,6 +57,7 @@ pub(super) fn sample_row(id: &str) -> CloudProviderRowData {
             label: "Cached Model 1".to_string(),
             context_length: Some(8192),
             owned_by: None,
+            supports_images: None,
         }],
         models_fetched_at_ms: Some(1_700_000_000_000),
         has_api_key: true,

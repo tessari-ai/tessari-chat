@@ -254,6 +254,19 @@ pub(crate) fn error_string_from_fetch(err: &CloudFetchError) -> String {
 
 pub(crate) const FALLBACK_CLOUD_CONTEXT_WINDOW: u64 = 131_072;
 
+/// Whether a cloud model route accepts image input (cache metadata first, then model family rules).
+pub(crate) fn cloud_supports_images_for_model(
+    models: &[tessari_chat_types::CloudModelOption],
+    preset_id: &str,
+    model_id: &str,
+) -> bool {
+    let explicit = models
+        .iter()
+        .find(|m| m.id == model_id)
+        .and_then(|m| m.supports_images);
+    tessari_chat_types::cloud_model_supports_images(explicit, preset_id, model_id)
+}
+
 /// Context window for a cloud model: live `models_cache` value first, then the
 /// preset's curated seed (`k3.2-flash` = 1 048 576), then conservative default so
 /// the context meter never vanishes on cloud providers.

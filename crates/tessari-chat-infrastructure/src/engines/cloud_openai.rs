@@ -16,7 +16,7 @@ use super::cloud_chat_common::{
 use super::cloud_http::{
     build_chat_headers_openai, ensure_not_own_server, redacted_excerpt, validate_http_base_url,
 };
-use super::openai::{fold_system_messages, StreamDecoder};
+use super::openai::{fold_system_messages_with_attachments, StreamDecoder};
 use super::sse::SseParser;
 use super::wire_history::WireMessage;
 
@@ -61,6 +61,7 @@ pub struct CloudOpenAiEngine {
     headers: Vec<(String, String)>,
     client: reqwest::Client,
     context_window: Option<u64>,
+    supports_images: bool,
 }
 
 impl CloudOpenAiEngine {
@@ -102,6 +103,7 @@ impl CloudOpenAiEngine {
             headers,
             client,
             context_window: None,
+            supports_images: false,
         })
     }
 
@@ -110,13 +112,24 @@ impl CloudOpenAiEngine {
         self.context_window = Some(context_window);
         self
     }
+
+    /// Sets whether this cloud model route accepts image input.
+    pub fn with_supports_images(mut self, supports_images: bool) -> Self {
+        self.supports_images = supports_images;
+        self
+    }
 }
 
 pub(crate) fn build_openai_body_json(
     request: &ChatRequest,
     model_id: &str,
+    supports_images: bool,
 ) -> Result<Vec<u8>, CoreError> {
-    let messages = fold_system_messages(&request.messages);
+    let messages = fold_system_messages_with_attachments(
+        &request.messages,
+        &request.prepared_attachments,
+        supports_images,
+    );
     let tools: Vec<CloudTool<'_>> = request
         .tools
         .iter()
@@ -166,12 +179,13 @@ impl Engine for CloudOpenAiEngine {
         &self,
         request: ChatRequest,
     ) -> BoxStream<'_, tessari_chat_core::Result<EngineEvent>> {
-        let body_bytes = match build_openai_body_json(&request, &self.model_id) {
-            Ok(b) => b,
-            Err(e) => {
-                return Box::pin(stream::iter(vec![Err(redact_core_err(e, &self.api_key))]));
-            }
-        };
+        let body_bytes =
+            match build_openai_body_json(&request, &self.model_id, self.supports_images) {
+                Ok(b) => b,
+                Err(e) => {
+                    return Box::pin(stream::iter(vec![Err(redact_core_err(e, &self.api_key))]));
+                }
+            };
         let url = format!("{}/chat/completions", self.base_url);
         let builder = post_json_bytes(&self.client, &url, body_bytes, &self.headers);
         let key_for_stream = self.api_key.clone();
@@ -311,5 +325,9 @@ impl Engine for CloudOpenAiEngine {
 
     fn context_window(&self) -> Option<u64> {
         self.context_window
+    }
+
+    fn supports_images(&self) -> bool {
+        self.supports_images
     }
 }

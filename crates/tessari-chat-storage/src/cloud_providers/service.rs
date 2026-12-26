@@ -154,6 +154,7 @@ impl CloudProvidersService {
                             label: s.label.to_string(),
                             context_length: s.context_length,
                             owned_by: None,
+                            supports_images: None,
                         })
                         .collect()
                 })

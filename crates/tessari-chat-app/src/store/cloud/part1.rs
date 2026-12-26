@@ -194,6 +194,11 @@ impl StorageStore {
                 &record.preset_id,
                 &model_id,
             );
+            let supports_images = crate::cloud_bridge::cloud_supports_images_for_model(
+                &record.models_cache,
+                &record.preset_id,
+                &model_id,
+            );
             let saved = crate::server_bridge::load_settings(&settings_svc).await;
             let st = mgr.status().await;
             let ports = crate::cloud_bridge::own_server_ports_from(saved.port, st.running, st.port);
@@ -214,6 +219,7 @@ impl StorageStore {
                             Some(w) => e.with_context_window(w),
                             None => e,
                         };
+                        let e = e.with_supports_images(supports_images);
                         std::sync::Arc::new(e)
                     }
                     tessari_chat_types::ProtocolFamily::AnthropicMessages => {
@@ -230,6 +236,7 @@ impl StorageStore {
                             Some(w) => e.with_context_window(w),
                             None => e,
                         };
+                        let e = e.with_supports_images(supports_images);
                         std::sync::Arc::new(e)
                     }
                 };

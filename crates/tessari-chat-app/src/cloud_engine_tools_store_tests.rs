@@ -65,6 +65,7 @@ async fn cloud_tool_round_executes_read_and_sends_bound_tool_result_back() {
                 label: "k2".to_string(),
                 context_length: Some(64000),
                 owned_by: None,
+                supports_images: None,
             }],
         )
         .await

@@ -308,18 +308,21 @@ async fn cloud_providers_replace_models_cache_and_update_preserve_cache_rules() 
             label: "M B".to_string(),
             context_length: Some(8192),
             owned_by: Some("org".to_string()),
+            supports_images: None,
         },
         tessari_chat_types::CloudModelOption {
             id: "m-b".to_string(),
             label: "Duplicate ignored".to_string(),
             context_length: Some(1),
             owned_by: None,
+            supports_images: None,
         },
         tessari_chat_types::CloudModelOption {
             id: "m-a".to_string(),
             label: "M A".to_string(),
             context_length: None,
             owned_by: None,
+            supports_images: None,
         },
     ];
     let updated = unwrap_ok(svc.replace_models_cache(&created.id, models).await);

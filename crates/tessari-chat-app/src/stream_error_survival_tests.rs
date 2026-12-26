@@ -170,6 +170,7 @@ fn w1ux_cloud_context_window_resolution_falls_back_to_curated_and_default() {
         label: "m-cache".to_string(),
         context_length: Some(262_144),
         owned_by: None,
+        supports_images: None,
     }];
     assert_eq!(
         cloud_context_window_for_model(&cache, "kimi-subscription", "m-cache"),

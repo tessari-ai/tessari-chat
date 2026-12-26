@@ -34,6 +34,7 @@ fn kimi_row() -> CloudProviderRowData {
         label: "K3.2 Flash".to_string(),
         context_length: Some(1_048_576),
         owned_by: None,
+        supports_images: None,
     }];
     r
 }

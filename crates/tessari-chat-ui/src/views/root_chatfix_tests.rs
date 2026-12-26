@@ -290,3 +290,29 @@ fn slash_palette_enter_runs_compact_via_store(cx: &mut TestAppContext) {
     );
     assert!(!view.read_with(vtc, |v, _| v.palette_open));
 }
+
+#[gpui::test]
+fn attachment_only_draft_with_empty_text_sends_stream_reply(cx: &mut TestAppContext) {
+    cx.update(gpui_component::init);
+    let chat = sample_chat(1);
+    let (view, vtc, store) = mount(cx, chat, Vec::new());
+    let before = store.stream_reply_count.lock().map(|n| *n).unwrap_or(0);
+
+    vtc.update(|window, cx| {
+        view.update(cx, |v, cx| {
+            v.state.draft_attachments = vec!["/tmp/pic.png".to_string()];
+            v.composer
+                .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+            v.dispatch(Message::DraftChanged(String::new()), cx);
+            v.send_draft(window, cx);
+        });
+    });
+    vtc.run_until_parked();
+
+    let after = store.stream_reply_count.lock().map(|n| *n).unwrap_or(0);
+    assert_eq!(
+        after,
+        before.saturating_add(1),
+        "attachment-only draft with empty text must still start a reply"
+    );
+}

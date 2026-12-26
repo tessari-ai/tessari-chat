@@ -38,7 +38,7 @@ struct RawErrorObj {
 #[serde(untagged)]
 enum RawModelItem {
     Id(String),
-    Row(RawModelRow),
+    Row(Box<RawModelRow>),
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -54,6 +54,32 @@ struct RawModelRow {
     limit: Option<RawLimit>,
     meta: Option<RawMeta>,
     owned_by: Option<String>,
+    architecture: Option<RawArchitecture>,
+    input_modalities: Option<Vec<String>>,
+    capabilities: Option<Vec<String>>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct RawArchitecture {
+    input_modalities: Option<Vec<String>>,
+}
+
+fn modality_supports_images(
+    mods: Option<&Vec<String>>,
+    capabilities: Option<&Vec<String>>,
+) -> Option<bool> {
+    if let Some(list) = mods {
+        return Some(list.iter().any(|s| s.eq_ignore_ascii_case("image")));
+    }
+    if let Some(caps) = capabilities {
+        if caps
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case("image") || s.eq_ignore_ascii_case("vision"))
+        {
+            return Some(true);
+        }
+    }
+    None
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -94,9 +120,15 @@ fn map_items(items: Vec<RawModelItem>) -> Vec<CloudModelOption> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     for item in items {
-        let (id_opt, label_opt, ctx_num, owner_opt) = match item {
-            RawModelItem::Id(s) => (Some(s), None, Vec::new(), None),
+        let (id_opt, label_opt, ctx_num, owner_opt, supports_images) = match item {
+            RawModelItem::Id(s) => (Some(s), None, Vec::new(), None, None),
             RawModelItem::Row(r) => {
+                let mods = r
+                    .architecture
+                    .as_ref()
+                    .and_then(|a| a.input_modalities.as_ref())
+                    .or(r.input_modalities.as_ref());
+                let supports_images = modality_supports_images(mods, r.capabilities.as_ref());
                 let limit_ctx = r.limit.and_then(|l| l.context);
                 let meta_ctx = r.meta.and_then(|m| m.n_ctx);
                 let cands = vec![
@@ -107,7 +139,13 @@ fn map_items(items: Vec<RawModelItem>) -> Vec<CloudModelOption> {
                     limit_ctx,
                     meta_ctx,
                 ];
-                (r.id, r.name.or(r.display_name), cands, r.owned_by)
+                (
+                    r.id,
+                    r.name.or(r.display_name),
+                    cands,
+                    r.owned_by,
+                    supports_images,
+                )
             }
         };
         let Some(id) = non_blank(id_opt) else {
@@ -131,6 +169,7 @@ fn map_items(items: Vec<RawModelItem>) -> Vec<CloudModelOption> {
             label,
             context_length,
             owned_by: non_blank(owner_opt),
+            supports_images,
         });
     }
     out

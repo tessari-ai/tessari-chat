@@ -107,6 +107,7 @@ async fn storage_store_test_connection_uses_stored_key_when_form_blank_and_mutat
         label: "Cached".to_string(),
         context_length: Some(8192),
         owned_by: None,
+        supports_images: None,
     }];
     storage
         .cloud_providers()
@@ -259,6 +260,7 @@ async fn storage_store_failed_or_empty_fetch_never_wipes_saved_models_cache() {
                 label: "m1".to_string(),
                 context_length: None,
                 owned_by: None,
+                supports_images: None,
             }],
         )
         .await

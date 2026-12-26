@@ -151,6 +151,7 @@ async fn cloud_connect_openai_stream_reply_persists_text_and_preserves_last_mode
                 label: "k2".to_string(),
                 context_length: Some(131072),
                 owned_by: None,
+                supports_images: None,
             }],
         )
         .await

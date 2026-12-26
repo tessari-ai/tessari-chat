@@ -28,6 +28,7 @@ fn row(id: &str, preset: &str, name: &str) -> CloudProviderRowData {
             label: "M One".to_string(),
             context_length: Some(4096),
             owned_by: None,
+            supports_images: None,
         }],
         has_api_key: true,
         api_key_mask: Some("****".to_string()),

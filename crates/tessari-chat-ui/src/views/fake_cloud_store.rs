@@ -184,6 +184,7 @@ impl FakeCloudStore {
                     label: "Fetched M1".to_string(),
                     context_length: Some(8192),
                     owned_by: None,
+                    supports_images: None,
                 });
             }
             r.models_fetched_at_ms = Some(1_700_000_000_000);
@@ -224,6 +225,7 @@ fn curated_models_for(preset_id: &str) -> Vec<CloudModelOption> {
                     label: m.label.to_string(),
                     context_length: m.context_length,
                     owned_by: None,
+                    supports_images: None,
                 })
                 .collect()
         })

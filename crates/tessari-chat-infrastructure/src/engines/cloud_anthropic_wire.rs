@@ -6,14 +6,32 @@ use tessari_chat_core::engines::ChatRequest;
 use tessari_chat_core::Error as CoreError;
 
 use super::cloud_anthropic::ANTHROPIC_DEFAULT_MAX_TOKENS;
-use super::openai::fold_system_messages;
-use super::wire_history::WireMessage;
+use super::openai::fold_system_messages_with_attachments;
+use super::wire_history::{WireContentPart, WireMessage};
+
+#[derive(Serialize)]
+pub(super) struct AnthImageSource {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    media_type: String,
+    data: String,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub(super) enum AnthToolResultContent {
+    Text(String),
+    Blocks(Vec<AnthBlock>),
+}
 
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(super) enum AnthBlock {
     Text {
         text: String,
+    },
+    Image {
+        source: AnthImageSource,
     },
     ToolUse {
         id: String,
@@ -23,8 +41,77 @@ pub(super) enum AnthBlock {
     },
     ToolResult {
         tool_use_id: String,
-        content: String,
+        content: AnthToolResultContent,
     },
+}
+
+fn image_block_from_data_url(url: &str) -> Option<AnthBlock> {
+    let (head, data) = url.split_once(";base64,")?;
+    let media_type = head.strip_prefix("data:")?;
+    if media_type.is_empty() || data.is_empty() {
+        return None;
+    }
+    Some(AnthBlock::Image {
+        source: AnthImageSource {
+            kind: "base64",
+            media_type: media_type.to_string(),
+            data: data.to_string(),
+        },
+    })
+}
+
+fn user_blocks(w: &WireMessage) -> Vec<AnthBlock> {
+    if let Some(parts) = &w.content_parts {
+        let mut out: Vec<AnthBlock> = Vec::new();
+        for p in parts {
+            match p {
+                WireContentPart::Text { text } if !text.trim().is_empty() => {
+                    out.push(AnthBlock::Text { text: text.clone() });
+                }
+                WireContentPart::ImageUrl { image_url } => {
+                    if let Some(b) = image_block_from_data_url(&image_url.url) {
+                        out.push(b);
+                    }
+                }
+                _ => {}
+            }
+        }
+        if !out.is_empty() {
+            return out;
+        }
+    }
+    let t = wire_text(w);
+    if t.trim().is_empty() {
+        Vec::new()
+    } else {
+        vec![AnthBlock::Text { text: t }]
+    }
+}
+
+fn tool_result_content(w: &WireMessage) -> AnthToolResultContent {
+    if let Some(parts) = &w.content_parts {
+        let has_image = parts
+            .iter()
+            .any(|p| matches!(p, WireContentPart::ImageUrl { .. }));
+        if has_image {
+            let mut blocks: Vec<AnthBlock> = Vec::new();
+            let text = wire_text(w);
+            if !text.trim().is_empty() {
+                blocks.push(AnthBlock::Text { text });
+            }
+            for p in parts {
+                if let WireContentPart::ImageUrl { image_url } = p {
+                    if let Some(b) = image_block_from_data_url(&image_url.url) {
+                        blocks.push(b);
+                    }
+                }
+            }
+            if !blocks.is_empty() {
+                return AnthToolResultContent::Blocks(blocks);
+            }
+        }
+    }
+    AnthToolResultContent::Text(w.content.clone().unwrap_or_default())
 }
 
 pub(super) struct AnthMessage {
@@ -92,8 +179,13 @@ pub(super) fn build_body_bytes(
     request: &ChatRequest,
     model_id: &str,
     context_window: Option<u64>,
+    supports_images: bool,
 ) -> Result<Vec<u8>, CoreError> {
-    let wires = fold_system_messages(&request.messages);
+    let wires = fold_system_messages_with_attachments(
+        &request.messages,
+        &request.prepared_attachments,
+        supports_images,
+    );
     let mut systems: Vec<String> = Vec::new();
     let mut converted: Vec<AnthMessage> = Vec::new();
 
@@ -127,17 +219,17 @@ pub(super) fn build_body_bytes(
                 });
             }
         } else if w.role == "user" {
-            let t = wire_text(w);
-            if !t.trim().is_empty() {
+            let blocks = user_blocks(w);
+            if !blocks.is_empty() {
                 converted.push(AnthMessage {
                     role: "user",
-                    content: vec![AnthBlock::Text { text: t }],
+                    content: blocks,
                 });
             }
         } else if w.role == "tool" {
             let block = AnthBlock::ToolResult {
                 tool_use_id: w.tool_call_id.clone().unwrap_or_default(),
-                content: w.content.clone().unwrap_or_default(),
+                content: tool_result_content(w),
             };
             if let Some(last) = converted.last_mut().filter(|m| m.role == "user") {
                 last.content.push(block);
@@ -156,6 +248,23 @@ pub(super) fn build_body_bytes(
             last.content.extend(m.content);
         } else {
             merged.push(m);
+        }
+    }
+
+    // Anthropic Messages contract: tool_result blocks lead a user turn before text/image blocks.
+    for m in &mut merged {
+        if m.role == "user" {
+            let mut tool_first: Vec<AnthBlock> = Vec::new();
+            let mut rest: Vec<AnthBlock> = Vec::new();
+            for b in std::mem::take(&mut m.content) {
+                if matches!(b, AnthBlock::ToolResult { .. }) {
+                    tool_first.push(b);
+                } else {
+                    rest.push(b);
+                }
+            }
+            tool_first.extend(rest);
+            m.content = tool_first;
         }
     }
 

@@ -94,6 +94,84 @@ pub struct CloudModelOption {
     pub context_length: Option<u32>,
     /// Owning organization field when supplied by the source.
     pub owned_by: Option<String>,
+    /// Declared or resolved image-input support; `None` = source did not declare.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supports_images: Option<bool>,
+}
+
+/// Resolves whether a cloud model route supports image input (`explicit` cache bit first, then model family rules).
+pub fn cloud_model_supports_images(
+    explicit: Option<bool>,
+    preset_id: &str,
+    model_id: &str,
+) -> bool {
+    if let Some(v) = explicit {
+        return v;
+    }
+    let m = model_id.trim().to_ascii_lowercase();
+    const TEXT_ONLY: &[&str] = &[
+        "o3-mini",
+        "o1-mini",
+        "gpt-3.5",
+        "codestral",
+        "sonar",
+        "command-a",
+        "command-r",
+        "minimax-m2",
+        "text-embedding",
+        "deepseek-chat",
+        "deepseek-reasoner",
+    ];
+    if TEXT_ONLY.iter().any(|p| m.contains(p)) || m.contains("gemini-embedding") {
+        return false;
+    }
+    const VISION: &[&str] = &[
+        "gpt-4o",
+        "gpt-4.1",
+        "gpt-4.5",
+        "gpt-5",
+        "gpt-4-turbo",
+        "gpt-4-vision",
+        "chatgpt-4o",
+        "o3",
+        "o4-mini",
+        "claude-3",
+        "claude-sonnet-4",
+        "claude-opus-4",
+        "claude-haiku-4",
+        "claude-3-5",
+        "claude-3-7",
+        "qwen-vl",
+        "qwen2-vl",
+        "qwen2.5-vl",
+        "qwen3-vl",
+        "-vl",
+        "llava",
+        "pixtral",
+        "glm-4v",
+        "glm-4.5v",
+        "glm-4.6v",
+        "step-1v",
+        "step-3",
+        "muse-spark",
+        "minimax-m3",
+        "llama-4-scout",
+        "llama-4-maverick",
+        "grok-2-vision",
+        "grok-4-1-fast",
+        "grok-4.20",
+        "kimi-vl",
+    ];
+    if VISION.iter().any(|p| m.contains(p)) {
+        return true;
+    }
+    if m.contains("gemini-") && !m.contains("embedding") {
+        return true;
+    }
+    if m.contains("llama-3.2") && m.contains("vision") {
+        return true;
+    }
+    preset_id == CUSTOM_PRESET_ID
 }
 
 /// Domain input for creating or updating a cloud provider row.
@@ -248,4 +326,81 @@ pub fn default_cloud_model_id(preset_id: &str) -> Option<String> {
     crate::cloud_preset(preset_id)
         .and_then(|p| p.curated_models.first())
         .map(|m| m.id.to_string())
+}
+
+#[cfg(test)]
+mod vision_resolver_tests {
+    use super::cloud_model_supports_images;
+
+    #[test]
+    fn test_resolver_explicit_metadata_wins_over_name_heuristics() {
+        assert!(!cloud_model_supports_images(
+            Some(false),
+            "openrouter",
+            "gpt-4o"
+        ));
+        assert!(cloud_model_supports_images(
+            Some(true),
+            "openrouter",
+            "deepseek-chat"
+        ));
+    }
+
+    #[test]
+    fn test_resolver_known_vision_families_return_true() {
+        for id in [
+            "gpt-4o",
+            "openai/gpt-4o",
+            "gpt-4.1",
+            "gpt-4o-mini",
+            "claude-3-5-sonnet",
+            "claude-sonnet-4-20250514",
+            "gemini-2.0-flash",
+            "qwen2.5-vl-72b",
+            "pixtral-12b",
+            "glm-4v",
+        ] {
+            assert!(
+                cloud_model_supports_images(None, "openrouter", id),
+                "expected vision for {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_resolver_text_only_and_unknown_models_default_false() {
+        for id in [
+            "o3-mini",
+            "o1-mini",
+            "gpt-3.5-turbo",
+            "codestral",
+            "deepseek-chat",
+            "deepseek-reasoner",
+            "sonar",
+            "command-r",
+            "minimax-m2",
+            "text-embedding-3-large",
+            "gemini-embedding-001",
+            "unknown-totally",
+        ] {
+            assert!(
+                !cloud_model_supports_images(None, "openrouter", id),
+                "expected text-only for {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_resolver_custom_preset_defaults_true_unless_explicit_false() {
+        assert!(cloud_model_supports_images(
+            None,
+            "custom",
+            "my-openai-compatible-vlm"
+        ));
+        assert!(!cloud_model_supports_images(
+            Some(false),
+            "custom",
+            "my-text-endpoint"
+        ));
+    }
 }

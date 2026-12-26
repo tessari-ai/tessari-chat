@@ -360,3 +360,46 @@ fn cloud_fetch_error_category_mapping_is_stable_for_every_variant() {
         assert_eq!(err.category(), code, "{err:?}");
     }
 }
+
+#[test]
+fn test_parse_models_architecture_input_modalities_sets_supports_images() {
+    let body = br#"{"data":[
+        {"id":"or/vision-a","architecture":{"input_modalities":["text","image"]}},
+        {"id":"or/text-only","architecture":{"input_modalities":["text"]}},
+        {"id":"or/undeclared"}
+    ]}"#;
+    let models = super::cloud_models_parse::extract_models(body, "k")
+        .unwrap_or_else(|e| panic!("parse failed: {e}"));
+    assert_eq!(models.len(), 3);
+    assert_eq!(
+        models[0].supports_images,
+        Some(true),
+        "image modality declared: {models:?}"
+    );
+    assert_eq!(
+        models[1].supports_images,
+        Some(false),
+        "text-only modalities declared: {models:?}"
+    );
+    assert_eq!(
+        models[2].supports_images, None,
+        "absent modality declaration stays None"
+    );
+}
+
+#[test]
+fn test_parse_models_top_level_input_modalities_and_capabilities() {
+    let body = br#"{"data":[
+        {"id":"top/vision","input_modalities":["text","image"]},
+        {"id":"top/cap-vision","capabilities":["vision"]},
+        {"id":"top/cap-text","capabilities":["text"]}
+    ]}"#;
+    let models = super::cloud_models_parse::extract_models(body, "k")
+        .unwrap_or_else(|e| panic!("parse failed: {e}"));
+    assert_eq!(models[0].supports_images, Some(true));
+    assert_eq!(models[1].supports_images, Some(true));
+    assert_eq!(
+        models[2].supports_images, None,
+        "generic non-image capabilities alone do not override family resolver"
+    );
+}

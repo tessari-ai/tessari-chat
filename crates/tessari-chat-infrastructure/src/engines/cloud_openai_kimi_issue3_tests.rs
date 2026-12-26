@@ -68,8 +68,8 @@ async fn collect_all(engine: &CloudOpenAiEngine, r: ChatRequest) -> Vec<CoreResu
 
 #[test]
 fn issue3_cloud_openai_body_sends_include_usage_true_boolean() {
-    let bytes =
-        build_openai_body_json(&req("label"), "k3.2-flash").unwrap_or_else(|e| panic!("body: {e}"));
+    let bytes = build_openai_body_json(&req("label"), "k3.2-flash", false)
+        .unwrap_or_else(|e| panic!("body: {e}"));
     let v: Value = serde_json::from_slice(&bytes).unwrap_or_else(|e| panic!("json: {e}"));
     assert_eq!(
         v.get("stream_options").and_then(|s| s.get("include_usage")),

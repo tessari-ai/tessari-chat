@@ -1,5 +1,6 @@
 //! Engine adapters: remote OpenAI-compatible clients and managed sidecars.
 
+pub mod attachments;
 mod cloud_anthropic;
 mod cloud_anthropic_sse;
 mod cloud_anthropic_wire;

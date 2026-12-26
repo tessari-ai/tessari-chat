@@ -66,8 +66,13 @@ impl StorageStore {
                 }
             };
             let turn_prompt_for_tools = content.clone();
+            let stored_content = if content.trim().is_empty() && !attachments.is_empty() {
+                "[attached files]".to_string()
+            } else {
+                content.clone()
+            };
             if let Err(error) = chats
-                .append_message(chat_id, Role::User, content, attachments)
+                .append_message(chat_id, Role::User, stored_content, attachments)
                 .await
                 .map_err(|error| error.to_string())
             {
@@ -267,6 +272,32 @@ impl StorageStore {
                 .await;
             }
 
+            let attachment_paths: Vec<String> = chat
+                .messages()
+                .iter()
+                .filter(|m| m.role() == Role::User)
+                .flat_map(|m| m.attachments())
+                .collect();
+            let prepared_attachments: std::sync::Arc<
+                std::collections::BTreeMap<String, tessari_chat_core::engines::PreparedAttachment>,
+            > = if attachment_paths.is_empty() {
+                std::sync::Arc::new(std::collections::BTreeMap::new())
+            } else {
+                match tokio::task::spawn_blocking(move || {
+                    tessari_chat_infrastructure::engines::attachments::prepare_attachments_blocking(
+                        &attachment_paths,
+                    )
+                })
+                .await
+                {
+                    Ok(map) => std::sync::Arc::new(map),
+                    Err(error) => {
+                        tracing::warn!(%error, "attachment preparation worker failed");
+                        std::sync::Arc::new(std::collections::BTreeMap::new())
+                    }
+                }
+            };
+
             loop {
                 if cancel.load(Ordering::Relaxed) {
                     break;
@@ -369,6 +400,9 @@ impl StorageStore {
                             history_snapshot.clone(),
                             model.clone(),
                         )
+                        .map(|request| {
+                            request.with_prepared_attachments(std::sync::Arc::clone(&prepared_attachments))
+                        })
                         .map(|request| request.with_tools(offered_tools.clone()))
                         .map(|request| request.with_effort(effort_level))
                         .map(|request| {

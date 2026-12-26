@@ -96,7 +96,8 @@ fn cloud_openai_body_binds_model_and_omits_sampling_and_thinking_fields() {
     let r = req(vec![msg(Role::User, "hello")])
         .with_thinking_off(true)
         .with_effort(Some(ReasoningEffort::High));
-    let bytes = build_openai_body_json(&r, "kimi-k2").unwrap_or_else(|e| panic!("body: {e}"));
+    let bytes =
+        build_openai_body_json(&r, "kimi-k2", false).unwrap_or_else(|e| panic!("body: {e}"));
     let raw = String::from_utf8(bytes).unwrap_or_else(|e| panic!("utf8: {e}"));
     let v: Value = serde_json::from_str(&raw).unwrap_or_else(|e| panic!("json: {e}"));
     assert_eq!(v.get("model").and_then(Value::as_str), Some("kimi-k2"));
@@ -126,7 +127,7 @@ fn cloud_openai_body_binds_model_and_omits_sampling_and_thinking_fields() {
 #[test]
 fn cloud_openai_body_serializes_tools_and_omits_empty() {
     let r1 = req(vec![msg(Role::User, "use tool")]).with_tools(vec![tool_spec()]);
-    let b1 = build_openai_body_json(&r1, "m-tools").unwrap_or_else(|e| panic!("b1: {e}"));
+    let b1 = build_openai_body_json(&r1, "m-tools", false).unwrap_or_else(|e| panic!("b1: {e}"));
     let v1: Value =
         serde_json::from_str(&String::from_utf8_lossy(&b1)).unwrap_or_else(|e| panic!("j1: {e}"));
     let tools = v1
@@ -158,7 +159,7 @@ fn cloud_openai_body_serializes_tools_and_omits_empty() {
     );
 
     let r2 = req(vec![msg(Role::User, "plain")]);
-    let b2 = build_openai_body_json(&r2, "m-tools").unwrap_or_else(|e| panic!("b2: {e}"));
+    let b2 = build_openai_body_json(&r2, "m-tools", false).unwrap_or_else(|e| panic!("b2: {e}"));
     let v2: Value =
         serde_json::from_str(&String::from_utf8_lossy(&b2)).unwrap_or_else(|e| panic!("j2: {e}"));
     assert!(v2.get("tools").is_none(), "empty tools key omitted: {v2}");
@@ -182,7 +183,7 @@ fn cloud_openai_body_folds_system_and_binds_tool_call_ids() {
         msg(Role::User, "next"),
     ];
     let r = req(messages);
-    let bytes = build_openai_body_json(&r, "m-x").unwrap_or_else(|e| panic!("body: {e}"));
+    let bytes = build_openai_body_json(&r, "m-x", false).unwrap_or_else(|e| panic!("body: {e}"));
     let v: Value = serde_json::from_str(&String::from_utf8_lossy(&bytes))
         .unwrap_or_else(|e| panic!("json: {e}"));
     let msgs = v

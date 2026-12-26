@@ -1,6 +1,11 @@
 //! Request model handed to an engine.
 
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
 use tessari_chat_types::{ChatId, EngineId};
+
+use super::PreparedAttachment;
 
 use crate::chats::ChatMessage;
 
@@ -73,6 +78,8 @@ pub struct ChatRequest {
     /// `chat_template_kwargs.enable_thinking = false` (used by the composer's
     /// `Off` effort, whose label promises reasoning is disabled).
     pub thinking_off: bool,
+    /// Per-turn user attachment payloads prepared once off the async runtime.
+    pub prepared_attachments: Arc<BTreeMap<String, PreparedAttachment>>,
 }
 
 impl ChatRequest {
@@ -98,6 +105,7 @@ impl ChatRequest {
             tools: Vec::new(),
             effort: None,
             thinking_off: false,
+            prepared_attachments: Arc::new(BTreeMap::new()),
         })
     }
 
@@ -110,6 +118,15 @@ impl ChatRequest {
     /// Sets the reasoning effort (builder style; None = server default).
     pub fn with_effort(mut self, effort: Option<ReasoningEffort>) -> Self {
         self.effort = effort;
+        self
+    }
+
+    /// Attaches per-turn prepared user attachments (builder style).
+    pub fn with_prepared_attachments(
+        mut self,
+        prepared: impl Into<Arc<BTreeMap<String, PreparedAttachment>>>,
+    ) -> Self {
+        self.prepared_attachments = prepared.into();
         self
     }
 

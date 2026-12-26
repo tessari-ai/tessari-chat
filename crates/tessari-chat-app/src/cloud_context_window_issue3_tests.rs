@@ -92,6 +92,7 @@ async fn issue3_cloud_connect_kimi_context_window_and_stream_usage_round_trip() 
                 label: "K3.2 Flash".to_string(),
                 context_length: Some(524_288),
                 owned_by: None,
+                supports_images: None,
             }],
         )
         .await
@@ -117,6 +118,7 @@ async fn issue3_cloud_connect_kimi_context_window_and_stream_usage_round_trip() 
                 label: "Other".to_string(),
                 context_length: Some(262_144),
                 owned_by: None,
+                supports_images: None,
             }],
         )
         .await

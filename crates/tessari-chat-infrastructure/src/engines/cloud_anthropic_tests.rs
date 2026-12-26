@@ -48,8 +48,8 @@ fn read_tool() -> ToolSpec {
 fn anth_body_system_model_max_tokens_and_no_sampling_fields() {
     let r = req(vec![msg(Role::System, "sys one"), msg(Role::User, "hello")])
         .with_tools(vec![read_tool()]);
-    let bytes =
-        build_anthropic_body_json(&r, "claude-test-1", None).unwrap_or_else(|e| panic!("b1: {e}"));
+    let bytes = build_anthropic_body_json(&r, "claude-test-1", None, false)
+        .unwrap_or_else(|e| panic!("b1: {e}"));
     let raw = String::from_utf8(bytes).unwrap_or_else(|e| panic!("utf8: {e}"));
     let v: Value = serde_json::from_str(&raw).unwrap_or_else(|e| panic!("json: {e}"));
     assert_eq!(
@@ -92,7 +92,7 @@ fn anth_body_system_model_max_tokens_and_no_sampling_fields() {
     );
 
     let capped =
-        build_anthropic_body_json(&r, "m", Some(4096)).unwrap_or_else(|e| panic!("b2: {e}"));
+        build_anthropic_body_json(&r, "m", Some(4096), false).unwrap_or_else(|e| panic!("b2: {e}"));
     let vc: Value = serde_json::from_str(&String::from_utf8_lossy(&capped))
         .unwrap_or_else(|e| panic!("jc: {e}"));
     assert_eq!(
@@ -101,8 +101,8 @@ fn anth_body_system_model_max_tokens_and_no_sampling_fields() {
         "max_tokens capped by context window"
     );
 
-    let big_win =
-        build_anthropic_body_json(&r, "m", Some(2_000_000)).unwrap_or_else(|e| panic!("b3: {e}"));
+    let big_win = build_anthropic_body_json(&r, "m", Some(2_000_000), false)
+        .unwrap_or_else(|e| panic!("b3: {e}"));
     let vb: Value = serde_json::from_str(&String::from_utf8_lossy(&big_win))
         .unwrap_or_else(|e| panic!("jb: {e}"));
     assert_eq!(
@@ -136,7 +136,8 @@ fn anth_body_parallel_tool_results_merge_and_roles_alternate() {
         msg(Role::System, "[tool read] out-b"),
         msg(Role::User, "thanks"),
     ]);
-    let bytes = build_anthropic_body_json(&r, "m", None).unwrap_or_else(|e| panic!("body: {e}"));
+    let bytes =
+        build_anthropic_body_json(&r, "m", None, false).unwrap_or_else(|e| panic!("body: {e}"));
     let v: Value = serde_json::from_str(&String::from_utf8_lossy(&bytes))
         .unwrap_or_else(|e| panic!("json: {e}"));
     let msgs = v
@@ -228,7 +229,7 @@ fn anth_body_refuses_non_user_first_or_empty_without_fabricating() {
         msg(Role::Assistant, "prior answer"),
         msg(Role::User, "go"),
     ]);
-    let err1 = build_anthropic_body_json(&r_assistant_first, "m", None);
+    let err1 = build_anthropic_body_json(&r_assistant_first, "m", None, false);
     assert!(
         matches!(err1, Err(CoreError::Validation(_))),
         "non-user first refused with Validation (no fabricated user text): {err1:?}"
@@ -236,7 +237,7 @@ fn anth_body_refuses_non_user_first_or_empty_without_fabricating() {
 
     let mut r_empty = req(vec![msg(Role::User, "x")]);
     r_empty.messages = Vec::new();
-    let err2 = build_anthropic_body_json(&r_empty, "m", None);
+    let err2 = build_anthropic_body_json(&r_empty, "m", None, false);
     assert!(
         matches!(err2, Err(CoreError::Validation(_))),
         "empty messages refused with Validation: {err2:?}"

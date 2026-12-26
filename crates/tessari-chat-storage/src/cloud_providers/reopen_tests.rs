@@ -12,6 +12,7 @@ async fn cloud_providers_tessarikv_reopen_round_trip_survives_drop_and_keeps_exi
         label: "Cached Model".to_string(),
         context_length: Some(32_768),
         owned_by: Some("vendor".to_string()),
+        supports_images: None,
     }];
     {
         let storage = match crate::Storage::open_tessarikv(&dir).await {

@@ -255,6 +255,14 @@ fn tool_message(content: &str, id: &str) -> WireMessage {
 }
 
 pub(super) fn build_wire_messages(messages: &[ChatMessage]) -> Vec<WireMessage> {
+    build_wire_messages_with_attachments(messages, &std::collections::BTreeMap::new(), false)
+}
+
+pub(super) fn build_wire_messages_with_attachments(
+    messages: &[ChatMessage],
+    prepared: &std::collections::BTreeMap<String, tessari_chat_core::engines::PreparedAttachment>,
+    supports_images: bool,
+) -> Vec<WireMessage> {
     let mut out: Vec<WireMessage> = Vec::new();
     let mut used_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
     // Leading contiguous system rows merge into one system message; any system
@@ -297,7 +305,15 @@ pub(super) fn build_wire_messages(messages: &[ChatMessage]) -> Vec<WireMessage> 
             } else {
                 message.role().as_str()
             };
-            if !message.content().trim().is_empty() {
+            if message.role() == Role::User && !message.attachments().is_empty() {
+                out.push(
+                    super::attachments::projection::user_attachment_wire_message(
+                        message,
+                        prepared,
+                        supports_images,
+                    ),
+                );
+            } else if !message.content().trim().is_empty() {
                 out.push(WireMessage {
                     content_parts: None,
                     role: role.to_string(),

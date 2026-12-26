@@ -30,6 +30,7 @@ pub struct CloudAnthropicEngine {
     headers: Vec<(String, String)>,
     client: reqwest::Client,
     context_window: Option<u64>,
+    supports_images: bool,
 }
 
 impl CloudAnthropicEngine {
@@ -71,6 +72,7 @@ impl CloudAnthropicEngine {
             headers,
             client,
             context_window: None,
+            supports_images: false,
         })
     }
 
@@ -79,14 +81,26 @@ impl CloudAnthropicEngine {
         self.context_window = Some(context_window);
         self
     }
+
+    /// Sets whether this cloud model route accepts image input.
+    pub fn with_supports_images(mut self, supports_images: bool) -> Self {
+        self.supports_images = supports_images;
+        self
+    }
 }
 
 pub(crate) fn build_anthropic_body_json(
     request: &ChatRequest,
     model_id: &str,
     context_window: Option<u64>,
+    supports_images: bool,
 ) -> Result<Vec<u8>, CoreError> {
-    super::cloud_anthropic_wire::build_body_bytes(request, model_id, context_window)
+    super::cloud_anthropic_wire::build_body_bytes(
+        request,
+        model_id,
+        context_window,
+        supports_images,
+    )
 }
 
 enum AnthState {
@@ -107,13 +121,17 @@ impl Engine for CloudAnthropicEngine {
         &self,
         request: ChatRequest,
     ) -> BoxStream<'_, tessari_chat_core::Result<EngineEvent>> {
-        let body_bytes =
-            match build_anthropic_body_json(&request, &self.model_id, self.context_window) {
-                Ok(b) => b,
-                Err(e) => {
-                    return Box::pin(stream::iter(vec![Err(redact_core_err(e, &self.api_key))]));
-                }
-            };
+        let body_bytes = match build_anthropic_body_json(
+            &request,
+            &self.model_id,
+            self.context_window,
+            self.supports_images,
+        ) {
+            Ok(b) => b,
+            Err(e) => {
+                return Box::pin(stream::iter(vec![Err(redact_core_err(e, &self.api_key))]));
+            }
+        };
         let url = format!("{}/messages", self.base_url);
         let builder = post_json_bytes(&self.client, &url, body_bytes, &self.headers);
         let key_for_stream = self.api_key.clone();
@@ -247,5 +265,9 @@ impl Engine for CloudAnthropicEngine {
 
     fn context_window(&self) -> Option<u64> {
         self.context_window
+    }
+
+    fn supports_images(&self) -> bool {
+        self.supports_images
     }
 }

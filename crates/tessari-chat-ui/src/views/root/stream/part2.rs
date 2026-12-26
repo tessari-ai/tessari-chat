@@ -59,7 +59,7 @@ impl RootView {
     /// Shared send path for the button and the Cmd+Enter shortcut.
     pub(crate) fn send_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let draft = self.state.draft.trim().to_string();
-        if draft.is_empty() {
+        if draft.is_empty() && self.state.draft_attachments.is_empty() {
             return;
         }
         let chat_id = self

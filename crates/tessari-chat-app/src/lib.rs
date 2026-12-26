@@ -1,6 +1,8 @@
 //! Binary support library: composition root types.
 
 #[cfg(test)]
+mod attachment_stream;
+#[cfg(test)]
 mod b6_subagent_tests;
 #[cfg(test)]
 mod b6_support;
