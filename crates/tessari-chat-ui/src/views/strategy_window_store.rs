@@ -26,6 +26,7 @@ pub(crate) struct StrategyWindowStore {
     pub(crate) startup_restore_reply: StartupRestoreReply,
     pub(crate) startup_restored_label: std::sync::Mutex<Option<String>>,
     pub(crate) startup_restored_window: std::sync::Mutex<Option<Option<u64>>>,
+    pub(crate) compact_reply: std::sync::Mutex<Option<Result<bool, String>>>,
 }
 
 impl StrategyWindowStore {
@@ -48,6 +49,7 @@ impl StrategyWindowStore {
             startup_restore_reply: std::sync::Mutex::new(None),
             startup_restored_label: std::sync::Mutex::new(None),
             startup_restored_window: std::sync::Mutex::new(None),
+            compact_reply: std::sync::Mutex::new(None),
         }
     }
 
@@ -257,6 +259,11 @@ impl ChatStore for StrategyWindowStore {
         self.inner.delete_chat(chat_id).await
     }
     async fn compact_chat(&self, chat_id: ChatId) -> Result<bool, String> {
+        if let Ok(mut guard) = self.compact_reply.lock() {
+            if let Some(reply) = guard.take() {
+                return reply;
+            }
+        }
         self.inner.compact_chat(chat_id).await
     }
     fn stream_reply(

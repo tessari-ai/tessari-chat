@@ -92,6 +92,9 @@ impl StorageStore {
                 crate::tool_gate::ApprovalMemory::default(),
             )),
             compactions: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            loaded_compactions: std::sync::Arc::new(std::sync::Mutex::new(
+                std::collections::HashSet::new(),
+            )),
             event_log: Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new())),
             log_file,
         }

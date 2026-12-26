@@ -18,6 +18,8 @@ mod command_palette_view;
 mod compact_bridge_window_tests;
 #[cfg(test)]
 mod compact_queue;
+#[cfg(test)]
+mod compact_sweep_window_tests;
 pub mod db_error;
 mod engines;
 #[cfg(test)]

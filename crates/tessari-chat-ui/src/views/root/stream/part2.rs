@@ -251,7 +251,9 @@ impl RootView {
                     }
                     Ok(false) => {
                         this.dispatch(
-                            Message::Error("nothing to compact in this chat yet".to_string()),
+                            Message::SkillStatusNotice(Some(
+                                "nothing to compact in this chat yet".to_string(),
+                            )),
                             cx,
                         );
                         if let Some(QueueEffect::Start(next)) =

@@ -21,7 +21,11 @@ impl StorageStore {
         let tool_approval_slot = self.tool_approval.clone();
         let user_question_slot = self.user_question.clone();
         let always_allowed = self.always_allow.clone();
-        let compactions = self.compactions.clone();
+        let checkpoints = crate::store::compaction_persist::CompactionCheckpoints::new(
+            self.compactions.clone(),
+            self.services.settings.clone(),
+        );
+        let loaded_compactions = self.loaded_compactions.clone();
         let event_log = self.event_log.clone();
         let log_file = self.log_file.clone();
         let mcp_manager = self.mcp_manager.clone();
@@ -306,6 +310,10 @@ impl StorageStore {
                 }
             };
 
+            checkpoints
+                .ensure_loaded(chat_id, &loaded_compactions)
+                .await;
+
             loop {
                 if cancel.load(Ordering::Relaxed) {
                     break;
@@ -324,7 +332,8 @@ impl StorageStore {
                 };
                 // Compaction hides everything older than the kept tail and
                 // leads with the summary note (stored rows stay untouched).
-                let compaction = compactions
+                let compaction = checkpoints
+                    .map
                     .lock()
                     .ok()
                     .and_then(|map| map.get(&chat_id).cloned());
@@ -1234,7 +1243,7 @@ impl StorageStore {
                 let policy = &app_settings.context;
                 let threshold = policy.compact_threshold_pct.min(90);
                 if used_pct >= 100u8.saturating_sub(threshold) {
-                    if policy.action
+                    let action = if policy.action
                         == tessari_chat_ui::app_settings::ContextFillAction::CompactHistory
                     {
                         if !hook_handle.is_empty() {
@@ -1258,21 +1267,25 @@ impl StorageStore {
                             )
                             .await;
                         }
-                        compact_history_for_chat(
+                        let compacted = compact_history_for_chat(
                             &chats,
                             &engine,
                             engine_id.clone(),
                             chat_id,
                             model.clone(),
                             usize::from(policy.keep_recent_messages.max(1)),
-                            &compactions,
+                            &checkpoints,
                         )
                         .await;
-                    }
-                    send(Ok(StreamEvent::ContextFill {
-                        used_pct,
-                        action: policy.action,
-                    }));
+                        if compacted {
+                            policy.action
+                        } else {
+                            tessari_chat_ui::app_settings::ContextFillAction::NotifyOnly
+                        }
+                    } else {
+                        policy.action
+                    };
+                    send(Ok(StreamEvent::ContextFill { used_pct, action }));
                 }
             }
             match chats.get_chat(chat_id).await {

@@ -271,7 +271,11 @@ impl RootView {
         h_flex().w_full().children(notice.map(|(used_pct, action)| {
             let text = match action {
                 crate::app_settings::ContextFillAction::ExpandWindow => {
-                    format!("Context is {used_pct}% full — reload with a doubled window?")
+                    if self.state.loaded_model_path.is_some() {
+                        format!("Context is {used_pct}% full — reload with a doubled window?")
+                    } else {
+                        format!("Context is {used_pct}% full")
+                    }
                 }
                 crate::app_settings::ContextFillAction::CompactHistory if used_pct == 0 => {
                     "History compacted into a summary (/compact)".to_string()
@@ -298,11 +302,15 @@ impl RootView {
                         .flex_1()
                         .text_xs()
                         .text_color(t.text_primary)
+                        .debug_selector(|| "context-notice-text".to_string())
                         .child(text),
                 );
-            let row = if action == crate::app_settings::ContextFillAction::ExpandWindow {
+            let row = if action == crate::app_settings::ContextFillAction::ExpandWindow
+                && self.state.loaded_model_path.is_some()
+            {
                 row.child(
                     Button::new("context-expand")
+                        .debug_selector(|| "context-expand".to_string())
                         .primary()
                         .child("Expand window")
                         .on_click(cx.listener(|this, _event, _window, cx| {

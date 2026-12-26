@@ -15,6 +15,7 @@ pub(crate) mod chat_1;
 mod chat_store_impl;
 #[path = "cloud/part1.rs"]
 pub(crate) mod cloud_1;
+pub(crate) mod compaction_persist;
 #[path = "core/part1.rs"]
 pub(crate) mod core_1;
 #[path = "launch/part1.rs"]
@@ -140,6 +141,8 @@ pub struct StorageStore {
     /// Log file the same events append to (`<data root>/logs/events.log`).
     log_file: PathBuf,
     compactions: Arc<std::sync::Mutex<std::collections::HashMap<ChatId, Compaction>>>, // bgv-allow(shared-map-lock): single stream_reply worker, guard dropped before every `.await`, no iteration need — same discipline as `always_allow` above
+    /// Chats whose persisted compaction checkpoint was already checked once in this process.
+    loaded_compactions: Arc<std::sync::Mutex<std::collections::HashSet<ChatId>>>, // bgv-allow(shared-map-lock): once-per-process load dedupe set, guard dropped before every `.await`, never iterated
 }
 #[cfg(test)]
 pub(crate) use self::launch_2::cache_flag;

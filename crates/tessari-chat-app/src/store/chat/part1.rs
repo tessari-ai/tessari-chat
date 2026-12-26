@@ -3,9 +3,9 @@
 use super::*;
 
 /// CompactHistory (W-X5): asks the model to summarize the older part of the
-/// history, then records a `Compaction` so the following rounds only see the
-/// kept tail plus an ephemeral summary note. Nothing is deleted from
-/// storage; a chat that was already compacted is left alone.
+/// history, then records and persists a `Compaction` so following rounds see
+/// the kept tail plus a summary note (overwriting any prior checkpoint for the
+/// chat, including across restarts). Nothing is deleted from storage.
 pub(crate) async fn compact_history_for_chat(
     chats: &tessari_chat_storage::chats::ChatService,
     engine: &Arc<dyn Engine>,
@@ -13,15 +13,8 @@ pub(crate) async fn compact_history_for_chat(
     chat_id: ChatId,
     model: String,
     keep_recent: usize,
-    compactions: &Arc<std::sync::Mutex<std::collections::HashMap<ChatId, Compaction>>>, // bgv-allow(shared-map-lock): same map as the store field — single stream_reply worker, guard dropped before every `.await`
+    checkpoints: &crate::store::compaction_persist::CompactionCheckpoints,
 ) -> bool {
-    if compactions
-        .lock()
-        .ok()
-        .is_some_and(|map| map.contains_key(&chat_id))
-    {
-        return false;
-    }
     let chat = match chats.get_chat(chat_id).await {
         Ok(chat) => chat,
         Err(_) => return false,
@@ -74,9 +67,7 @@ pub(crate) async fn compact_history_for_chat(
     if let Ok(outcome) = outcome {
         let summary = outcome.text.trim().to_string();
         if !summary.is_empty() {
-            let _ = compactions.lock().map(|mut map| {
-                map.insert(chat_id, Compaction { summary, keep_from });
-            });
+            checkpoints.persist(chat_id, &summary, keep_from).await;
             compacted = true;
         }
     }
@@ -94,7 +85,7 @@ async fn compact_chat_on_tokio(
         Arc<dyn Engine>,
         EngineId,
     ),
-    compactions: Arc<std::sync::Mutex<std::collections::HashMap<ChatId, Compaction>>>,
+    checkpoints: crate::store::compaction_persist::CompactionCheckpoints,
     keep_recent: usize,
     chat_id: ChatId,
 ) -> Result<bool, String> {
@@ -143,7 +134,7 @@ async fn compact_chat_on_tokio(
         chat_id,
         model,
         keep_recent,
-        &compactions,
+        &checkpoints,
     )
     .await)
 }
@@ -167,7 +158,10 @@ impl StorageStore {
                 self.engine.clone(),
                 self.engine_id.clone(),
             ),
-            self.compactions.clone(),
+            crate::store::compaction_persist::CompactionCheckpoints::new(
+                self.compactions.clone(),
+                self.services.settings.clone(),
+            ),
             usize::from(settings.context.keep_recent_messages.max(1)),
             chat_id,
         ))

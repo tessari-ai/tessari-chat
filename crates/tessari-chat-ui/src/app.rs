@@ -1072,7 +1072,10 @@ impl AppState {
                 self.draft_attachments.retain(|staged| staged != &path);
             }
             Message::FilterChanged(filter) => self.chat_filter = filter,
-            Message::EngineLabel(label) => self.engine_label = Some(label),
+            Message::EngineLabel(label) => {
+                self.engine_label = Some(label);
+                self.loaded_model_path = None;
+            }
             Message::Nav(nav) => {
                 self.nav = nav;
                 self.sidebar_more_open = false;
