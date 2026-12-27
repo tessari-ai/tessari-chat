@@ -144,3 +144,6 @@ mod pg1_settings_tests;
 mod chat_mode_window_tests;
 #[cfg(test)]
 mod w3_chips_polish_window_tests;
+
+#[cfg(test)]
+mod downloads_modal_window_tests;

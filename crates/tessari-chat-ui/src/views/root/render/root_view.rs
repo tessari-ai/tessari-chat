@@ -619,7 +619,7 @@ impl RootView {
         let downloads_window_el = self
             .state
             .show_downloads
-            .then(|| downloads_window(self, &theme, cx));
+            .then(|| downloads_window(self, &theme, _window, cx));
 
         // First visit to Model Search preloads the popular list (empty query
         // sorts by downloads on the API side).
