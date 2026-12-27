@@ -1,8 +1,6 @@
 //! `Add plugin` tab forms for the three install methods and home-folder drop hint.
 
-use gpui::{
-    div, px, Context, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled,
-};
+use gpui::{div, px, Context, InteractiveElement, ParentElement, Styled};
 use gpui_component::{h_flex, v_flex};
 
 use crate::theme::Theme;
@@ -14,7 +12,7 @@ use super::settings_plugins_widgets::{
     plugin_button, plugin_input, plugin_primary_button, plugin_selected_folder_row,
 };
 
-/// Renders the `Add plugin` tab forms.
+/// Renders the `Add plugin` tab forms (drop hint plus the three shared source forms).
 pub(crate) fn add_plugin_forms(
     this: &RootView,
     theme: &Theme,
@@ -32,6 +30,19 @@ pub(crate) fn add_plugin_forms(
                 .text_color(t.text_primary)
                 .child("Tip: you can also drop a plugin folder directly into the home plugins folder and click Scan on the Installed tab."),
         )
+        .child(plugin_source_forms(this, theme, cx))
+}
+
+/// Shared three plugin source forms (copy folder, clone git, link folder) reused by Add and Marketplaces tabs.
+/// Rendered inside one active tab branch at a time, so selectors never coexist across tabs.
+pub(crate) fn plugin_source_forms(
+    this: &RootView,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::Div {
+    v_flex()
+        .w_full()
+        .gap(px(theme.space_4))
         .child(
             section_card("1. Install copy from folder", theme)
                 .child(caption("Copies the chosen folder into the home plugins directory.", theme))

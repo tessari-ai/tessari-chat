@@ -75,6 +75,8 @@ mod plugin_install;
 mod plugin_install_tests;
 mod plugin_market_install;
 mod plugin_marketplace;
+#[cfg(test)]
+mod plugin_marketplace_tessari_tests;
 mod plugin_overview;
 mod plugin_sync;
 #[cfg(test)]

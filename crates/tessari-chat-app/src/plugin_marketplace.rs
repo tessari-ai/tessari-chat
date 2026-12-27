@@ -153,9 +153,22 @@ pub(crate) async fn add_marketplace(
             .map_err(|e| format!("canonicalize marketplace path: {e}"))?;
         let (manifest_path, manifest) = load_marketplace(&cp)?;
         let market_root = if cp.is_file() {
-            cp.parent()
+            let parent_dir = cp
+                .parent()
                 .map(Path::to_path_buf)
-                .unwrap_or_else(|| cp.clone())
+                .unwrap_or_else(|| cp.clone());
+            let base_dir = if matches!(
+                parent_dir.file_name().and_then(|s| s.to_str()),
+                Some(".tessari-plugin") | Some(".claude-plugin")
+            ) {
+                parent_dir
+                    .parent()
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| parent_dir.clone())
+            } else {
+                parent_dir
+            };
+            base_dir
                 .canonicalize()
                 .map_err(|e| format!("canonicalize marketplace parent: {e}"))?
         } else {

@@ -126,7 +126,7 @@ pub(crate) fn plugins_screen(
 
 fn marketplaces_tab(_this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpui::Div {
     let t = theme.colors;
-    let col = section_card("Marketplaces", theme)
+    let mut col = section_card("Marketplaces", theme)
         .child(caption(
             "Add a marketplace from a local folder, marketplace.json file or git URL.",
             theme,
@@ -150,7 +150,7 @@ fn marketplaces_tab(_this: &RootView, theme: &Theme, cx: &mut Context<RootView>)
             ),
         );
     if _this.plugin_marketplaces.is_empty() {
-        return col.child(
+        col = col.child(
             div()
                 .id("marketplace-empty-state")
                 .debug_selector(|| "marketplace-empty-state".to_string())
@@ -260,5 +260,12 @@ fn marketplaces_tab(_this: &RootView, theme: &Theme, cx: &mut Context<RootView>)
                 .child(card),
         );
     }
-    col.child(cards)
+    v_flex()
+        .w_full()
+        .gap(px(theme.space_4))
+        .child(col)
+        .children((!_this.plugin_marketplaces.is_empty()).then_some(cards))
+        .child(super::settings_plugins_forms::plugin_source_forms(
+            _this, theme, cx,
+        ))
 }

@@ -37,8 +37,8 @@ fn assert_uniform_height(vtc: &mut VisualTestContext, selector: &str) {
     let b = bounds_of(vtc, selector);
     let h: f32 = b.size.height.into();
     assert!(
-        (h - 28.0).abs() < 0.01,
-        "button {selector} must have uniform 28px height (got {h:.2})"
+        (h - 32.0).abs() < 0.01,
+        "button {selector} must match MCP gpui_component::Button default 32px height (got {h:.2})"
     );
 }
 

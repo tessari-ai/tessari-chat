@@ -49,6 +49,29 @@ impl PluginsWindowStore {
         Ok(ov.clone())
     }
 
+    pub(crate) fn apply_all_hooks_toggle(
+        &self,
+        id: &str,
+        enabled: bool,
+        log_label: String,
+    ) -> Result<PluginOverviewData, String> {
+        if let Some(r) = self.pre_call(log_label) {
+            return r;
+        }
+        let mut ov = self.ov();
+        for p in ov.plugins.iter_mut() {
+            if p.id == id {
+                for h in p.hook_rule_items.iter_mut() {
+                    h.enabled = enabled;
+                }
+                for h in p.command_hook_items.iter_mut() {
+                    h.enabled = enabled;
+                }
+            }
+        }
+        Ok(ov.clone())
+    }
+
     pub(crate) fn apply_item_toggle(
         &self,
         kind: &str,

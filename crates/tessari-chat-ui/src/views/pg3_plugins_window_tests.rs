@@ -345,3 +345,87 @@ fn pg3_plugin_detail_opens_toggles_each_item_and_back_works(cx: &mut TestAppCont
         "Back button returns to Plugins tabs view"
     );
 }
+
+#[gpui::test]
+fn bulk_hooks_ui_detail_disable_all_enable_one_enable_all(cx: &mut TestAppContext) {
+    cx.update(gpui_component::init);
+    let mut p1 = sample_detail_plugin();
+    p1.hook_rule_items.push(HookItemInfo {
+        key: "r2".to_string(),
+        label: "pack:r2".to_string(),
+        detail: "event: Stop".to_string(),
+        enabled: true,
+    });
+    let mut p2 = sample_detail_plugin();
+    p2.id = "p2".to_string();
+    p2.name = "other".to_string();
+    let ov = PluginOverviewData {
+        plugins: vec![p1, p2],
+        ..Default::default()
+    };
+    let (view, vtc, store) = mount_view(cx, ov, Vec::new());
+    view.update(vtc, |v, cx| {
+        v.dispatch(Message::Nav(NavSection::Settings), cx);
+        v.dispatch(Message::SetSettingsScreen(SettingsScreen::Plugins), cx);
+    });
+    vtc.run_until_parked();
+    draw_now(&mut *vtc);
+    click_selector(&mut *vtc, "plugin-open-0");
+    assert!(has_bounds(vtc, "plugin-detail-disable-all-hooks"));
+    assert!(has_bounds(vtc, "plugin-detail-enable-all-hooks"));
+
+    // Disable all hooks on plugin p1 -> all declarative and command switches OFF, skill/MCP untouched.
+    click_selector(&mut *vtc, "plugin-detail-disable-all-hooks");
+    view.update(vtc, |v, _| {
+        let item = v
+            .plugin_items
+            .iter()
+            .find(|p| p.id == "p1")
+            .unwrap_or_else(|| panic!("p1 missing"));
+        assert!(item.hook_rule_items.iter().all(|h| !h.enabled));
+        assert!(item.command_hook_items.iter().all(|h| !h.enabled));
+        assert!(item.skill_items.iter().all(|s| s.enabled));
+        assert!(item.mcp_items.iter().all(|m| m.enabled));
+        let other = v
+            .plugin_items
+            .iter()
+            .find(|p| p.id == "p2")
+            .unwrap_or_else(|| panic!("p2 missing"));
+        assert!(other.hook_rule_items.iter().all(|h| h.enabled));
+    });
+    draw_now(&mut *vtc);
+
+    // Enable one item -> only that item ON, other rule and command hook remain OFF.
+    click_selector(&mut *vtc, "plugin-detail-hook-toggle-0");
+    view.update(vtc, |v, _| {
+        let item = v
+            .plugin_items
+            .iter()
+            .find(|p| p.id == "p1")
+            .unwrap_or_else(|| panic!("p1 missing"));
+        assert!(item.hook_rule_items[0].enabled);
+        assert!(!item.hook_rule_items[1].enabled);
+        assert!(item.command_hook_items.iter().all(|h| !h.enabled));
+    });
+
+    // Enable all hooks -> all items ON again.
+    click_selector(&mut *vtc, "plugin-detail-enable-all-hooks");
+    view.update(vtc, |v, _| {
+        let item = v
+            .plugin_items
+            .iter()
+            .find(|p| p.id == "p1")
+            .unwrap_or_else(|| panic!("p1 missing"));
+        assert!(item.hook_rule_items.iter().all(|h| h.enabled));
+        assert!(item.command_hook_items.iter().all(|h| h.enabled));
+    });
+    let calls: Vec<String> = store.calls.lock().map(|c| c.clone()).unwrap_or_default();
+    assert!(
+        calls.iter().any(|c| c == "all_hooks:p1:false"),
+        "bulk disable logged: {calls:?}"
+    );
+    assert!(
+        calls.iter().any(|c| c == "all_hooks:p1:true"),
+        "bulk enable logged: {calls:?}"
+    );
+}

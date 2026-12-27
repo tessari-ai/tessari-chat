@@ -385,6 +385,53 @@ impl StorageStore {
         .await
     }
 
+    pub(crate) async fn set_all_plugin_hooks_enabled_impl(
+        &self,
+        plugin_id: String,
+        enabled: bool,
+    ) -> std::result::Result<tessari_chat_ui::plugin_state::PluginOverviewData, String> {
+        let Some(svc) = self.plugins_service.clone() else {
+            return Err("plugin registry unavailable".to_string());
+        };
+        let settings = self.services.settings.clone();
+        let skills = self.services.skills.clone();
+        let mcp_svc = self.services.mcp_servers.clone();
+        let mgr = self.mcp_manager.clone();
+        let root = self.plugins_root.clone();
+        let ov = crate::runtime::bridge(async move {
+            let rows = svc.list().await.map_err(|e| e.to_string())?;
+            let row = rows
+                .iter()
+                .find(|r| r.id == plugin_id)
+                .ok_or_else(|| format!("plugin {plugin_id} not found"))?;
+            let parsed = tessari_chat_infrastructure::plugins::parse_plugin_dir(
+                std::path::Path::new(&row.plugin_dir),
+            )
+            .map_err(|e| format!("parse plugin hooks: {e}"))?;
+            let rule_keys: Vec<String> = parsed
+                .declarative_rules_raw
+                .iter()
+                .enumerate()
+                .map(|(i, v)| crate::plugin_overview::declarative_rule_key(v, i))
+                .collect();
+            let command_keys: Vec<String> = parsed
+                .command_hooks
+                .iter()
+                .map(|(k, _)| k.clone())
+                .collect();
+            svc.set_all_hooks_disabled(&plugin_id, rule_keys, command_keys, !enabled)
+                .await
+                .map_err(|e| e.to_string())?;
+            crate::plugin_sync::sync_plugin_components(
+                &svc, &skills, &settings, &mcp_svc, &mgr, &root,
+            )
+            .await
+        })
+        .await?;
+        self.refresh_hook_runtime().await;
+        Ok(ov)
+    }
+
     pub(crate) async fn set_plugin_command_item_enabled_impl(
         &self,
         plugin_id: String,

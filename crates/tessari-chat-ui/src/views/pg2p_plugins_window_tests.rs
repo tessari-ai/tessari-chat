@@ -401,3 +401,80 @@ fn pg2p_plugins_ui_store_error_shown_as_non_color_error_banner() {
         "non-color error banner visible on failure"
     );
 }
+
+#[test]
+fn c12_marketplaces_tab_offers_folder_git_and_link_sources_like_add_tab() {
+    let mut cx = TestAppContext::single();
+    let (view, vtc, store) = mount_plugins(&mut cx, PluginOverviewData::default());
+    vtc.simulate_resize(size(px(1400.0), px(2600.0)));
+    vtc.run_until_parked();
+    draw_now(vtc);
+    click_selector(&mut *vtc, "plugins-tab-marketplaces");
+
+    // Marketplace add input stays, and all three source forms render even with 0 marketplaces.
+    for sel in [
+        "plugins-add-marketplace-btn",
+        "plugins-install-folder-choose-btn",
+        "plugins-install-folder-btn",
+        "plugins-git-url-input",
+        "plugins-git-clone-btn",
+        "plugins-external-folder-choose-btn",
+        "plugins-link-external-btn",
+    ] {
+        assert!(
+            has_bounds(&mut *vtc, sel),
+            "Marketplaces tab renders source selector {sel}"
+        );
+    }
+
+    // 1. Copy folder via native picker path prompt -> install_folder store call and Installed overview.
+    click_selector(&mut *vtc, "plugins-install-folder-choose-btn");
+    vtc.simulate_path_prompt_response(|_| {
+        Some(vec![std::path::PathBuf::from("/tmp/market-src-folder")])
+    });
+    vtc.run_until_parked();
+    click_selector(&mut *vtc, "plugins-install-folder-btn");
+    vtc.run_until_parked();
+    assert!(
+        calls_of(&store)
+            .iter()
+            .any(|c| c == "install_folder:/tmp/market-src-folder"),
+        "Marketplaces copy-from-folder dispatched: {:?}",
+        calls_of(&store)
+    );
+    assert_eq!(
+        view.read_with(vtc, |v, _| v.plugins_tab),
+        PluginsTab::Installed
+    );
+
+    // 2. Clone git repo via shared URL input -> install_git store call.
+    click_selector(&mut *vtc, "plugins-tab-marketplaces");
+    let git_url = view.read_with(vtc, |v, _| v.plugin_git_url_input.clone());
+    set_input(&mut *vtc, &git_url, "file:///tmp/market-repo.git");
+    click_selector(&mut *vtc, "plugins-git-clone-btn");
+    vtc.run_until_parked();
+    assert!(
+        calls_of(&store)
+            .iter()
+            .any(|c| c == "install_git:file:///tmp/market-repo.git:"),
+        "Marketplaces git clone dispatched: {:?}",
+        calls_of(&store)
+    );
+
+    // 3. Link folder in place via picker prompt -> register_external store call.
+    click_selector(&mut *vtc, "plugins-tab-marketplaces");
+    click_selector(&mut *vtc, "plugins-external-folder-choose-btn");
+    vtc.simulate_path_prompt_response(|_| {
+        Some(vec![std::path::PathBuf::from("/tmp/market-link-folder")])
+    });
+    vtc.run_until_parked();
+    click_selector(&mut *vtc, "plugins-link-external-btn");
+    vtc.run_until_parked();
+    assert!(
+        calls_of(&store)
+            .iter()
+            .any(|c| c == "register_external:/tmp/market-link-folder"),
+        "Marketplaces link-folder dispatched: {:?}",
+        calls_of(&store)
+    );
+}

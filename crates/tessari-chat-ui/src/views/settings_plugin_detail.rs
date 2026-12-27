@@ -149,10 +149,44 @@ pub(crate) fn plugin_detail_screen(
     }
     root = root.child(skills_card);
 
-    let mut hooks_card = section_card("Hooks", theme).child(caption(
-        "Declarative rules (sandboxed, active when plugin is enabled):",
-        theme,
-    ));
+    let mut hooks_card = section_card("Hooks", theme)
+        .child(caption(
+            "Declarative rules (sandboxed, active when plugin is enabled):",
+            theme,
+        ))
+        .child(
+            h_flex()
+                .gap(px(theme.space_2))
+                .items_center()
+                .child(
+                    plugin_button(
+                        "plugin-detail-disable-all-hooks",
+                        "Disable all hooks",
+                        theme,
+                    )
+                    .on_click({
+                        let pid = item.id.clone();
+                        cx.listener(move |this, _e, _w, cx| {
+                            this.run_plugin_action(
+                                PluginActionRequest::SetAllPluginHooks(pid.clone(), false),
+                                cx,
+                            );
+                        })
+                    }),
+                )
+                .child(
+                    plugin_button("plugin-detail-enable-all-hooks", "Enable all hooks", theme)
+                        .on_click({
+                            let pid = item.id.clone();
+                            cx.listener(move |this, _e, _w, cx| {
+                                this.run_plugin_action(
+                                    PluginActionRequest::SetAllPluginHooks(pid.clone(), true),
+                                    cx,
+                                );
+                            })
+                        }),
+                ),
+        );
     if item.hook_rule_items.is_empty() {
         hooks_card = hooks_card.child(caption("No declarative hook rules.", theme));
     }

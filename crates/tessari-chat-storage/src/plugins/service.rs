@@ -176,6 +176,30 @@ impl PluginsService {
         .await
     }
 
+    /// Sets enable/disable flags for all declarative and command hooks of one plugin in one row update.
+    pub async fn set_all_hooks_disabled(
+        &self,
+        id: &str,
+        mut rule_keys: Vec<String>,
+        mut command_keys: Vec<String>,
+        disabled: bool,
+    ) -> Result<PluginRecord> {
+        self.mutate(id, move |e| {
+            if disabled {
+                rule_keys.sort();
+                rule_keys.dedup();
+                command_keys.sort();
+                command_keys.dedup();
+                e.disabled_hook_ids = rule_keys;
+                e.disabled_command_hook_keys = command_keys;
+            } else {
+                e.disabled_hook_ids.clear();
+                e.disabled_command_hook_keys.clear();
+            }
+        })
+        .await
+    }
+
     /// Toggles one plugin MCP server disabled flag.
     pub async fn set_mcp_disabled(
         &self,

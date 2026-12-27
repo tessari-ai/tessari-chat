@@ -283,6 +283,14 @@ impl ChatStore for StorageStore {
     ) -> Result<PluginOverviewData, String> {
         StorageStore::set_plugin_hook_item_enabled_impl(self, id, rule, enabled).await
     }
+
+    async fn set_all_plugin_hooks_enabled(
+        &self,
+        id: String,
+        enabled: bool,
+    ) -> Result<PluginOverviewData, String> {
+        StorageStore::set_all_plugin_hooks_enabled_impl(self, id, enabled).await
+    }
     async fn set_plugin_command_item_enabled(
         &self,
         id: String,

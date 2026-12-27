@@ -232,7 +232,7 @@ pub(crate) fn lsp_diagnostics_card(
                 )
                 .child(
                     plugin_button(&sel, "Remove", theme)
-                        .aria_label(format!("Remove trusted folder {root}"))
+                        .accessibility_label(format!("Remove trusted folder {root}"))
                         .on_click(cx.listener(move |this, _e, _w, cx| {
                             let mut updated = this.state.app_settings.clone();
                             updated.lsp_diagnostics.trusted_roots =
@@ -247,7 +247,7 @@ pub(crate) fn lsp_diagnostics_card(
         .child(
             h_flex().child(
                 plugin_button("lsp-trusted-add", "Add trusted folder...", theme)
-                    .aria_label("Add trusted folder via native folder dialog")
+                    .accessibility_label("Add trusted folder via native folder dialog")
                     .on_click(cx.listener(|this, _e, _w, cx| {
                         this.choose_lsp_trusted_folder(cx);
                     })),
@@ -304,7 +304,7 @@ pub(crate) fn lsp_diagnostics_card(
                             },
                             theme,
                         )
-                        .aria_label(format!("Install language server for {title}"))
+                        .accessibility_label(format!("Install language server for {title}"))
                         .on_click(cx.listener(move |this, _e, _w, cx| {
                             this.start_lsp_install(id, cx);
                         })),

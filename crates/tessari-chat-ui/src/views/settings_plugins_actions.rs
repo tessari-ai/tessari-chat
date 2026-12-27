@@ -23,6 +23,7 @@ pub(crate) enum PluginActionRequest {
     SetTrust(String, bool),
     ApplyReview(String),
     ToggleAllHooks(bool),
+    SetAllPluginHooks(String, bool),
     ToggleHookItem(String, String, bool),
     ToggleCommandItem(String, String, bool),
     ToggleMcpItem(String, String, bool),
@@ -195,6 +196,9 @@ impl RootView {
                 }
                 PluginActionRequest::ToggleAllHooks(next) => {
                     store.set_plugins_hooks_enabled(*next).await
+                }
+                PluginActionRequest::SetAllPluginHooks(p, next) => {
+                    store.set_all_plugin_hooks_enabled(p.clone(), *next).await
                 }
                 PluginActionRequest::ToggleHookItem(p, k, next) => {
                     store

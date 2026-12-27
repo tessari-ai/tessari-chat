@@ -327,3 +327,50 @@ fn pg2p_tessari_manifest_overlay_loads_repo_style_plugin() {
         "native overlay plugin exposes empty command_hooks_raw"
     );
 }
+
+#[test]
+fn tessari_marketplace_load_prefers_tessari_plugin_dir_over_claude_and_root() {
+    let t = TempDir::new("tessari-mkt-precedence");
+    let tess = r#"{"name":"mkt-tessari","plugins":[{"name":"bgv-ai-agent-framework","source":".","description":"d","version":"2.0.0"}]}"#;
+    write_file(&t.0.join(".tessari-plugin/marketplace.json"), tess);
+    write_file(
+        &t.0.join(".claude-plugin/marketplace.json"),
+        r#"{"name":"mkt-claude","plugins":[]}"#,
+    );
+    write_file(
+        &t.0.join("marketplace.json"),
+        r#"{"name":"mkt-root","plugins":[]}"#,
+    );
+
+    let (mp, m) = load_marketplace(&t.0).unwrap_or_else(|e| panic!("load precedence: {e}"));
+    assert!(
+        mp.ends_with(".tessari-plugin/marketplace.json"),
+        "picked {}",
+        mp.display()
+    );
+    assert_eq!(m.name, "mkt-tessari");
+    assert_eq!(m.entries.len(), 1);
+    assert!(matches!(&m.entries[0].source, MarketplaceSource::Relative(s) if s == "."));
+
+    // Dir with ONLY .tessari-plugin/marketplace.json also resolves.
+    let only = t.0.join("only-tessari");
+    write_file(&only.join(".tessari-plugin/marketplace.json"), tess);
+    let (_, mo) = load_marketplace(&only).unwrap_or_else(|e| panic!("load only-tessari: {e}"));
+    assert_eq!(mo.name, "mkt-tessari");
+
+    // Removing .tessari-plugin manifest falls back to .claude-plugin; removing that falls back to root.
+    std::fs::remove_file(t.0.join(".tessari-plugin/marketplace.json"))
+        .unwrap_or_else(|e| panic!("rm tess: {e}"));
+    let (_, mc) = load_marketplace(&t.0).unwrap_or_else(|e| panic!("load claude fallback: {e}"));
+    assert_eq!(mc.name, "mkt-claude");
+    std::fs::remove_file(t.0.join(".claude-plugin/marketplace.json"))
+        .unwrap_or_else(|e| panic!("rm claude: {e}"));
+    let (_, mr) = load_marketplace(&t.0).unwrap_or_else(|e| panic!("load root fallback: {e}"));
+    assert_eq!(mr.name, "mkt-root");
+
+    // Direct .json file path still works.
+    let direct = t.0.join("direct.json");
+    write_file(&direct, tess);
+    let (_, md) = load_marketplace(&direct).unwrap_or_else(|e| panic!("load direct file: {e}"));
+    assert_eq!(md.name, "mkt-tessari");
+}

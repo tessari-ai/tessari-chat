@@ -286,11 +286,18 @@ pub fn parse_marketplace_str(text: &str) -> Result<MarketplaceManifest, String> 
     })
 }
 
-/// Loads `marketplace.json` from `.claude-plugin/marketplace.json`, root fallback
-/// `marketplace.json`, or a direct `.json` file path. Returns `(manifest_file, manifest)`.
+/// Loads `marketplace.json` preferring `.tessari-plugin/marketplace.json`, then
+/// `.claude-plugin/marketplace.json`, root fallback `marketplace.json`, or a direct
+/// `.json` file path. Returns `(manifest_file, manifest)`.
 pub fn load_marketplace(path: &Path) -> Result<(PathBuf, MarketplaceManifest), String> {
     let p = if path.is_file() {
         path.to_path_buf()
+    } else if path
+        .join(".tessari-plugin")
+        .join("marketplace.json")
+        .is_file()
+    {
+        path.join(".tessari-plugin").join("marketplace.json")
     } else if path
         .join(".claude-plugin")
         .join("marketplace.json")

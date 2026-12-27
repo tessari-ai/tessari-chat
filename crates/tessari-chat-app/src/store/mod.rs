@@ -9,6 +9,9 @@ pub(crate) use tessari_chat_types::{ChatId, EngineId};
 pub(crate) use tessari_chat_ui::views::{
     ChatStore, DownloadEvent, LoadPreset, ModelListItem, StreamEvent,
 };
+#[cfg(test)]
+#[path = "plugins/bulk_tests.rs"]
+mod bulk_tests;
 #[path = "chat/part1.rs"]
 pub(crate) mod chat_1;
 #[path = "chat_store_impl.rs"]

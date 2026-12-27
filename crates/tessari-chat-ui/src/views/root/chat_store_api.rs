@@ -537,6 +537,15 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<crate::plugin_state::PluginOverviewData, String> {
         Err("plugin hook item toggle is unavailable".to_string())
     }
+    /// Persists enable/disable for all declarative and command hook items of one plugin.
+    async fn set_all_plugin_hooks_enabled(
+        &self,
+        _plugin_id: String,
+        _enabled: bool,
+    ) -> std::result::Result<crate::plugin_state::PluginOverviewData, String> {
+        Err("bulk plugin hooks toggle is unavailable".to_string())
+    }
+
     /// Persists per-entry command hook enable flag for a plugin.
     async fn set_plugin_command_item_enabled(
         &self,

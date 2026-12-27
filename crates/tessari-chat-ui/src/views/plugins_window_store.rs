@@ -449,6 +449,14 @@ impl ChatStore for PluginsWindowStore {
         self.apply_item_toggle("hook", &plugin_id, &rule_key, enabled, label)
     }
 
+    async fn set_all_plugin_hooks_enabled(
+        &self,
+        id: String,
+        enabled: bool,
+    ) -> Result<PluginOverviewData, String> {
+        self.apply_all_hooks_toggle(&id, enabled, format!("all_hooks:{id}:{enabled}"))
+    }
+
     async fn set_plugin_command_item_enabled(
         &self,
         plugin_id: String,
