@@ -2,9 +2,10 @@
 
 mod diagnostics;
 mod install;
+#[cfg(test)]
+mod install_bridge_tests;
 
 pub(crate) use diagnostics::{maybe_run_post_edit_lsp_check, PostEditToolCall};
-pub(crate) use install::install_lsp_servers_at;
 
 #[cfg(test)]
 #[path = "tests.rs"]

@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use tessari_chat_infrastructure::lsp::{install_lsp_server_with, LspInstallDeps, LspServerKind};
 
+use crate::StorageStore;
+
 pub(crate) fn managed_lsp_servers_root(engines_root: &Path) -> PathBuf {
     tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(engines_root)
 }
@@ -22,14 +24,20 @@ pub(crate) async fn install_lsp_server_for_root(
     Ok(path.to_string_lossy().into_owned())
 }
 
-pub(crate) async fn install_lsp_servers_at(
-    engines_root: &Path,
-    server_id: &str,
-) -> Result<String, String> {
-    install_lsp_server_for_root(
-        &managed_lsp_servers_root(engines_root),
-        server_id,
-        &LspInstallDeps::real(),
-    )
-    .await
+impl StorageStore {
+    /// Explicit `Install` click install seam; `deps` injectable for offline tests.
+    /// Runs on the shared tokio runtime via `bridge` so GPUI `cx.spawn` callers never
+    /// poll `reqwest` timers or `tokio::process`/`tokio::fs` off reactor context.
+    pub(crate) async fn install_lsp_server_with_deps(
+        &self,
+        server_id: &str,
+        deps: LspInstallDeps,
+    ) -> Result<String, String> {
+        let managed_root = managed_lsp_servers_root(self.engines_root_path());
+        let server_id = server_id.to_string();
+        crate::runtime::bridge(async move {
+            install_lsp_server_for_root(&managed_root, &server_id, &deps).await
+        })
+        .await
+    }
 }

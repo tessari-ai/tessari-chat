@@ -17,6 +17,8 @@ use crate::views::settings::{caption, section_card};
 use crate::views::settings_plugins_widgets::plugin_button;
 use crate::views::RootView;
 
+use super::paths::{lsp_install_folder_line, trusted_roots_empty_text};
+
 /// Catalog of installable server rows: `(kind_id, row_title, binary_name)`.
 pub(super) fn lsp_server_catalog() -> [(&'static str, &'static str, &'static str); 3] {
     [
@@ -221,7 +223,7 @@ pub(crate) fn lsp_diagnostics_card(
         );
 
     if settings.trusted_roots.is_empty() {
-        card = card.child(caption("No trusted folders added yet.", theme));
+        card = card.child(caption(trusted_roots_empty_text(), theme));
     }
     for (idx, root) in settings.trusted_roots.iter().enumerate() {
         let sel = format!("lsp-trusted-remove-{idx}");
@@ -252,6 +254,11 @@ pub(crate) fn lsp_diagnostics_card(
         );
     }
 
+    let managed_root = this
+        .store
+        .lsp_managed_root()
+        .unwrap_or_else(tessari_chat_constants::lsp_dir::default_lsp_root);
+
     card = card
         .child(
             h_flex().child(
@@ -268,12 +275,16 @@ pub(crate) fn lsp_diagnostics_card(
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.text_primary)
                 .child("Language servers - click Install to download/install into the app folder:"),
+        )
+        .child(
+            div()
+                .id("lsp-install-folder")
+                .debug_selector(|| "lsp-install-folder".to_string())
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child(lsp_install_folder_line(&managed_root)),
         );
 
-    let managed_root = this
-        .store
-        .lsp_managed_root()
-        .unwrap_or_else(tessari_chat_constants::lsp_dir::default_lsp_root);
     for (id, title, bin_name) in lsp_server_catalog() {
         let override_path = binary_override_field(settings, id);
         let managed_bin =

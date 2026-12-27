@@ -55,6 +55,10 @@ fn lsp_card_renders_controls_server_rows_and_toggles(cx: &mut TestAppContext) {
     assert!(vtc.debug_bounds("lsp-diagnostics-toggle").is_some());
     assert!(vtc.debug_bounds("lsp-diagnostics-status").is_some());
     assert!(vtc.debug_bounds("lsp-trusted-add").is_some());
+    assert!(
+        vtc.debug_bounds("lsp-install-folder").is_some(),
+        "LSP install folder path (<data root>/lsp) must be visibly rendered"
+    );
     for (id, _, _) in lsp_server_catalog() {
         let sel = format!("lsp-install-{id}");
         assert!(

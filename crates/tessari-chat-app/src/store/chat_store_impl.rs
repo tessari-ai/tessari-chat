@@ -317,7 +317,11 @@ impl ChatStore for StorageStore {
         StorageStore::models_dir_apply_impl(self, cand).await
     }
     async fn install_lsp_server(&self, server_id: String) -> Result<String, String> {
-        crate::lsp::install_lsp_servers_at(self.engines_root_path(), &server_id).await
+        self.install_lsp_server_with_deps(
+            &server_id,
+            tessari_chat_infrastructure::lsp::LspInstallDeps::real(),
+        )
+        .await
     }
     fn lsp_managed_root(&self) -> Option<std::path::PathBuf> {
         Some(tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(
