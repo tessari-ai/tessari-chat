@@ -33,6 +33,7 @@ mod mcp_tools_panel_tests;
 pub mod menu_density;
 #[cfg(test)]
 mod menu_density_tests;
+pub(crate) mod model_companion_options;
 pub mod model_tabs;
 pub mod plugin_state;
 pub mod provider_icons;

@@ -14,6 +14,17 @@ use tessari_chat_core::engines::{CacheType, GpuLayers};
 
 use super::RootView;
 
+/// One companion file installed with a model, shown when the row is expanded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelCompanionItem {
+    /// Role label (image reader, draft layer, PLE table, ...).
+    pub label: String,
+    /// File name on disk.
+    pub file_name: String,
+    /// Exact size in bytes.
+    pub size_bytes: u64,
+}
+
 /// A model discovered on this machine.
 #[derive(Debug, Clone)]
 pub struct ModelListItem {
@@ -29,6 +40,8 @@ pub struct ModelListItem {
     pub publisher: Option<String>,
     /// Which engine serves this model (llama.cpp / MLX / Strata).
     pub engine: &'static str,
+    /// Companion files kept with this model (mmproj, drafter, sidecars).
+    pub companions: Vec<ModelCompanionItem>,
 }
 
 /// Our own models directory counts as "downloaded", everything else is
@@ -1187,12 +1200,42 @@ fn library_row(
             div().text_xs().text_color(t.text_secondary).child(subtitle)
         });
     if expanded {
-        info = info.child(
+        let mut details = v_flex().w_full().gap(px(2.0)).child(
             div()
                 .text_xs()
                 .text_color(t.text_secondary)
                 .child(model.path.clone()),
         );
+        if !model.companions.is_empty() {
+            let mut list = v_flex()
+                .w_full()
+                .gap(px(2.0))
+                .debug_selector(|| "model-companions-list".to_string())
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(t.text_secondary)
+                        .child("Also installed with this model:"),
+                );
+            for (idx, comp) in model.companions.iter().enumerate() {
+                let line = format!(
+                    "{} · {} · {}",
+                    comp.label,
+                    comp.file_name,
+                    crate::model_tabs::format_byte_size(comp.size_bytes)
+                );
+                list = list.child(
+                    div()
+                        .text_xs()
+                        .text_color(t.text_secondary)
+                        .debug_selector(move || format!("model-companion-{idx}"))
+                        .child(line),
+                );
+            }
+            details = details.child(list);
+        }
+        info = info.child(details);
     }
     let info_path = path.clone();
     info = info.on_click(cx.listener(move |this, _event, _window, cx| {

@@ -63,6 +63,7 @@ fn model_menu_wheel_moves_only_inner_menu_not_active_model_page(cx: &mut TestApp
                 source: "test",
                 publisher: None,
                 engine: "llama.cpp",
+                companions: Vec::new(),
             })
             .collect();
         v.state.model_menu_open = true;

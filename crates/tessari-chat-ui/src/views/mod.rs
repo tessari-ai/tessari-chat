@@ -40,6 +40,8 @@ mod lsp;
 mod mcp_actions;
 #[cfg(test)]
 mod mcp_tabs_consistency_window_tests;
+#[cfg(test)]
+mod model_companions_window_tests;
 mod model_tab_views;
 mod models;
 mod monitor;
@@ -54,6 +56,8 @@ mod plugins_window_store_core;
 mod project_folder;
 mod root;
 mod search;
+#[cfg(test)]
+mod search_companions_window_tests;
 mod search_options;
 pub(crate) mod send_queue_popover;
 mod server_actions;
@@ -85,6 +89,9 @@ mod settings_ssh;
 mod settings_ssh_add;
 mod settings_ssh_bridge;
 mod sidebar;
+mod sidebar_busy;
+#[cfg(test)]
+mod sidebar_busy_window_tests;
 pub(crate) mod sidebar_marquee;
 #[cfg(test)]
 mod sidebar_marquee_window_tests;
@@ -113,7 +120,7 @@ mod w12_plugin_button_style_tests;
 mod w12_plugin_folder_picker_tests;
 mod widgets;
 
-pub use models::{Accelerators, LoadPreset, ModelListItem};
+pub use models::{Accelerators, LoadPreset, ModelCompanionItem, ModelListItem};
 pub use root::{ChatStore, DownloadEvent, RootView, StreamEvent};
 pub use widgets::{icon_lead, icon_trail};
 

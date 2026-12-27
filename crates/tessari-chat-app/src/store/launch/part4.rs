@@ -24,33 +24,60 @@ impl StorageStore {
         let managed = tessari_chat_infrastructure::engines::strata_models::managed_model_dirs();
         let loaded_settings = self.load_app_settings().await;
         let scan_root = self.effective_models_root(&loaded_settings.models_dir);
-        let scan_discovery = self.discovery.with_models_root_path(scan_root);
-        let mut items: Vec<ModelListItem> = scan_discovery
-            .scan()
+        let scan_discovery = self.discovery.with_models_root_path(scan_root.clone());
+        // Files under `<models root>/strata/<model folder>/` are parts and sidecars of ONE
+        // Strata model folder; collapse each download folder to one row, like Strata's own folder view.
+        let strata_root =
+            tessari_chat_constants::models_dir::scoped_models_dir(&scan_root, "strata");
+        let scanned =
+            tessari_chat_infrastructure::engines::strata_group::group_strata_download_folders(
+                &strata_root,
+                scan_discovery.scan(),
+            );
+        let mut items: Vec<ModelListItem> = scanned
             .into_iter()
             .filter(|model| {
                 // Sidecars of a Strata model set (drafter, mmproj, PLE,
-                // MTP/vision packs, `.done` markers) are not models.
-                !tessari_chat_infrastructure::engines::strata_models::is_strata_sidecar(
-                    model
-                        .path
-                        .file_name()
-                        .and_then(|name| name.to_str())
-                        .unwrap_or_default(),
-                ) && !managed.iter().any(|dir| model.path.starts_with(dir))
+                // MTP/vision packs, `.done` markers) and vision mmproj projectors are not
+                // standalone models; they are listed on the main model's expanded row.
+                let sidecar = !model.path.is_dir()
+                    && (tessari_chat_infrastructure::models_companions::is_companion_weight_name(
+                        model
+                            .path
+                            .file_name()
+                            .and_then(|name| name.to_str())
+                            .unwrap_or_default(),
+                    )
+                        || tessari_chat_infrastructure::models_companions::is_strata_metal_runtime_file(
+                            &model.path,
+                        ));
+                !sidecar && !managed.iter().any(|dir| model.path.starts_with(dir))
             })
-            .map(|model| ModelListItem {
-                name: model.name,
-                path: model.path.to_string_lossy().into_owned(),
-                size_bytes: model.size_bytes,
-                source: model.source.as_str(),
-                publisher: model.publisher,
-                engine: match route_load(&model.path) {
-                    Ok(LoadRoute::LlamaCpp) => "llama.cpp",
-                    Ok(LoadRoute::Mlx) => "MLX",
-                    Ok(LoadRoute::Strata) => "Strata",
-                    Err(_) => "unknown",
-                },
+            .map(|model| {
+                let companions = tessari_chat_infrastructure::models_companions::companions_for_entry(
+                    &model.path,
+                )
+                .into_iter()
+                .map(|c| tessari_chat_ui::views::ModelCompanionItem {
+                    label: c.role.to_string(),
+                    file_name: c.file_name,
+                    size_bytes: c.size_bytes,
+                })
+                .collect();
+                ModelListItem {
+                    name: model.name,
+                    path: model.path.to_string_lossy().into_owned(),
+                    size_bytes: model.size_bytes,
+                    source: model.source.as_str(),
+                    publisher: model.publisher,
+                    engine: match route_load(&model.path) {
+                        Ok(LoadRoute::LlamaCpp) => "llama.cpp",
+                        Ok(LoadRoute::Mlx) => "MLX",
+                        Ok(LoadRoute::Strata) => "Strata",
+                        Err(_) => "unknown",
+                    },
+                    companions,
+                }
             })
             .collect();
         // Installed Strata models: `strata models list` names ONE entry per
@@ -60,6 +87,7 @@ impl StorageStore {
         // the GPUI executor, so the call is bridged onto the shared runtime
         // (an unbridged `tokio::process` here panicked with "no reactor
         // running" and aborted the app at startup).
+        let mut covered_folder_paths: Vec<String> = Vec::new();
         if let Some(binary) = tessari_chat_infrastructure::engines::resolve_strata() {
             let disk_map = bridge(async {
                 Ok::<_, String>(
@@ -85,6 +113,46 @@ impl StorageStore {
                 for model in
                     tessari_chat_infrastructure::engines::strata_models::parse_models_list(&stdout)
                 {
+                    let folder = tessari_chat_infrastructure::engines::strata_models::install_config(
+                        &model.name,
+                    )
+                    .and_then(|cfg| std::fs::read_to_string(cfg).ok())
+                    .and_then(|raw| {
+                        serde_json::from_str::<serde_json::Value>(&raw).ok()
+                    })
+                    .and_then(|val| {
+                        let args: Vec<String> = val
+                            .get("args")
+                            .and_then(serde_json::Value::as_array)
+                            .map(|arr| {
+                                arr.iter()
+                                    .filter_map(|a| a.as_str().map(str::to_string))
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        tessari_chat_infrastructure::engines::strata_group::model_folder_for_strata_args(
+                            &strata_root,
+                            &args,
+                        )
+                    });
+                    let companions = folder
+                        .as_ref()
+                        .map(|dir| {
+                            tessari_chat_infrastructure::models_companions::companions_for_entry(
+                                dir,
+                            )
+                            .into_iter()
+                            .map(|c| tessari_chat_ui::views::ModelCompanionItem {
+                                label: c.role.to_string(),
+                                file_name: c.file_name,
+                                size_bytes: c.size_bytes,
+                            })
+                            .collect()
+                        })
+                        .unwrap_or_default();
+                    if let Some(f) = folder {
+                        covered_folder_paths.push(f.to_string_lossy().into_owned());
+                    }
                     let size_bytes = disk_map
                         .get(&model.name)
                         .copied()
@@ -108,10 +176,14 @@ impl StorageStore {
                         source: "strata",
                         publisher: None,
                         engine: "Strata",
+                        companions,
                     });
                 }
             }
         }
+        // Drop folder rows already represented by their installed Strata run-config entry
+        // (the `strata://` row launches via the exact install config and lists companions).
+        items.retain(|item| !covered_folder_paths.contains(&item.path));
         // Name first; for equal names the run-config entry leads so the
         // dedup below keeps it and drops the raw-weights row.
         items.sort_by(|a, b| {
@@ -131,10 +203,27 @@ impl StorageStore {
     }
 
     pub(crate) async fn delete_model_impl(&self, path: String) -> std::result::Result<(), String> {
-        // A single local file unlink; fast enough to run inline like the
-        // other storage-service calls (no engine bridging needed). The saved
-        // launch settings go with it.
-        std::fs::remove_file(std::path::PathBuf::from(&path)).map_err(|error| error.to_string())?;
+        // Single local file unlink, or a grouped model folder strictly inside the
+        // configured models root (never a collection root or outside directory).
+        let target = std::path::PathBuf::from(&path);
+        if target.is_dir() {
+            let settings = self.load_app_settings().await;
+            let models_root = self.effective_models_root(&settings.models_dir);
+            let canonical_root = std::fs::canonicalize(&models_root).map_err(|e| e.to_string())?;
+            let canonical_target = std::fs::canonicalize(&target).map_err(|e| e.to_string())?;
+            let rel = canonical_target
+                .strip_prefix(&canonical_root)
+                .map_err(|_| "model folder is outside the configured models folder".to_string())?;
+            if rel.components().count() < 2 {
+                return Err(
+                    "refusing to delete a models collection folder; only a model's own folder can be deleted"
+                        .to_string(),
+                );
+            }
+            std::fs::remove_dir_all(&canonical_target).map_err(|e| e.to_string())?;
+        } else {
+            std::fs::remove_file(&target).map_err(|e| e.to_string())?;
+        }
         self.services
             .model_settings
             .remove(&path)

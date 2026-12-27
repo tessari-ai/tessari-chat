@@ -32,82 +32,87 @@ pub(super) fn download_options(
             .child("No GGUF files in this repo.")
             .into_any_element()
     } else {
-        let choice = this.state.catalog_download_choice.clone();
-        let key = choice.as_ref().map(|file| format!("{repo_owned}/{file}"));
-        let download = key
-            .as_ref()
-            .and_then(|key| this.state.downloads.iter().find(|d| &d.key == key));
-        v_flex()
-            .relative()
-            .gap(px(theme.space_3))
-            .child(
-                h_flex()
-                    .items_center()
-                    .gap(px(theme.space_3))
-                    // The file select.
-                    .child(
-                        div()
-                            .id("catalog-file-select")
-                            .role(Role::Button)
-                            .cursor_pointer()
-                            .flex_1()
-                            .rounded(px(theme.radius_interactive))
-                            .border_1()
-                            .border_color(t.border)
-                            .px_2p5()
-                            .py_1p5()
-                            .text_sm()
-                            .text_color(t.text_primary)
-                            .child(
-                                h_flex()
-                                    .items_center()
-                                    .gap(px(theme.space_2))
-                                    .child(file_format_badge(this, t))
-                                    .child(select_label(this))
-                                    .text_sm()
-                                    .text_color(t.text_primary),
-                            )
-                            .on_click(cx.listener(|this, _event, _window, cx| {
-                                this.dispatch(crate::app::Message::ToggleCatalogFileMenu, cx);
-                            })),
-                    )
-                    .child(match download {
-                        Some(download) if download.done => div()
-                            .text_xs()
-                            .text_color(t.text_secondary)
-                            .child("Downloaded")
-                            .into_any_element(),
-                        Some(download) => div()
-                            .text_xs()
-                            .text_color(t.text_secondary)
-                            .child(format!(
-                                "{}...",
-                                crate::model_tabs::format_byte_size(download.downloaded)
-                            ))
-                            .into_any_element(),
-                        None => {
-                            let repo_for_button = repo_owned.clone();
-                            let file_for_button = choice.clone().unwrap_or_default();
-                            Button::new("catalog-download")
-                                .primary()
-                                .label("Download")
-                                .on_click(cx.listener(move |this, _event, _window, cx| {
-                                    this.download_catalog_file(
-                                        repo_for_button.clone(),
-                                        file_for_button.clone(),
-                                        cx,
-                                    );
-                                }))
-                                .into_any_element()
-                        }
-                    }),
-            )
-            .children(
+        let main_files =
+            crate::model_companion_options::main_variant_files(&this.state.catalog_files);
+        let choice =
+            crate::model_companion_options::default_catalog_choice(&this.state.catalog_files);
+        let mut controls = v_flex().gap(px(theme.space_3));
+        if !main_files.is_empty() {
+            let key = choice.as_ref().map(|file| format!("{repo_owned}/{file}"));
+            let download = key
+                .as_ref()
+                .and_then(|key| this.state.downloads.iter().find(|d| &d.key == key));
+            let select_row = h_flex()
+                .items_center()
+                .gap(px(theme.space_3))
+                .child(
+                    div()
+                        .id("catalog-file-select")
+                        .role(Role::Button)
+                        .cursor_pointer()
+                        .flex_1()
+                        .rounded(px(theme.radius_interactive))
+                        .border_1()
+                        .border_color(t.border)
+                        .px_2p5()
+                        .py_1p5()
+                        .text_sm()
+                        .text_color(t.text_primary)
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap(px(theme.space_2))
+                                .child(file_format_badge(this, t))
+                                .child(select_label(this))
+                                .text_sm()
+                                .text_color(t.text_primary),
+                        )
+                        .on_click(cx.listener(|this, _event, _window, cx| {
+                            this.dispatch(crate::app::Message::ToggleCatalogFileMenu, cx);
+                        })),
+                )
+                .child(match download {
+                    Some(download) if download.done => div()
+                        .text_xs()
+                        .text_color(t.text_secondary)
+                        .child("Downloaded")
+                        .into_any_element(),
+                    Some(download) => div()
+                        .text_xs()
+                        .text_color(t.text_secondary)
+                        .child(format!(
+                            "{}...",
+                            crate::model_tabs::format_byte_size(download.downloaded)
+                        ))
+                        .into_any_element(),
+                    None => {
+                        let repo_for_button = repo_owned.clone();
+                        let file_for_button = choice.clone().unwrap_or_default();
+                        Button::new("catalog-download")
+                            .primary()
+                            .label("Download")
+                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                this.download_catalog_file(
+                                    repo_for_button.clone(),
+                                    file_for_button.clone(),
+                                    cx,
+                                );
+                            }))
+                            .into_any_element()
+                    }
+                });
+            controls = controls.child(select_row).children(
                 this.state
                     .catalog_file_menu_open
                     .then(|| file_select_menu(this, theme, cx)),
-            )
-            .into_any_element()
+            );
+        }
+        let companions =
+            crate::model_companion_options::repo_companion_files(&this.state.catalog_files);
+        if !companions.is_empty() {
+            controls = controls.child(companion_section(this, &repo_owned, &companions, theme, cx));
+        }
+        controls.into_any_element()
     };
     let params = params_from_name(repo);
     let chosen = this
@@ -239,6 +244,81 @@ fn params_from_name(name: &str) -> String {
     "unknown".to_string()
 }
 
+/// Optional companion files from the repo (mmproj etc.) with their own Download buttons.
+fn companion_section(
+    this: &RootView,
+    repo: &str,
+    companions: &[&crate::app::CatalogFileInfo],
+    theme: &crate::theme::Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::Div {
+    let t = theme.colors;
+    let mut col =
+        v_flex()
+            .gap(px(theme.space_2))
+            .rounded(px(theme.radius_card))
+            .border_1()
+            .border_color(t.border)
+            .p_3()
+            .debug_selector(|| "catalog-companions-section".to_string())
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(t.text_primary)
+                    .child("Additional files in this repo"),
+            )
+            .child(div().text_xs().text_color(t.text_secondary).child(
+                "Optional companion files saved next to the model, so it uses them together.",
+            ));
+    for (idx, file) in companions.iter().enumerate() {
+        let key = format!("{repo}/{}", file.name);
+        let download = this.state.downloads.iter().find(|d| d.key == key);
+        let action = match download {
+            Some(d) if d.done => div()
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child("Downloaded")
+                .into_any_element(),
+            Some(d) => div()
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child(format!(
+                    "{}...",
+                    crate::model_tabs::format_byte_size(d.downloaded)
+                ))
+                .into_any_element(),
+            None => {
+                let repo_for_btn = repo.to_string();
+                let file_for_btn = file.name.clone();
+                Button::new(SharedString::from(format!("catalog-companion-btn-{idx}")))
+                    .primary()
+                    .label("Download")
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.download_catalog_file(repo_for_btn.clone(), file_for_btn.clone(), cx);
+                    }))
+                    .into_any_element()
+            }
+        };
+        let size = crate::model_tabs::download_size_label(file.size_bytes);
+        let label = format!("{} · {size}", file.name);
+        col = col.child(
+            h_flex()
+                .items_center()
+                .justify_between()
+                .gap(px(theme.space_3))
+                .debug_selector(move || format!("catalog-companion-row-{idx}"))
+                .child(div().text_xs().text_color(t.text_primary).child(label))
+                .child(
+                    div()
+                        .debug_selector(move || format!("catalog-companion-download-{idx}"))
+                        .child(action),
+                ),
+        );
+    }
+    col
+}
+
 /// Label of the file select: chosen file with its size.
 fn select_label(this: &RootView) -> String {
     match &this.state.catalog_download_choice {
@@ -283,38 +363,44 @@ fn file_select_menu(
         .border_color(t.border)
         .bg(t.surface_raised)
         .p_1()
-        .children(this.state.catalog_files.iter().map(|file| {
-            let is_selected = selected.as_deref() == Some(file.name.as_str());
-            let name = file.name.clone();
-            let size = crate::model_tabs::download_size_label(file.size_bytes);
-            div()
-                .id(SharedString::from(format!("file-pick-{}", file.name)))
-                .role(Role::Button)
-                .cursor_pointer()
-                .rounded(px(theme.radius_interactive))
-                .px_2p5()
-                .py_1p5()
-                .text_sm()
-                .bg(if is_selected {
-                    t.surface_hover
-                } else {
-                    gpui::transparent_black()
-                })
-                .text_color(t.text_primary)
-                .child(
-                    h_flex()
-                        .items_center()
-                        .gap(px(theme.space_2))
-                        .child(file_format_badge_for(&file.name, t))
-                        .child(format!("{} · {size}", file.name)),
-                )
-                .on_click(cx.listener(move |this, _event, _window, cx| {
-                    this.dispatch(
-                        crate::app::Message::SetCatalogDownloadChoice(name.clone()),
-                        cx,
-                    );
-                }))
-        }))
+        .children(
+            crate::model_companion_options::main_variant_files(&this.state.catalog_files)
+                .into_iter()
+                .map(|file| {
+                    let is_selected = selected.as_deref() == Some(file.name.as_str());
+                    let name = file.name.clone();
+                    let size = crate::model_tabs::download_size_label(file.size_bytes);
+                    let row_selector = format!("file-pick-{}", file.name);
+                    div()
+                        .id(SharedString::from(format!("file-pick-{}", file.name)))
+                        .debug_selector(move || row_selector.clone())
+                        .role(Role::Button)
+                        .cursor_pointer()
+                        .rounded(px(theme.radius_interactive))
+                        .px_2p5()
+                        .py_1p5()
+                        .text_sm()
+                        .bg(if is_selected {
+                            t.surface_hover
+                        } else {
+                            gpui::transparent_black()
+                        })
+                        .text_color(t.text_primary)
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap(px(theme.space_2))
+                                .child(file_format_badge_for(&file.name, t))
+                                .child(format!("{} · {size}", file.name)),
+                        )
+                        .on_click(cx.listener(move |this, _event, _window, cx| {
+                            this.dispatch(
+                                crate::app::Message::SetCatalogDownloadChoice(name.clone()),
+                                cx,
+                            );
+                        }))
+                }),
+        )
         .into_any_element()
 }
 

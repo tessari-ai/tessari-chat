@@ -25,6 +25,7 @@ pub struct LlamaCppEngine {
     port: u16,
     placement: MemoryPlacement,
     drafter: Option<DrafterSpec>,
+    mmproj: Option<PathBuf>,
     inner: OpenAiCompatibleEngine,
 }
 
@@ -56,6 +57,7 @@ impl LlamaCppEngine {
             port,
             placement: MemoryPlacement::default(),
             drafter: None,
+            mmproj: None,
             inner,
         })
     }
@@ -69,6 +71,12 @@ impl LlamaCppEngine {
     /// Attaches a draft model for speculative decoding (`--spec-draft-model`).
     pub fn with_drafter(mut self, drafter: DrafterSpec) -> Self {
         self.drafter = Some(drafter);
+        self
+    }
+
+    /// Attaches the model's vision projector (`--mmproj`).
+    pub fn with_mmproj(mut self, mmproj: impl Into<PathBuf>) -> Self {
+        self.mmproj = Some(mmproj.into());
         self
     }
 
@@ -119,6 +127,10 @@ impl LlamaCppEngine {
             args.push(drafter.model.clone());
             args.push("--spec-draft-n-max".to_string());
             args.push(drafter.draft_tokens.to_string());
+        }
+        if let Some(mmproj) = &self.mmproj {
+            args.push("--mmproj".to_string());
+            args.push(mmproj.to_string_lossy().into_owned());
         }
         args
     }
@@ -347,6 +359,42 @@ mod tests {
         };
         assert_eq!(flag("--spec-draft-model"), "/models/draft.gguf");
         assert_eq!(flag("--spec-draft-n-max"), "8");
+    }
+
+    #[test]
+    fn test_server_args_mmproj_flag_present_only_with_mmproj() {
+        let model =
+            std::env::temp_dir().join(format!("tessari-mmproj-{}.gguf", std::process::id()));
+        std::fs::write(&model, b"gguf").expect("write model");
+        let base = LlamaCppEngine::new(
+            tessari_chat_types::EngineId::new("t"),
+            "/bin/llama-server",
+            &model,
+            8080,
+        )
+        .expect("engine")
+        .server_args();
+        assert!(!base.iter().any(|a| a == "--mmproj"));
+
+        let with = LlamaCppEngine::new(
+            tessari_chat_types::EngineId::new("t"),
+            "/bin/llama-server",
+            &model,
+            8080,
+        )
+        .expect("engine")
+        .with_mmproj("/models/m/mmproj-Q8_0.gguf")
+        .server_args();
+        let idx = with
+            .iter()
+            .position(|a| a == "--mmproj")
+            .expect("--mmproj flag");
+        assert_eq!(
+            with.get(idx + 1).map(String::as_str),
+            Some("/models/m/mmproj-Q8_0.gguf")
+        );
+
+        let _ = std::fs::remove_file(&model);
     }
 
     #[test]

@@ -260,6 +260,12 @@ fn chat_row(
 
     let now = std::time::SystemTime::now();
     let age_label = crate::sidebar_marquee::relative_age_label(now, chat.updated_at());
+    let busy_dot = super::sidebar_busy::sidebar_busy_dot_element(
+        super::sidebar_busy::sidebar_chat_is_busy(this.active_turn_chat, chat_id),
+        cx.reduce_motion(),
+        chat_id,
+        theme,
+    );
     h_flex()
         .id(SharedString::from(format!("chat-{chat_id}")))
         .debug_selector(move || format!("chat-{chat_id}"))
@@ -293,6 +299,10 @@ fn chat_row(
                         .child(chat.title().to_string()),
                 )
                 .into_any_element()
+        })
+        .child(match busy_dot {
+            Some(dot) => dot,
+            None => div().w(px(0.0)).flex_none().into_any_element(),
         })
         .child(
             div()

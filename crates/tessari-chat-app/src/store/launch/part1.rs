@@ -149,6 +149,10 @@ impl StorageStore {
                             return Err("draft model file does not exist".to_string());
                         }
                     }
+                    let companion_mmproj =
+                        tessari_chat_infrastructure::models_companions::companion_mmproj_for(
+                            std::path::Path::new(&path),
+                        );
                     let build_engine = |binary: &PathBuf| {
                         let mut placement = match preset {
                             LoadPreset::Balanced => {
@@ -192,6 +196,9 @@ impl StorageStore {
                             .with_placement(placement);
                         if let Some(drafter) = accelerators.drafter.clone() {
                             engine = engine.with_drafter(drafter);
+                        }
+                        if let Some(mmproj) = &companion_mmproj {
+                            engine = engine.with_mmproj(mmproj.clone());
                         }
                         Ok(engine)
                     };

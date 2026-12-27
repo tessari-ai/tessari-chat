@@ -30,6 +30,11 @@ pub fn is_strata_sidecar(file_name: &str) -> bool {
         || file_name.contains("-MTP.")
         || file_name.contains("-Vision.")
         || file_name.contains("-PLE-")
+        || file_name.eq_ignore_ascii_case("mtp.safetensors")
+        || file_name.eq_ignore_ascii_case("dflash2.safetensors")
+        || file_name
+            .to_ascii_lowercase()
+            .ends_with("-loop.safetensors")
 }
 
 /// Parses `strata models list` output: `name  present  name` per line.
@@ -147,6 +152,24 @@ mod tests {
             "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_S.gguf"
         ));
         assert!(!is_strata_sidecar("Qwen4-35B-A3B-Compact.strata"));
+    }
+
+    #[test]
+    fn test_is_strata_sidecar_safetensors_drafter_and_loop_files_returns_true() {
+        for name in [
+            "mtp.safetensors",
+            "dflash2.safetensors",
+            "Qwen4-35B-A3B-Loop.safetensors",
+        ] {
+            assert!(is_strata_sidecar(name), "{name} must be treated as sidecar");
+        }
+        for name in [
+            "Qwen4-35B-A3B-Compact.strata",
+            "Model-00001-of-00002.gguf",
+            "Model-Q4_K_M.gguf",
+        ] {
+            assert!(!is_strata_sidecar(name), "{name} must stay a model weight");
+        }
     }
 
     #[test]

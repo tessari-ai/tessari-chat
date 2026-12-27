@@ -103,6 +103,33 @@ fn routes_strata_packs_to_strata() {
 }
 
 #[test]
+fn test_route_load_strata_download_folder_returns_strata_and_plain_dir_stays_mlx() {
+    let base = std::env::temp_dir().join(format!("tessari-strata-route-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let folder = base.join("strata/qwen4-35b-a3b-shards");
+    std::fs::create_dir_all(folder.join("qwen4-35b-a3b")).expect("mkdir shards");
+    std::fs::write(
+        folder.join("qwen4-35b-a3b/Model-Q4-00001-of-00002.gguf"),
+        b"shard1",
+    )
+    .expect("write shard1");
+    let plain_dir = base.join("mlx-weights");
+    std::fs::create_dir_all(&plain_dir).expect("mkdir plain");
+    std::fs::write(plain_dir.join("model.safetensors"), b"st").expect("write safetensors");
+
+    assert_eq!(
+        route_load(&folder).expect("strata folder routes"),
+        LoadRoute::Strata
+    );
+    assert_eq!(
+        route_load(&plain_dir).expect("plain dir routes"),
+        LoadRoute::Mlx
+    );
+
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn refuses_unknown_formats() {
     assert!(route_load(std::path::Path::new("/models/model.bin")).is_err());
 }

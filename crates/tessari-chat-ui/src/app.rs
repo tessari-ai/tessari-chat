@@ -1262,9 +1262,9 @@ impl AppState {
             }
             Message::CatalogFilesLoaded(files) => {
                 self.catalog_loading_files = false;
-                self.catalog_files = files;
                 self.catalog_download_choice =
-                    self.catalog_files.first().map(|file| file.name.clone());
+                    crate::model_companion_options::default_catalog_choice(&files);
+                self.catalog_files = files;
                 self.catalog_file_menu_open = false;
             }
             Message::SelectStrataFamily(family) => {
