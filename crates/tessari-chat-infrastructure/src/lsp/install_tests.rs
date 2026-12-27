@@ -116,7 +116,8 @@ fn server_kinds_metadata_and_ids_round_trip() {
     assert_eq!(LspServerKind::Pyright.npm_packages(), &["pyright"]);
     assert_eq!(
         LspServerKind::TypeScript.npm_packages(),
-        &["typescript", "typescript-language-server"]
+        &["typescript@5.9.3", "typescript-language-server"],
+        "typescript must stay on 5.x classic tsserver line (npm latest 7.x drops lib/tsserver.js)"
     );
 }
 
@@ -295,7 +296,7 @@ async fn typescript_install_runs_real_npm_argv_with_ignore_scripts_and_creates_s
         "args recorded: {recorded}"
     );
     assert!(
-        recorded.lines().any(|l| l == "typescript"),
+        recorded.lines().any(|l| l == "typescript@5.9.3"),
         "typescript peer installed: {recorded}"
     );
 
@@ -398,6 +399,43 @@ fn invalid_explicit_override_fails_closed_without_fallback_in_probe() {
     assert_eq!(
         probed, None,
         "invalid explicit override never falls back to managed copy"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn npm_script_with_env_node_shebang_finds_node_from_augmented_path() {
+    let t = TempDir::new("npm-env-node");
+    let node_dir = t.0.join("custom-node-bin");
+    let node_log = t.0.join("node-ran.log");
+    let node_script = format!(
+        "#!/bin/sh\necho \"node-ran PATH=$PATH\" > '{}'\nprefix=''\nwhile [ \"$#\" -gt 0 ]; do\n  if [ \"$1\" = \"--prefix\" ]; then shift; prefix=\"$1\"; break; fi\n  shift\ndone\nmkdir -p \"$prefix/node_modules/.bin\"\nprintf '#!/bin/sh\\n' > \"$prefix/node_modules/.bin/pyright-langserver\"\nchmod 755 \"$prefix/node_modules/.bin/pyright-langserver\"\nexit 0\n",
+        node_log.display()
+    );
+    let fake_node = node_dir.join("node");
+    std::fs::create_dir_all(&node_dir).expect("mkdir custom node dir");
+    std::fs::write(&fake_node, node_script).expect("write fake node");
+    set_executable_mode(&fake_node).expect("chmod fake node");
+
+    // npm-style script whose interpreter comes from `#!/usr/bin/env node` (not `/bin/sh`).
+    let npm_shim = t.write_exec(
+        "npm-env-node",
+        "#!/usr/bin/env node\nconsole.log('real node should not parse this as sh');\n",
+    );
+    let deps = LspInstallDeps {
+        npm_program: Some(npm_shim),
+        fetcher: Arc::new(FakeFetcher::ok(Vec::new())),
+        runner: Arc::new(ProcessCommandRunner),
+        path_env: Some(node_dir.as_os_str().to_os_string()),
+    };
+    let managed_root = t.0.join("managed-lsp");
+    let bin = install_lsp_server_with(LspServerKind::Pyright, &managed_root, &deps)
+        .await
+        .expect("npm script with env node shebang must find node via augmented PATH");
+    assert!(is_executable_file(&bin));
+    let log = std::fs::read_to_string(&node_log).expect("fake node marker written");
+    assert!(
+        log.contains(&node_dir.to_string_lossy().into_owned()),
+        "child PATH must include custom node dir first: {log}"
     );
 }
 

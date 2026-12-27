@@ -116,6 +116,7 @@ pub trait LspCommandRunner: Send + Sync {
         args: &[String],
         cwd: &Path,
         timeout: Duration,
+        path_env: Option<&OsString>,
     ) -> LspResult<LspCommandOutput>;
 }
 
@@ -131,12 +132,16 @@ impl LspCommandRunner for ProcessCommandRunner {
         args: &[String],
         cwd: &Path,
         timeout: Duration,
+        path_env: Option<&OsString>,
     ) -> LspResult<LspCommandOutput> {
+        let mut env = safe_base_env();
+        let aug_path = tessari_chat_constants::lsp_dir::lsp_augmented_path(path_env.cloned());
+        env.insert("PATH".to_string(), aug_path.to_string_lossy().into_owned());
         let mut cmd = tokio::process::Command::new(program);
         cmd.args(args)
             .current_dir(cwd)
             .env_clear()
-            .envs(safe_base_env())
+            .envs(env)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -248,6 +253,7 @@ pub async fn install_lsp_server_with(
                     &args,
                     managed_root,
                     Duration::from_secs(NPM_INSTALL_TIMEOUT_SECS),
+                    deps.path_env.as_ref(),
                 )
                 .await?;
             let binary = managed_binary_path(managed_root, kind);

@@ -83,11 +83,13 @@ impl LspServerKind {
         tessari_chat_constants::lsp_dir::lsp_managed_binary_rel(self.id()).unwrap_or_default()
     }
 
-    /// Npm package names installed with `--prefix` (empty for non-npm Rust binary).
+    /// Npm package specs installed with `--prefix` (empty for non-npm Rust binary).
+    /// TypeScript stays pinned to classic JS `tsserver` 5.x because npm `typescript` latest (7.x)
+    /// no longer ships `lib/tsserver.js`, which `typescript-language-server` requires for bundled fallback.
     pub fn npm_packages(self) -> &'static [&'static str] {
         match self {
             Self::RustAnalyzer => &[],
-            Self::TypeScript => &["typescript", "typescript-language-server"],
+            Self::TypeScript => &["typescript@5.9.3", "typescript-language-server"],
             Self::Pyright => &["pyright"],
         }
     }
@@ -168,7 +170,9 @@ pub fn probe_server_binary(
         kind,
         overrides,
         managed_root,
-        std::env::var_os("PATH"),
+        Some(tessari_chat_constants::lsp_dir::lsp_augmented_path(
+            std::env::var_os("PATH"),
+        )),
         std::env::var_os("HOME").map(PathBuf::from),
     )
 }

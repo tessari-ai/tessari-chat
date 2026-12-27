@@ -10,6 +10,17 @@ pub(super) fn lsp_install_folder_line(managed_root: &Path) -> String {
     )
 }
 
+/// Label for the LSP server install action button given busy and installed state.
+pub(super) fn lsp_install_button_label(installing: bool, installed: bool) -> &'static str {
+    if installing {
+        "Installing..."
+    } else if installed {
+        "Reinstall"
+    } else {
+        "Install"
+    }
+}
+
 /// Non-vague empty-state hint distinguishing project trust roots from install folder.
 pub(super) fn trusted_roots_empty_text() -> &'static str {
     "No trusted project folders added yet - add a project folder here to allow post-edit checks inside it. Language servers themselves install into the LSP folder shown below."
@@ -31,6 +42,14 @@ mod tests {
             line.contains("lsp") && line.contains("data root"),
             "install folder line must explain root + lsp location: {line}"
         );
+    }
+
+    #[test]
+    fn test_lsp_install_button_label_reflects_installing_and_installed_states() {
+        assert_eq!(lsp_install_button_label(true, false), "Installing...");
+        assert_eq!(lsp_install_button_label(false, false), "Install");
+        assert_eq!(lsp_install_button_label(false, true), "Reinstall");
+        assert_eq!(lsp_install_button_label(true, true), "Installing...");
     }
 
     #[test]

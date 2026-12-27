@@ -107,7 +107,9 @@ pub fn resolve_server_binary(
         family,
         overrides,
         workspace_root,
-        std::env::var_os("PATH"),
+        Some(tessari_chat_constants::lsp_dir::lsp_augmented_path(
+            std::env::var_os("PATH"),
+        )),
         std::env::var_os("HOME").map(PathBuf::from),
     )
 }
@@ -124,7 +126,9 @@ pub fn resolve_server_binary_with_managed(
         overrides,
         workspace_root,
         managed_root,
-        std::env::var_os("PATH"),
+        Some(tessari_chat_constants::lsp_dir::lsp_augmented_path(
+            std::env::var_os("PATH"),
+        )),
         std::env::var_os("HOME").map(PathBuf::from),
     )
 }

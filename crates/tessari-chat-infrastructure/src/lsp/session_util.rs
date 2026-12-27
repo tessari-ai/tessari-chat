@@ -77,8 +77,21 @@ pub fn filter_safe_env<I: IntoIterator<Item = (String, String)>>(
         .collect()
 }
 
+/// Builds scrubbed LSP child environment with `PATH` able to find `node` shebang interpreters.
+pub fn lsp_safe_child_env<I: IntoIterator<Item = (String, String)>>(
+    vars: I,
+) -> BTreeMap<String, String> {
+    let mut env = filter_safe_env(vars);
+    let base_path = env
+        .get("PATH")
+        .map(|p| std::ffi::OsString::from(p.as_str()));
+    let aug = tessari_chat_constants::lsp_dir::lsp_augmented_path(base_path);
+    env.insert("PATH".to_string(), aug.to_string_lossy().into_owned());
+    env
+}
+
 pub(super) fn safe_child_env() -> BTreeMap<String, String> {
-    filter_safe_env(std::env::vars())
+    lsp_safe_child_env(std::env::vars())
 }
 
 /// Builds JSON-RPC response for a server-initiated request.

@@ -17,7 +17,7 @@ use crate::views::settings::{caption, section_card};
 use crate::views::settings_plugins_widgets::plugin_button;
 use crate::views::RootView;
 
-use super::paths::{lsp_install_folder_line, trusted_roots_empty_text};
+use super::paths::{lsp_install_button_label, lsp_install_folder_line, trusted_roots_empty_text};
 
 /// Catalog of installable server rows: `(kind_id, row_title, binary_name)`.
 pub(super) fn lsp_server_catalog() -> [(&'static str, &'static str, &'static str); 3] {
@@ -292,7 +292,9 @@ pub(crate) fn lsp_diagnostics_card(
         let (installed, detail) = server_installed_display_in(
             override_path,
             bin_name,
-            std::env::var_os("PATH"),
+            Some(tessari_chat_constants::lsp_dir::lsp_augmented_path(
+                std::env::var_os("PATH"),
+            )),
             managed_bin.as_deref(),
         );
         let installing = busy_id.as_deref() == Some(id);
@@ -327,11 +329,7 @@ pub(crate) fn lsp_diagnostics_card(
                     .child(
                         plugin_button(
                             &format!("lsp-install-{id}"),
-                            if installing {
-                                "Installing..."
-                            } else {
-                                "Install"
-                            },
+                            lsp_install_button_label(installing, installed),
                             theme,
                         )
                         .accessibility_label(format!("Install language server for {title}"))

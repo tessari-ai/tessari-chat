@@ -19,6 +19,27 @@ fn env_allowlist_strips_secrets_and_keeps_path_home() {
 }
 
 #[test]
+fn test_lsp_safe_child_env_strips_secrets_and_adds_node_bin_dirs() {
+    let vars = vec![
+        (
+            "PATH".to_string(),
+            "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
+        ),
+        ("HOME".to_string(), "/Users/u".to_string()),
+        ("OPENAI_API_KEY".to_string(), "secret".to_string()),
+    ];
+    let env = crate::lsp::session_util::lsp_safe_child_env(vars);
+    assert_eq!(env.get("HOME").map(String::as_str), Some("/Users/u"));
+    assert!(!env.contains_key("OPENAI_API_KEY"));
+    let path = env.get("PATH").map(String::as_str).unwrap_or_default();
+    assert!(
+        path.split(':').any(|d| d == "/opt/homebrew/bin"),
+        "LSP child PATH must include Homebrew bin for node shebangs: {path}"
+    );
+    assert!(path.split(':').any(|d| d == "/usr/bin"));
+}
+
+#[test]
 fn server_request_reply_shapes_match_lsp_contract() {
     let id = serde_json::json!(42);
     for m in [
