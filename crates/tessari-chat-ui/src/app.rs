@@ -469,6 +469,8 @@ pub enum SettingsScreen {
     Defaults,
     /// MCP servers management (CRUD, JSON import, healthcheck, OAuth sign-in).
     Mcp,
+    /// Post-edit LSP diagnostics and language server installation.
+    Lsp,
     /// Models download folder and library target (never moves DB or skills).
     Models,
     /// SSH host registry and remote host settings.

@@ -1,4 +1,4 @@
-//! Settings -> Defaults card for opt-in post-edit LSP diagnostics and user-click server install.
+//! Settings -> LSP card for opt-in post-edit LSP diagnostics and user-click server install.
 
 use std::ffi::OsString;
 use std::path::PathBuf;

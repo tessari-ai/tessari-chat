@@ -1,4 +1,4 @@
-//! Window tests for Settings -> Defaults LSP diagnostics card and Install buttons.
+//! Window tests for Settings -> LSP tab and its LSP diagnostics card / Install buttons.
 
 use std::sync::Arc;
 
@@ -26,9 +26,10 @@ fn click_selector(vtc: &mut VisualTestContext, selector: &str) {
     }
 }
 
-fn mount_defaults(
+fn mount_screen(
     cx: &mut TestAppContext,
     store: Arc<FakeStore>,
+    screen: SettingsScreen,
 ) -> (Entity<RootView>, &mut VisualTestContext) {
     let (view, vtc) = cx.add_window_view({
         let s = store.clone();
@@ -37,7 +38,7 @@ fn mount_defaults(
     vtc.run_until_parked();
     view.update(vtc, |v, cx| {
         v.dispatch(Message::Nav(NavSection::Settings), cx);
-        v.dispatch(Message::SetSettingsScreen(SettingsScreen::Defaults), cx);
+        v.dispatch(Message::SetSettingsScreen(screen), cx);
     });
     vtc.simulate_resize(gpui::size(gpui::px(1600.0), gpui::px(3600.0)));
     vtc.run_until_parked();
@@ -49,9 +50,10 @@ fn mount_defaults(
 fn lsp_card_renders_controls_server_rows_and_toggles(cx: &mut TestAppContext) {
     cx.update(gpui_component::init);
     let store = Arc::new(FakeStore::default());
-    let (view, vtc) = mount_defaults(cx, store);
+    let (view, vtc) = mount_screen(cx, store, SettingsScreen::Lsp);
 
     assert!(vtc.debug_bounds("lsp-diagnostics-toggle").is_some());
+    assert!(vtc.debug_bounds("lsp-diagnostics-status").is_some());
     assert!(vtc.debug_bounds("lsp-trusted-add").is_some());
     for (id, _, _) in lsp_server_catalog() {
         let sel = format!("lsp-install-{id}");
@@ -75,10 +77,78 @@ fn lsp_card_renders_controls_server_rows_and_toggles(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn lsp_dedicated_nav_tab_hosts_card_and_defaults_does_not(cx: &mut TestAppContext) {
+    cx.update(gpui_component::init);
+    let labels: Vec<&str> = crate::views::settings::settings_nav_items()
+        .into_iter()
+        .map(|(_, l)| l)
+        .collect();
+    assert_eq!(
+        labels,
+        vec![
+            "Context",
+            "System prompt",
+            "Defaults",
+            "Models",
+            "MCP",
+            "LSP",
+            "SSH",
+            "Appearance",
+            "Plugins",
+        ],
+        "LSP sits right after MCP in Settings rail"
+    );
+
+    let store = Arc::new(FakeStore::default());
+    let (view, vtc) = mount_screen(cx, store, SettingsScreen::Defaults);
+    assert!(vtc.debug_bounds("settings-nav-LSP").is_some());
+    assert!(
+        vtc.debug_bounds("lsp-diagnostics-toggle").is_none(),
+        "Defaults must NOT render lsp-diagnostics-toggle"
+    );
+    assert!(vtc.debug_bounds("lsp-diagnostics-status").is_none());
+    for (id, _, _) in lsp_server_catalog() {
+        let sel = format!("lsp-install-{id}");
+        assert!(
+            vtc.debug_bounds(Box::leak(sel.into_boxed_str())).is_none(),
+            "Defaults must NOT render {id} Install button"
+        );
+    }
+
+    click_selector(&mut *vtc, "settings-nav-LSP");
+    assert_eq!(
+        view.read_with(vtc, |v, _| v.state.settings_screen),
+        SettingsScreen::Lsp
+    );
+    assert!(vtc.debug_bounds("lsp-diagnostics-toggle").is_some());
+    assert!(vtc.debug_bounds("lsp-diagnostics-status").is_some());
+    for (id, _, _) in lsp_server_catalog() {
+        let sel = format!("lsp-install-{id}");
+        assert!(vtc.debug_bounds(Box::leak(sel.into_boxed_str())).is_some());
+    }
+
+    // Scripted install click from the LSP tab runs bridge to completion and clears busy.
+    click_selector(&mut *vtc, "lsp-install-rust");
+    let (busy, note) = view.read_with(vtc, |v, _| {
+        (
+            v.lsp_install_busy.clone(),
+            v.lsp_install_notes.get("rust").cloned().unwrap_or_default(),
+        )
+    });
+    assert!(busy.is_none(), "install busy cleared after completion");
+    assert!(
+        note.starts_with("Install failed:"),
+        "store result note displayed on LSP tab: {note}"
+    );
+    draw_now(&mut *vtc);
+    assert!(vtc.debug_bounds("lsp-install-note-rust").is_some());
+}
+
+#[gpui::test]
 fn lsp_trusted_remove_and_install_result_paths_update_settings_and_notes(cx: &mut TestAppContext) {
     cx.update(gpui_component::init);
     let store = Arc::new(FakeStore::default());
-    let (view, vtc) = mount_defaults(cx, store);
+    let (view, vtc) = mount_screen(cx, store, SettingsScreen::Lsp);
 
     view.update(vtc, |v, cx| {
         let mut updated = v.state.app_settings.clone();

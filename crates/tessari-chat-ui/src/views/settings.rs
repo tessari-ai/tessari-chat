@@ -25,6 +25,7 @@ pub(crate) fn settings_nav_items() -> Vec<(SettingsScreen, &'static str)> {
         (SettingsScreen::Defaults, "Defaults"),
         (SettingsScreen::Models, "Models"),
         (SettingsScreen::Mcp, "MCP"),
+        (SettingsScreen::Lsp, "LSP"),
         (SettingsScreen::Ssh, "SSH"),
         (SettingsScreen::Appearance, "Appearance"),
         (SettingsScreen::Plugins, "Plugins"),
@@ -46,6 +47,9 @@ pub(crate) fn settings_screen_description(screen: SettingsScreen) -> &'static st
         SettingsScreen::Models => "Choose the folder used to download and store local models.",
         SettingsScreen::Mcp => {
             "Add, test, enable and organize MCP servers and marketplace connectors."
+        }
+        SettingsScreen::Lsp => {
+            "Toggle post-edit LSP diagnostics, trusted local folders and install language servers."
         }
         SettingsScreen::Ssh => "Manage remote SSH hosts and connection profiles for remote chats.",
         SettingsScreen::Appearance => {
@@ -70,6 +74,7 @@ pub(super) fn settings_panel(
         SettingsScreen::SystemPrompt => system_prompt_screen(this, theme).into_any_element(),
         SettingsScreen::Defaults => defaults_screen(this, theme, cx).into_any_element(),
         SettingsScreen::Mcp => super::settings_mcp::mcp_screen(this, theme, cx),
+        SettingsScreen::Lsp => super::lsp::lsp_diagnostics_card(this, theme, cx).into_any_element(),
         SettingsScreen::Models => {
             super::settings_models_dir::models_dir_screen(this, window, theme, cx)
                 .into_any_element()
@@ -447,9 +452,5 @@ fn defaults_screen(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -
                 ),
         );
 
-    v_flex()
-        .w_full()
-        .gap(px(theme.space_4))
-        .child(defaults_card)
-        .child(super::lsp::lsp_diagnostics_card(this, theme, cx))
+    defaults_card
 }
