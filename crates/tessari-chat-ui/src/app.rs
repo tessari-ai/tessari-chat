@@ -686,6 +686,8 @@ pub enum Message {
     FilterChanged(String),
     /// A chat was persisted (created or appended).
     ChatUpserted(Chat),
+    /// A chat's mode setting was persisted; update only its list entry.
+    ChatModeUpdated(Chat),
     /// A conversation was deleted (already removed from storage).
     ChatDeleted(ChatId),
     /// Project list loaded from storage.
@@ -1185,6 +1187,12 @@ impl AppState {
                 self.pending_attachments.clear();
                 if self.renaming == Some(RenameSubject::Chat(id)) {
                     self.renaming = None;
+                }
+            }
+            Message::ChatModeUpdated(chat) => {
+                let id = chat.id();
+                if let Some(existing) = self.chats.iter_mut().find(|c| c.id() == id) {
+                    *existing = chat;
                 }
             }
             Message::ChatDeleted(id) => {
@@ -1779,6 +1787,65 @@ mod tests {
         state.update(Message::FilterChanged("RUST".to_string()));
         let visible: Vec<_> = state.visible_chats().map(|chat| chat.title()).collect();
         assert_eq!(visible, vec!["Rust notes"]);
+    }
+
+    #[test]
+    fn chat_mode_updated_updates_list_entry_without_touching_current_or_attachments() {
+        use tessari_chat_core::chats::ChatMode;
+
+        let mut state = AppState::default();
+        let mut a = chat("A");
+        let mut b = chat("B");
+        a.set_chat_mode(ChatMode::Coding);
+        b.set_chat_mode(ChatMode::Chat);
+        let id_a = a.id();
+        let id_b = b.id();
+        state.update(Message::ChatsLoaded(vec![a.clone(), b.clone()]));
+        state.update(Message::SelectChat(id_a));
+        state.update(Message::PendingUser(Some("pending".to_string())));
+        state.pending_attachments = vec!["/tmp/photo.png".to_string()];
+        state.draft = "draft stays".to_string();
+        state.last_error = Some("prior error".to_string());
+
+        let mut updated_b = b.clone();
+        updated_b.set_chat_mode(ChatMode::Coding);
+        state.update(Message::ChatModeUpdated(updated_b));
+
+        assert_eq!(state.current, Some(id_a), "current stays on chat A");
+        assert_eq!(state.chats[0].id(), id_a, "list order unchanged");
+        assert_eq!(state.chats[1].id(), id_b, "chat B still second");
+        assert_eq!(
+            state.chats[1].chat_mode(),
+            ChatMode::Coding,
+            "chat B mode updated in place"
+        );
+        assert_eq!(
+            state.chats[0].chat_mode(),
+            ChatMode::Coding,
+            "chat A already Coding"
+        );
+        assert_eq!(
+            state.pending_attachments,
+            vec!["/tmp/photo.png".to_string()]
+        );
+        assert_eq!(state.draft, "draft stays");
+        assert_eq!(state.pending_user.as_deref(), Some("pending"));
+        assert_eq!(state.last_error.as_deref(), Some("prior error"));
+
+        let mut updated_a = a.clone();
+        updated_a.set_chat_mode(ChatMode::Chat);
+        state.update(Message::ChatModeUpdated(updated_a));
+        assert_eq!(
+            state.chats[0].chat_mode(),
+            ChatMode::Chat,
+            "chat A flipped to Chat"
+        );
+        assert_eq!(
+            state.chats[1].chat_mode(),
+            ChatMode::Coding,
+            "chat B still Coding"
+        );
+        assert_eq!(state.chats.len(), 2);
     }
 
     #[test]

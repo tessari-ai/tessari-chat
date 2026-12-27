@@ -11,6 +11,9 @@ impl RootView {
         let theme = self.theme();
         let t = theme.colors;
         let current = self.state.current_chat().cloned();
+        let switch_placement = crate::views::switch_controls::model::chat_mode_switch_placement(
+            current.as_ref().map(|c| c.messages().len()),
+        );
 
         let sidebar = sidebar(self, &theme, cx);
 
@@ -27,13 +30,25 @@ impl RootView {
                 .p_6()
                 .gap(px(theme.space_4))
                 .child(
-                    h_flex().items_center().justify_between().child(
-                        div()
-                            .text_base()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(t.text_primary)
-                            .child(chat.title().to_string()),
-                    ),
+                    h_flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_base()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(t.text_primary)
+                                .child(chat.title().to_string()),
+                        )
+                        .children(
+                            (switch_placement
+                                == crate::views::switch_controls::model::SwitchPlacement::TopBar)
+                                .then(|| {
+                                    crate::views::switch_controls::render_chat_mode_segment(
+                                        self, &theme, cx,
+                                    )
+                                }),
+                        ),
                 )
                 .child(
                     div()
@@ -154,6 +169,23 @@ impl RootView {
                                     }
                                     live_col.into_any_element()
                                 })),
+                        )
+                        .children(
+                            (switch_placement
+                                == crate::views::switch_controls::model::SwitchPlacement::Center)
+                                .then(|| {
+                                    div()
+                                        .absolute()
+                                        .inset_0()
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .child(
+                                            crate::views::switch_controls::render_chat_mode_segment(
+                                                self, &theme, cx,
+                                            ),
+                                        )
+                                }),
                         )
                         .children(
                             (self.state.composer_menu != Some(crate::app::ComposerMenu::Strategy)
@@ -336,7 +368,10 @@ impl RootView {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(t.text_primary)
                                 .child("What do we start with?"),
-                        ),
+                        )
+                        .child(crate::views::switch_controls::render_chat_mode_segment(
+                            self, &theme, cx,
+                        )),
                 )
                 // The same composer as in a chat: effort/mode chips,
                 // attachments and send — the first window is a ready chat

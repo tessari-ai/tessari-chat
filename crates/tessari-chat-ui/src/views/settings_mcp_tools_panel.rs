@@ -15,10 +15,6 @@ use crate::theme::Theme;
 
 use super::RootView;
 
-fn toggle_label(tool: &str, enabled: bool) -> String {
-    format!("{} {tool}", if enabled { "[x]" } else { "[ ]" })
-}
-
 impl RootView {
     fn apply_tool_panel_update(
         &mut self,
@@ -277,25 +273,37 @@ pub(super) fn mcp_tools_section(
         let sid = row.id.clone();
         let tool_name = tool.clone();
         let sel = tool_row_selector(idx);
-        list = list.child(
-            div()
-                .id(SharedString::from(sel.clone()))
-                .debug_selector(|| sel.clone())
-                .child(
-                    Button::new(SharedString::from(format!("mcp-tool-toggle-btn-{idx}")))
-                        .ghost()
-                        .label(toggle_label(tool, enabled))
-                        .disabled(this.mcp_tool_panel.loading)
-                        .on_click(cx.listener(move |this, _e, _w, cx| {
-                            this.set_mcp_tool_enabled_ui(
-                                sid.clone(),
-                                tool_name.clone(),
-                                !enabled,
-                                cx,
-                            );
-                        })),
-                ),
-        );
+        let loading = this.mcp_tool_panel.loading;
+        let row_el = h_flex()
+            .id(SharedString::from(format!("mcp-tool-toggle-btn-{idx}")))
+            .debug_selector(move || sel)
+            .role(gpui::Role::Switch)
+            .aria_label(format!("Toggle tool {tool}"))
+            .aria_toggled(if enabled {
+                gpui::Toggled::True
+            } else {
+                gpui::Toggled::False
+            })
+            .w_full()
+            .items_center()
+            .gap(px(theme.space_2))
+            .child(crate::views::switch_controls::ios_track(enabled, theme))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.colors.text_primary)
+                    .child(tool.clone()),
+            );
+        let row_el = if loading {
+            row_el.cursor_default()
+        } else {
+            row_el
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _e, _w, cx| {
+                    this.set_mcp_tool_enabled_ui(sid.clone(), tool_name.clone(), !enabled, cx);
+                }))
+        };
+        list = list.child(row_el);
     }
     panel = panel.child(list);
 
@@ -317,8 +325,8 @@ pub(super) fn mcp_tools_section(
 #[cfg(test)]
 mod tests {
     #[test]
-    fn tool_toggle_label_uses_non_color_ascii_markers() {
-        assert_eq!(super::toggle_label("echo", true), "[x] echo");
-        assert_eq!(super::toggle_label("echo", false), "[ ] echo");
+    fn tool_row_selector_pins_indexed_selector_format() {
+        assert_eq!(super::tool_row_selector(0), "mcp-tool-toggle-0");
+        assert_eq!(super::tool_row_selector(3), "mcp-tool-toggle-3");
     }
 }

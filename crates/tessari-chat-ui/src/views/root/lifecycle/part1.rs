@@ -239,6 +239,7 @@ impl RootView {
             pending_skill: None,
             send_queue: SendQueue::new(),
             worktree_strategy: crate::worktree_strategy::StrategyUiState::default(),
+            pending_chat_mode: None,
             worktree_git: std::collections::HashMap::new(),
             ssh_ui: crate::ssh_state::SshUiState::default(),
             ssh_inputs: crate::views::settings_ssh::SshInputs::new(window, cx),

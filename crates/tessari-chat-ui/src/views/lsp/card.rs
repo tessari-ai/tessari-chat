@@ -180,16 +180,14 @@ pub(crate) fn lsp_diagnostics_card(
                 .items_center()
                 .gap(px(theme.space_2))
                 .child(
-                    plugin_button(
+                    crate::views::switch_controls::ios_switch(
                         "lsp-diagnostics-toggle",
-                        if enabled {
-                            "LSP diagnostics: Enabled (turn Off)"
-                        } else {
-                            "LSP diagnostics: Disabled (turn On)"
-                        },
+                        "lsp-diagnostics-toggle".to_string(),
+                        "Toggle post-edit LSP diagnostics",
+                        enabled,
+                        true,
                         theme,
                     )
-                    .aria_label("Toggle post-edit LSP diagnostics")
                     .on_click(cx.listener(|this, _e, _w, cx| {
                         let mut updated = this.state.app_settings.clone();
                         updated.lsp_diagnostics.enabled = !updated.lsp_diagnostics.enabled;

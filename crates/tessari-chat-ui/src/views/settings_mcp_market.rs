@@ -217,18 +217,21 @@ fn market_card(
             .child(selector_wrap(format!("mcp-market-enable-{}", entry.id), {
                 let enable_id = row.id.clone();
                 let is_on = row.enabled;
-                Button::new(SharedString::from(format!(
-                    "mcp-market-enable-btn-{}",
-                    entry.id
-                )))
-                .label(if is_on { "Disable" } else { "Enable" })
-                .primary()
-                .disabled(busy)
+                super::switch_controls::ios_switch(
+                    format!("mcp-market-enable-btn-{}", entry.id),
+                    format!("mcp-market-enable-btn-{}", entry.id),
+                    format!("Enable MCP server {}", entry.name),
+                    is_on,
+                    !busy,
+                    theme,
+                )
                 .on_click(cx.listener(move |this, _e, _w, cx| {
-                    if is_on {
-                        this.set_mcp_enabled(enable_id.clone(), false, cx);
-                    } else {
-                        this.connect_mcp(enable_id.clone(), cx);
+                    if !busy {
+                        if is_on {
+                            this.set_mcp_enabled(enable_id.clone(), false, cx);
+                        } else {
+                            this.connect_mcp(enable_id.clone(), cx);
+                        }
                     }
                 }))
             }));

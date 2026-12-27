@@ -318,13 +318,22 @@ impl RootView {
             self.dispatch(Message::PendingUser(Some(draft.clone())), cx);
         }
         let skill = skill.or_else(|| self.pending_skill.take());
+        let new_chat_mode = self.pending_chat_mode.take().unwrap_or_default();
         self.reply_gen = self.reply_gen.saturating_add(1);
         let gen = self.reply_gen;
         cx.spawn(async move |this, cx| {
             let chat_id = match chat_id {
                 Some(id) => id,
                 None => match store.create_chat(None).await {
-                    Ok(chat) => chat.id(),
+                    Ok(mut chat) => {
+                        if chat.chat_mode() != new_chat_mode {
+                            if let Ok(updated) = store.set_chat_mode(chat.id(), new_chat_mode).await
+                            {
+                                chat = updated;
+                            }
+                        }
+                        chat.id()
+                    }
                     Err(error) => {
                         let _ = this.update(&mut *cx, |this, cx| {
                             this.dispatch(Message::Error(error), cx)

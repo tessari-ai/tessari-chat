@@ -395,16 +395,17 @@ pub(super) fn mcp_form_card(
                 .gap(px(theme.space_1))
                 .child(field_label("Enabled (auto-connect)", theme))
                 .child(
-                    Button::new("mcp-enabled-toggle")
-                        .ghost()
-                        .label(if f.enabled {
-                            "[x] Enabled"
-                        } else {
-                            "[-] Disabled (click to enable)"
-                        })
-                        .on_click(cx.listener(|this, _e, _w, cx| {
-                            this.dispatch(Message::McpPage(McpPageMsg::EnabledDraftToggled), cx);
-                        })),
+                    crate::views::switch_controls::ios_switch(
+                        "mcp-enabled-toggle",
+                        "mcp-enabled-toggle".to_string(),
+                        "Enabled (auto-connect)",
+                        f.enabled,
+                        true,
+                        theme,
+                    )
+                    .on_click(cx.listener(|this, _e, _w, cx| {
+                        this.dispatch(Message::McpPage(McpPageMsg::EnabledDraftToggled), cx);
+                    })),
                 ),
         );
 

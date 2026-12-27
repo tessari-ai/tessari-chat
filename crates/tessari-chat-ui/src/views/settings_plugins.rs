@@ -52,11 +52,6 @@ pub(crate) fn plugins_screen(
                     })),
             );
     let hooks_enabled = this.plugins_hooks_enabled;
-    let toggle_label = if hooks_enabled {
-        "Disable all hooks"
-    } else {
-        "Enable all hooks"
-    };
     let status_label = if hooks_enabled {
         "Hooks enabled"
     } else {
@@ -77,12 +72,18 @@ pub(crate) fn plugins_screen(
                         .child(status_label),
                 )
                 .child(
-                    plugin_button("plugins-hooks-master-toggle", toggle_label, theme).on_click(
-                        cx.listener(move |this, _e, _w, cx| {
-                            let next = !this.plugins_hooks_enabled;
-                            this.run_plugin_action(PluginActionRequest::ToggleAllHooks(next), cx);
-                        }),
-                    ),
+                    super::switch_controls::ios_switch(
+                        "plugins-hooks-master-toggle",
+                        "plugins-hooks-master-toggle".to_string(),
+                        "Global plugin hooks switch",
+                        hooks_enabled,
+                        true,
+                        theme,
+                    )
+                    .on_click(cx.listener(move |this, _e, _w, cx| {
+                        let next = !this.plugins_hooks_enabled;
+                        this.run_plugin_action(PluginActionRequest::ToggleAllHooks(next), cx);
+                    })),
                 ),
         ),
     );

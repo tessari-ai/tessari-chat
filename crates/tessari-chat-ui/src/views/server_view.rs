@@ -369,17 +369,23 @@ pub(super) fn switch_row(
                 .child(caption(sub.to_string(), theme)),
         )
         .child(
-            text_button(btn_id, if on { "On" } else { "Off" }, on, theme)
-                .aria_label(format!("{title}: {}", if on { "On" } else { "Off" }))
-                .on_click(cx.listener(move |this, _e, _w, cx| match kind {
-                    "lan" => {
-                        this.dispatch(crate::app::Message::ServerLanDraftToggled, cx);
-                    }
-                    "autostart" => {
-                        this.dispatch(crate::app::Message::ServerAutoStartDraftToggled, cx);
-                    }
-                    _ => {}
-                })),
+            crate::views::switch_controls::ios_switch(
+                btn_id.to_string(),
+                btn_id.to_string(),
+                format!("{title}: {}", if on { "On" } else { "Off" }),
+                on,
+                true,
+                theme,
+            )
+            .on_click(cx.listener(move |this, _e, _w, cx| match kind {
+                "lan" | "server-lan" => {
+                    this.dispatch(crate::app::Message::ServerLanDraftToggled, cx);
+                }
+                "autostart" => {
+                    this.dispatch(crate::app::Message::ServerAutoStartDraftToggled, cx);
+                }
+                _ => {}
+            })),
         )
 }
 

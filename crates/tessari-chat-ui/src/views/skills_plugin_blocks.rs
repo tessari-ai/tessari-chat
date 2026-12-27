@@ -101,7 +101,6 @@ pub(super) fn plugin_blocks_view(
 
         for s in &skills {
             let status = if s.enabled { "Enabled" } else { "Disabled" };
-            let toggle_label = if s.enabled { "Disable" } else { "Enable" };
             card = card.child(
                 h_flex()
                     .w_full()
@@ -133,9 +132,12 @@ pub(super) fn plugin_blocks_view(
                             .child(format!("Plugin: {plugin_name} | {status}")),
                     )
                     .child(
-                        super::settings_plugins_widgets::plugin_button(
-                            &format!("plugin-skill-toggle-{}", s.id),
-                            toggle_label,
+                        crate::views::switch_controls::ios_switch(
+                            format!("plugin-skill-toggle-{}", s.id),
+                            format!("plugin-skill-toggle-{}", s.id),
+                            format!("Toggle skill {}", s.name),
+                            s.enabled,
+                            true,
                             theme,
                         )
                         .on_click(cx.listener({

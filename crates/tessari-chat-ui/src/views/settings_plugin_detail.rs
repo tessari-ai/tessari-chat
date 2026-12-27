@@ -32,11 +32,6 @@ pub(crate) fn plugin_detail_screen(
     let t = theme.colors;
     let mut root = v_flex().w_full().gap(px(theme.space_4));
 
-    let master_label = if item.enabled {
-        "Disable plugin"
-    } else {
-        "Enable plugin"
-    };
     root = root
         .child(
             h_flex()
@@ -52,7 +47,15 @@ pub(crate) fn plugin_detail_screen(
                     ),
                 )
                 .child(
-                    plugin_button("plugin-detail-master-toggle", master_label, theme).on_click({
+                    super::switch_controls::ios_switch(
+                        "plugin-detail-master-toggle",
+                        "plugin-detail-master-toggle".to_string(),
+                        format!("Enable plugin {}", item.name),
+                        item.enabled,
+                        true,
+                        theme,
+                    )
+                    .on_click({
                         let id = item.id.clone();
                         let next = !item.enabled;
                         cx.listener(move |this, _e, _w, cx| {
@@ -97,7 +100,6 @@ pub(crate) fn plugin_detail_screen(
         skills_card = skills_card.child(caption("This plugin declares no skills.", theme));
     }
     for (idx, s) in item.skill_items.iter().enumerate() {
-        let label = if s.enabled { "Disable" } else { "Enable" };
         skills_card = skills_card.child(
             h_flex()
                 .w_full()
@@ -127,14 +129,21 @@ pub(crate) fn plugin_detail_screen(
                     theme,
                 ))
                 .child(
-                    plugin_button(&format!("plugin-detail-skill-toggle-{idx}"), label, theme)
-                        .on_click({
-                            let skill_name = s.name.clone();
-                            let next = !s.enabled;
-                            cx.listener(move |this, _e, _w, cx| {
-                                this.detail_toggle_skill(skill_name.clone(), next, cx);
-                            })
-                        }),
+                    super::switch_controls::ios_switch(
+                        format!("plugin-detail-skill-toggle-{idx}"),
+                        format!("plugin-detail-skill-toggle-{idx}"),
+                        format!("Toggle skill {}", s.name),
+                        s.enabled,
+                        true,
+                        theme,
+                    )
+                    .on_click({
+                        let skill_name = s.name.clone();
+                        let next = !s.enabled;
+                        cx.listener(move |this, _e, _w, cx| {
+                            this.detail_toggle_skill(skill_name.clone(), next, cx);
+                        })
+                    }),
                 ),
         );
     }
@@ -176,9 +185,12 @@ pub(crate) fn plugin_detail_screen(
                     theme,
                 ))
                 .child(
-                    plugin_button(
-                        &format!("plugin-detail-hook-toggle-{idx}"),
-                        if h.enabled { "Disable" } else { "Enable" },
+                    super::switch_controls::ios_switch(
+                        format!("plugin-detail-hook-toggle-{idx}"),
+                        format!("plugin-detail-hook-toggle-{idx}"),
+                        format!("Toggle hook {}", h.label),
+                        h.enabled,
+                        true,
                         theme,
                     )
                     .on_click({
@@ -234,9 +246,12 @@ pub(crate) fn plugin_detail_screen(
                     theme,
                 ))
                 .child(
-                    plugin_button(
-                        &format!("plugin-detail-cmd-toggle-{idx}"),
-                        if h.enabled { "Disable" } else { "Enable" },
+                    super::switch_controls::ios_switch(
+                        format!("plugin-detail-cmd-toggle-{idx}"),
+                        format!("plugin-detail-cmd-toggle-{idx}"),
+                        format!("Toggle command hook {}", h.label),
+                        h.enabled,
+                        true,
                         theme,
                     )
                     .on_click({
@@ -286,9 +301,12 @@ pub(crate) fn plugin_detail_screen(
                     theme,
                 ))
                 .child(
-                    plugin_button(
-                        &format!("plugin-detail-mcp-toggle-{idx}"),
-                        if m.enabled { "Disable" } else { "Enable" },
+                    super::switch_controls::ios_switch(
+                        format!("plugin-detail-mcp-toggle-{idx}"),
+                        format!("plugin-detail-mcp-toggle-{idx}"),
+                        format!("Toggle MCP server {}", m.name),
+                        m.enabled,
+                        true,
                         theme,
                     )
                     .on_click({

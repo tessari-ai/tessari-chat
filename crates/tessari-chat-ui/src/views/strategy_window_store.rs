@@ -27,6 +27,7 @@ pub(crate) struct StrategyWindowStore {
     pub(crate) startup_restored_label: std::sync::Mutex<Option<String>>,
     pub(crate) startup_restored_window: std::sync::Mutex<Option<Option<u64>>>,
     pub(crate) compact_reply: std::sync::Mutex<Option<Result<bool, String>>>,
+    pub(crate) chat_modes: std::sync::Mutex<Vec<(ChatId, tessari_chat_core::chats::ChatMode)>>,
 }
 
 impl StrategyWindowStore {
@@ -50,11 +51,19 @@ impl StrategyWindowStore {
             startup_restored_label: std::sync::Mutex::new(None),
             startup_restored_window: std::sync::Mutex::new(None),
             compact_reply: std::sync::Mutex::new(None),
+            chat_modes: std::sync::Mutex::new(Vec::new()),
         }
     }
 
     pub(crate) fn ensure_count(&self) -> usize {
         self.ensure_calls.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn chat_mode_calls(&self) -> Vec<(ChatId, tessari_chat_core::chats::ChatMode)> {
+        self.chat_modes
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     fn scripted_chat(&self, chat_id: ChatId) -> Option<Chat> {
@@ -372,6 +381,21 @@ impl ChatStore for StrategyWindowStore {
     }
     async fn cloud_connect(&self, id: String, m: String) -> Result<String, String> {
         self.inner.cloud_connect(id, m).await
+    }
+
+    async fn set_chat_mode(
+        &self,
+        chat_id: ChatId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> std::result::Result<Chat, String> {
+        if let Ok(mut log) = self.chat_modes.lock() {
+            log.push((chat_id, mode));
+        }
+        let mut chat = self
+            .scripted_chat(chat_id)
+            .ok_or_else(|| "chat not found in wrapper".to_string())?;
+        chat.set_chat_mode(mode);
+        Ok(chat)
     }
 
     async fn set_chat_worktree_binding(

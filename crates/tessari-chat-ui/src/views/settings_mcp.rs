@@ -2,7 +2,7 @@
 
 use gpui::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    Styled,
+    StatefulInteractiveElement, Styled,
 };
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::Textarea;
@@ -54,7 +54,6 @@ fn server_card(
     cx: &mut Context<RootView>,
 ) -> gpui::Div {
     let id = row.id.clone();
-    let toggle_label = if row.enabled { "Disable" } else { "Enable" };
     let enabled_for_button = row.enabled;
     let status_text = format!("{} {}", status_marker(&row.status_label), row.status_line);
     let target_text = match row.transport {
@@ -147,12 +146,22 @@ fn server_card(
                 }),
         )
         .child(
-            Button::new(SharedString::from(format!("mcp-toggle-{}", row.id)))
-                .label(toggle_label)
-                .disabled(this.state.mcp.busy)
-                .on_click(cx.listener(move |this, _e, _w, cx| {
-                    this.set_mcp_enabled(id.clone(), !enabled_for_button, cx);
-                })),
+            crate::views::switch_controls::ios_switch(
+                format!("mcp-toggle-{}", row.id),
+                format!("mcp-toggle-{}", row.id),
+                format!("Toggle MCP server {}", row.name),
+                row.enabled,
+                !this.state.mcp.busy,
+                theme,
+            )
+            .on_click({
+                let mcp_busy = this.state.mcp.busy;
+                cx.listener(move |this, _e, _w, cx| {
+                    if !mcp_busy {
+                        this.set_mcp_enabled(id.clone(), !enabled_for_button, cx);
+                    }
+                })
+            }),
         )
         .child(
             Button::new(SharedString::from(format!("mcp-edit-{}", row.id)))

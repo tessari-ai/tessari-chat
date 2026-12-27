@@ -96,6 +96,7 @@ mod ssh_location_view;
 pub(crate) mod startup_restore;
 mod stats;
 mod strata_family_view;
+pub(crate) mod switch_controls;
 #[cfg(test)]
 mod test_store;
 mod tool_blocks_view;
@@ -138,5 +139,7 @@ mod w2_chat_ux_window_tests;
 #[cfg(test)]
 mod pg1_settings_tests;
 
+#[cfg(test)]
+mod chat_mode_window_tests;
 #[cfg(test)]
 mod w3_chips_polish_window_tests;

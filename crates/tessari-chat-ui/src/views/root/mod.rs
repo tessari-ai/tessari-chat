@@ -293,6 +293,7 @@ pub struct RootView {
     /// In-memory per-`ChatId` send queue (session lifetime).
     pub(crate) send_queue: SendQueue,
     pub(crate) worktree_strategy: crate::worktree_strategy::StrategyUiState,
+    pub(crate) pending_chat_mode: Option<tessari_chat_core::chats::ChatMode>,
     pub(crate) worktree_git: std::collections::HashMap<ChatId, bool>,
     pub(crate) ssh_ui: crate::ssh_state::SshUiState,
     pub(crate) ssh_inputs: super::settings_ssh::SshInputs,

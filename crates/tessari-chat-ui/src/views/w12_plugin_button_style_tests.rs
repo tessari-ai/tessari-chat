@@ -42,6 +42,21 @@ fn assert_uniform_height(vtc: &mut VisualTestContext, selector: &str) {
     );
 }
 
+fn assert_switch_size(vtc: &mut VisualTestContext, selector: &str) {
+    let b = bounds_of(vtc, selector);
+    let w: f32 = b.size.width.into();
+    let h: f32 = b.size.height.into();
+    assert!(
+        (w - 44.0).abs() < 0.01 && (h - 26.0).abs() < 0.01,
+        "iOS switch {selector} must have 44x26 geometry (got {w:.2}x{h:.2})"
+    );
+}
+
+fn center_y(vtc: &mut VisualTestContext, selector: &str) -> f32 {
+    let b = bounds_of(vtc, selector);
+    f32::from(b.origin.y) + f32::from(b.size.height) / 2.0
+}
+
 fn mount_plugins(
     cx: &mut TestAppContext,
     overview: PluginOverviewData,
@@ -101,25 +116,27 @@ fn w12_plugin_action_buttons_have_unified_height_and_row_alignment(cx: &mut Test
     let (_view, vtc, _store) = mount_plugins(cx, ov, Vec::new());
 
     for sel in [
-        "plugin-toggle-0",
         "plugin-open-0",
         "plugin-update-0",
-        "plugin-trust-0",
         "plugin-remove-0",
         "plugin-apply-review-0",
     ] {
         assert_uniform_height(vtc, sel);
     }
-    let y_toggle = bounds_of(vtc, "plugin-toggle-0").origin.y;
-    let y_trust = bounds_of(vtc, "plugin-trust-0").origin.y;
+    assert_switch_size(vtc, "plugin-toggle-0");
+    assert_switch_size(vtc, "plugin-trust-0");
     assert!(
-        (f32::from(y_toggle) - f32::from(y_trust)).abs() < 0.5,
-        "row buttons align to identical y baseline"
+        (center_y(vtc, "plugin-toggle-0") - center_y(vtc, "plugin-open-0")).abs() < 0.5,
+        "switch and action buttons align on the same row center-y"
+    );
+    assert!(
+        (center_y(vtc, "plugin-toggle-0") - center_y(vtc, "plugin-trust-0")).abs() < 0.5,
+        "switches in the same row align on the same center-y"
     );
 
     click_selector(vtc, "plugin-open-0");
     assert_uniform_height(vtc, "plugin-detail-back");
-    assert_uniform_height(vtc, "plugin-detail-master-toggle");
+    assert_switch_size(vtc, "plugin-detail-master-toggle");
 
     click_selector(vtc, "plugin-detail-back");
     click_selector(vtc, "plugins-tab-marketplaces");
@@ -162,5 +179,5 @@ fn w12_skill_block_toggle_matches_shared_plugin_button_height(cx: &mut TestAppCo
         vtc.debug_bounds(sel).is_some(),
         "plugin skill toggle has shared debug selector"
     );
-    assert_uniform_height(vtc, sel);
+    assert_switch_size(vtc, sel);
 }

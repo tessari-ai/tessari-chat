@@ -188,21 +188,27 @@ fn plugin_card(
         );
     }
 
-    let label_enable = if item.enabled { "Disable" } else { "Enable" };
-    let label_trust = if item.trust_command_hooks {
-        "Untrust command hooks"
-    } else {
-        "Trust command hooks"
-    };
-    let mut buttons = h_flex().flex_wrap().gap(px(theme.space_2)).child(
-        plugin_button(&format!("plugin-toggle-{idx}"), label_enable, theme).on_click({
-            let id = id.clone();
-            let next = !item.enabled;
-            cx.listener(move |this, _e, _w, cx| {
-                this.run_plugin_action(PluginActionRequest::SetEnabled(id.clone(), next), cx);
-            })
-        }),
-    );
+    let mut buttons = h_flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(theme.space_2))
+        .child(
+            super::switch_controls::ios_switch(
+                format!("plugin-toggle-{idx}"),
+                format!("plugin-toggle-{idx}"),
+                format!("Toggle plugin {} enabled", item.name),
+                item.enabled,
+                true,
+                theme,
+            )
+            .on_click({
+                let id = id.clone();
+                let next = !item.enabled;
+                cx.listener(move |this, _e, _w, cx| {
+                    this.run_plugin_action(PluginActionRequest::SetEnabled(id.clone(), next), cx);
+                })
+            }),
+        );
     buttons = buttons.child(
         plugin_button(&format!("plugin-open-{idx}"), "Open details", theme).on_click({
             let detail_id = id.clone();
@@ -225,7 +231,15 @@ fn plugin_card(
     }
     buttons = buttons
         .child(
-            plugin_button(&format!("plugin-trust-{idx}"), label_trust, theme).on_click({
+            super::switch_controls::ios_switch(
+                format!("plugin-trust-{idx}"),
+                format!("plugin-trust-{idx}"),
+                format!("Trust command hooks for {}", item.name),
+                item.trust_command_hooks,
+                true,
+                theme,
+            )
+            .on_click({
                 let id = id.clone();
                 let next = !item.trust_command_hooks;
                 cx.listener(move |this, _e, _w, cx| {

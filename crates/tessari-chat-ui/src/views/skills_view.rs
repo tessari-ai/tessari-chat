@@ -125,7 +125,6 @@ pub(super) fn skills_panel(
                     let toggle_sel = format!("skill-toggle-{sid}");
                     let toggle_aria =
                         crate::skill_toggle::skill_toggle_aria_label(skill.enabled, &skill.name);
-                    let toggle_label = crate::skill_toggle::skill_toggle_status_label(skill.enabled);
                     let toggle_id = skill.id.clone();
                     let current_enabled = skill.enabled;
                     let err_sel = format!("skill-error-{sid}");
@@ -196,24 +195,17 @@ pub(super) fn skills_panel(
                                 })),
                         )
                         .child(
-                            div()
-                                .id(format!("skill-toggle-{}", skill.id))
-                                .debug_selector(move || toggle_sel.clone())
-                                .role(Role::Button)
-                                .aria_label(toggle_aria)
-                                .cursor_pointer()
-                                .rounded(px(theme.radius_interactive))
-                                .px_2()
-                                .py_1()
-                                .border_1()
-                                .border_color(t.border)
-                                .bg(t.surface_hover)
-                                .text_xs()
-                                .text_color(t.text_primary)
-                                .child(toggle_label)
-                                .on_click(cx.listener(move |this, _event, _window, cx| {
-                                    this.toggle_skill(toggle_id.clone(), !current_enabled, cx);
-                                })),
+                            crate::views::switch_controls::ios_switch(
+                                format!("skill-toggle-{}", skill.id),
+                                toggle_sel,
+                                toggle_aria,
+                                current_enabled,
+                                true,
+                                theme,
+                            )
+                            .on_click(cx.listener(move |this, _event, _window, cx| {
+                                this.toggle_skill(toggle_id.clone(), !current_enabled, cx);
+                            })),
                         )
                     })
                     .map(|el| el.into_any_element())
