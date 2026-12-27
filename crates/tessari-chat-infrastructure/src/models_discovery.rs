@@ -117,6 +117,19 @@ impl ModelDiscovery {
     }
 }
 
+/// Deduplicates discovered models by canonical filesystem path, keeping first occurrence.
+pub fn dedup_discovered_models(items: Vec<DiscoveredModel>) -> Vec<DiscoveredModel> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(items.len());
+    for m in items {
+        let key = std::fs::canonicalize(&m.path).unwrap_or_else(|_| m.path.clone());
+        if seen.insert(key) {
+            out.push(m);
+        }
+    }
+    out
+}
+
 fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;

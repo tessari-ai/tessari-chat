@@ -238,8 +238,7 @@ fn open_main_window(
             engine,
             engine_id,
             engine_label,
-            tessari_chat_infrastructure::models_discovery::ModelDiscovery::default()
-                .with_folder("/opt/work/llms/strata/models"),
+            tessari_chat_infrastructure::models_discovery::ModelDiscovery::default(),
         )
         .with_ssh_hosts(storage.ssh_hosts())
         .with_plugins_service(storage.plugins()),

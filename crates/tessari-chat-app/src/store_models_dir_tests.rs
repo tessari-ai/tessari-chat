@@ -252,10 +252,10 @@ fn download_roots_and_library_scan_follow_models_root_override_without_moving_fi
             "library scan must find GGUF in custom models root, got {paths:?}"
         );
         assert!(
-            !paths
+            paths
                 .iter()
-                .any(|p| Path::new(p).starts_with(&default_models)),
-            "library scan must not scan replaced default Tessari folder, got {paths:?}"
+                .any(|p| *p == default_models.join("default_only.gguf").to_string_lossy()),
+            "C09: library scan must ALSO find models in original default folder after override, got {paths:?}"
         );
         assert!(
             default_models.join("default_only.gguf").exists(),

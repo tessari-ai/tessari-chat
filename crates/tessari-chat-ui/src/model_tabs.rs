@@ -20,6 +20,22 @@ impl ModelTab {
     }
 }
 
+/// Human-readable provenance label distinguishing our downloads, run-configs and external folders.
+pub fn model_source_origin_label(source: &str, path: &str) -> String {
+    if source == "tessari" {
+        return "Tessari download".to_string();
+    }
+    if path.starts_with("strata://") || source == "strata" {
+        return "Strata run-config entry".to_string();
+    }
+    match source {
+        "folder" => "External folder".to_string(),
+        "lm-studio" => "LM Studio".to_string(),
+        "ollama" => "Ollama".to_string(),
+        other => other.to_string(),
+    }
+}
+
 /// Matches one Library item against its selected tab.
 pub fn library_tab_matches(
     tab: ModelTab,
@@ -180,6 +196,31 @@ pub fn download_size_label(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_model_source_origin_label_distinguishes_downloads_run_configs_and_external() {
+        assert_eq!(
+            model_source_origin_label("tessari", "/m/strata/f"),
+            "Tessari download"
+        );
+        assert_eq!(
+            model_source_origin_label("strata", "strata://qwen"),
+            "Strata run-config entry"
+        );
+        assert_eq!(
+            model_source_origin_label("strata", "strata://x"),
+            "Strata run-config entry"
+        );
+        assert_eq!(
+            model_source_origin_label("folder", "/opt/work/llms/strata/models/a"),
+            "External folder"
+        );
+        assert_eq!(
+            model_source_origin_label("lm-studio", "/lm/a.gguf"),
+            "LM Studio"
+        );
+        assert_eq!(model_source_origin_label("ollama", "/ollama/a"), "Ollama");
+    }
 
     #[test]
     fn tabs_have_exact_labels_and_order() {

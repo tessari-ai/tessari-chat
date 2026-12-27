@@ -118,6 +118,8 @@ mod remote_turn;
 #[cfg(test)]
 mod ssh_bridge_tests;
 #[cfg(test)]
+mod store_dual_root_discovery_tests;
+#[cfg(test)]
 mod store_models_dir_tests;
 #[cfg(test)]
 mod stream_error_survival_tests;

@@ -1296,19 +1296,21 @@ fn library_row(
                 .child(model.name.clone()),
         )
         .child({
-            let mut subtitle = format!("{} · {} · {}", model.engine, model.source, size_label);
+            let origin = crate::model_tabs::model_source_origin_label(model.source, &model.path);
+            let mut subtitle = format!("{} · {} · {}", model.engine, origin, size_label);
             if let Some(publisher) = &model.publisher {
                 subtitle = format!("{publisher} · {subtitle}");
             }
             div().text_xs().text_color(t.text_secondary).child(subtitle)
-        });
-    if expanded {
-        let mut details = v_flex().w_full().gap(px(2.0)).child(
+        })
+        .child(
             div()
                 .text_xs()
                 .text_color(t.text_secondary)
                 .child(model.path.clone()),
         );
+    if expanded {
+        let mut details = v_flex().w_full().gap(px(2.0));
         if !model.companions.is_empty() {
             let mut list = v_flex()
                 .w_full()

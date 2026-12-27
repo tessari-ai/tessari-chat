@@ -29,11 +29,33 @@ impl StorageStore {
         // Strata model folder; collapse each download folder to one row, like Strata's own folder view.
         let strata_root =
             tessari_chat_constants::models_dir::scoped_models_dir(&scan_root, "strata");
-        let scanned =
-            tessari_chat_infrastructure::engines::strata_group::group_strata_download_folders(
-                &strata_root,
-                scan_discovery.scan(),
+        let default_root =
+            tessari_chat_constants::models_dir::models_root(&self.models_base_root(), "");
+        let default_strata_root =
+            tessari_chat_constants::models_dir::scoped_models_dir(&default_root, "strata");
+        let roots = if default_root == scan_root {
+            vec![scan_root.clone()]
+        } else {
+            vec![default_root.clone(), scan_root.clone()]
+        };
+        let mut collected = Vec::new();
+        for root in roots {
+            let disc = tessari_chat_infrastructure::models_discovery::ModelDiscovery::with_only_tessari_root(
+                root.clone(),
+            )
+            .scan();
+            let sr = tessari_chat_constants::models_dir::scoped_models_dir(&root, "strata");
+            collected.extend(
+                tessari_chat_infrastructure::engines::strata_group::group_strata_download_folders(
+                    &sr, disc,
+                ),
             );
+        }
+        collected.extend(scan_discovery.scan().into_iter().filter(|m| {
+            m.source != tessari_chat_infrastructure::models_discovery::ModelSource::Tessari
+        }));
+        let scanned =
+            tessari_chat_infrastructure::models_discovery::dedup_discovered_models(collected);
         let mut items: Vec<ModelListItem> = scanned
             .into_iter()
             .filter(|model| {
@@ -134,6 +156,12 @@ impl StorageStore {
                             &strata_root,
                             &args,
                         )
+                        .or_else(|| {
+                            tessari_chat_infrastructure::engines::strata_group::model_folder_for_strata_args(
+                                &default_strata_root,
+                                &args,
+                            )
+                        })
                     });
                     let companions = folder
                         .as_ref()
