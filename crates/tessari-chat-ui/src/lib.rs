@@ -13,6 +13,7 @@ pub mod commands;
 pub mod commands_plugin;
 #[cfg(test)]
 mod commands_plugin_tests;
+pub mod engine_choice;
 pub(crate) mod launch_cloud_form_rules;
 pub(crate) mod launch_cloud_reducer;
 pub mod launch_cloud_state;

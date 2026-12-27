@@ -293,6 +293,18 @@ impl ChatStore for SshWindowStore {
             .load_model(path, preset, context_tokens, accelerators)
             .await
     }
+    async fn load_model_with_engine(
+        &self,
+        path: String,
+        preset: LoadPreset,
+        context_tokens: u64,
+        accelerators: Accelerators,
+        engine_id: Option<String>,
+    ) -> Result<String, String> {
+        self.inner
+            .load_model_with_engine(path, preset, context_tokens, accelerators, engine_id)
+            .await
+    }
     async fn unload_model(&self) -> Result<(), String> {
         self.inner.unload_model().await
     }

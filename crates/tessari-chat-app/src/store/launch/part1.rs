@@ -10,6 +10,19 @@ impl StorageStore {
         context_tokens: u64,
         accelerators: tessari_chat_ui::views::Accelerators,
     ) -> std::result::Result<String, String> {
+        self.load_model_impl_with_engine(path, preset, context_tokens, accelerators, None)
+            .await
+    }
+
+    pub(crate) async fn load_model_impl_with_engine(
+        &self,
+        path: String,
+        preset: LoadPreset,
+        context_tokens: u64,
+        accelerators: tessari_chat_ui::views::Accelerators,
+        engine_override: Option<String>,
+    ) -> std::result::Result<String, String> {
+        let _ = preset;
         // The launch (child process + health wait) needs the tokio runtime;
         // the caller is the GPUI executor, so the work is bridged.
         let active = self.active.clone();
@@ -21,6 +34,14 @@ impl StorageStore {
         let log_file = self.log_file.clone();
         let result: std::result::Result<String, String> = bridge(async move {
             let route = route_load(std::path::Path::new(&path))?;
+            if let Some(ref chosen) = engine_override {
+                let family = match route {
+                    LoadRoute::LlamaCpp => tessari_chat_ui::engine_choice::EngineFamily::Gguf,
+                    LoadRoute::Mlx => tessari_chat_ui::engine_choice::EngineFamily::Mlx,
+                    LoadRoute::Strata => tessari_chat_ui::engine_choice::EngineFamily::Strata,
+                };
+                tessari_chat_ui::engine_choice::validate_engine_override(chosen, family)?;
+            }
             let port: u16 = std::env::var("TESSARI_CHAT_PORT")
                 .ok()
                 .and_then(|value| value.parse().ok())
@@ -52,31 +73,15 @@ impl StorageStore {
                         .unwrap_or_default()
                         .gguf_engine;
                     let turbo_kv = accelerators.kv_cache.is_turbo();
-                    let provider_ids =
-                        tessari_chat_infrastructure::engines::manifest::llama_candidate_provider_ids(
-                            turbo_kv, &preferred,
-                        );
-                    let mut candidates: Vec<PathBuf> = Vec::new();
-                    for id in &provider_ids {
-                        if id.is_empty() {
-                            continue;
-                        }
-                        if let Some(binary) = newest_registry_binary(&engines_root, id) {
-                            if !candidates.contains(&binary) {
-                                candidates.push(binary);
-                            }
-                        }
-                    }
-                    if !turbo_kv {
-                        if let Some(fallback) = llama_server_binary() {
-                            if !candidates.contains(&fallback) {
-                                candidates.push(fallback);
-                            }
-                        }
-                    }
+                    let mut candidates = gguf_candidate_binaries(
+                        &engines_root,
+                        &preferred,
+                        turbo_kv,
+                        engine_override.as_deref(),
+                    )?;
                     // Turbo KV needs the TurboQuant binary up front: stock and
                     // Prism builds reject turbo3/turbo4 after a slow start.
-                    if turbo_kv && candidates.is_empty() {
+                    if engine_override.is_none() && turbo_kv && candidates.is_empty() {
                         record_event(
                             &event_log,
                             &log_file,
@@ -109,7 +114,7 @@ impl StorageStore {
                             ),
                         );
                     }
-                    if candidates.is_empty() && !turbo_kv {
+                    if engine_override.is_none() && candidates.is_empty() && !turbo_kv {
                         // Nothing installed anywhere: the newest known
                         // prebuilt stock llama.cpp is installed automatically.
                         let release =
@@ -243,7 +248,11 @@ impl StorageStore {
                     // the signature of tensor types only Prism loads (Bonsai).
                     // Prism is small: install it and try once, so an unknown
                     // quant "just works" without a trip to the Engines page.
-                    if engine.is_none() && !turbo_kv && last_error.contains("failed to load model") {
+                    if engine_override.is_none()
+                        && engine.is_none()
+                        && !turbo_kv
+                        && last_error.contains("failed to load model")
+                    {
                         let prism_tried = candidates
                             .iter()
                             .any(|binary| binary.to_string_lossy().contains("prism"));
@@ -457,4 +466,53 @@ impl StorageStore {
         .await;
         super::startup_restore::complete_local_load_result(&settings_for_cloud_clear, result).await
     }
+}
+
+/// Resolves candidate llama-server binaries for an optional explicit provider override.
+pub(crate) fn gguf_candidate_binaries(
+    engines_root: &std::path::Path,
+    preferred: &str,
+    turbo_kv: bool,
+    engine_override: Option<&str>,
+) -> std::result::Result<Vec<PathBuf>, String> {
+    if let Some(chosen) = engine_override {
+        if !tessari_chat_ui::engine_choice::is_llama_provider_id(chosen) {
+            return Err(format!(
+                "engine '{chosen}' is not a llama-server provider for GGUF models"
+            ));
+        }
+        if let Some(bin) = newest_registry_binary(engines_root, chosen) {
+            return Ok(vec![bin]);
+        }
+        if chosen == "llama.cpp" {
+            if let Some(fb) = llama_server_binary() {
+                return Ok(vec![fb]);
+            }
+        }
+        return Err(format!(
+            "selected engine '{chosen}' is not installed on this computer"
+        ));
+    }
+    let provider_ids = tessari_chat_infrastructure::engines::manifest::llama_candidate_provider_ids(
+        turbo_kv, preferred,
+    );
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for id in &provider_ids {
+        if id.is_empty() {
+            continue;
+        }
+        if let Some(binary) = newest_registry_binary(engines_root, id) {
+            if !candidates.contains(&binary) {
+                candidates.push(binary);
+            }
+        }
+    }
+    if !turbo_kv {
+        if let Some(fallback) = llama_server_binary() {
+            if !candidates.contains(&fallback) {
+                candidates.push(fallback);
+            }
+        }
+    }
+    Ok(candidates)
 }

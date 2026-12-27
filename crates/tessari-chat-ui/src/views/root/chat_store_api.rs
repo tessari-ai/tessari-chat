@@ -359,6 +359,21 @@ pub trait ChatStore: Send + Sync {
         accelerators: Accelerators,
     ) -> std::result::Result<String, String>;
 
+    /// Loads local model with an optional explicit engine id override (`None` = auto route default).
+    /// Default body keeps legacy stores (and test fakes) forwarding to 4-argument `load_model`.
+    async fn load_model_with_engine(
+        &self,
+        path: String,
+        preset: LoadPreset,
+        context_tokens: u64,
+        accelerators: Accelerators,
+        engine_id: Option<String>,
+    ) -> std::result::Result<String, String> {
+        let _ = engine_id;
+        self.load_model(path, preset, context_tokens, accelerators)
+            .await
+    }
+
     /// Stops the active engine and releases its resources.
     async fn unload_model(&self) -> std::result::Result<(), String>;
 

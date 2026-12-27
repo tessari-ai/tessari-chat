@@ -197,7 +197,13 @@ impl RootView {
         .detach();
     }
 
-    pub(super) fn load_model(&mut self, path: String, preset: LoadPreset, cx: &mut Context<Self>) {
+    pub(super) fn load_model(
+        &mut self,
+        path: String,
+        preset: LoadPreset,
+        engine_choice: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         // Remember the launch choices under this model; picking it again
         // restores them (apply_model_settings below).
         let settings = crate::app::ModelLoadSettings {
@@ -227,7 +233,7 @@ impl RootView {
         let accelerators = Accelerators::from_view(self);
         cx.spawn(async move |this, cx| {
             let message = match store
-                .load_model(path, preset, context_tokens, accelerators)
+                .load_model_with_engine(path, preset, context_tokens, accelerators, engine_choice)
                 .await
             {
                 Ok(label) => Message::ModelLoadFinished(label),
@@ -520,6 +526,42 @@ pub(super) fn active_model_panel(
     }
 }
 
+/// Computes installed compatible engine choices and effective selection for the current model.
+pub(crate) fn resolved_local_engine_selection(
+    this: &RootView,
+) -> (Vec<crate::engine_choice::EngineChoice>, Option<String>) {
+    use crate::engine_choice::{
+        engine_choices_for_family, model_family_for, normalize_engine_selection,
+    };
+    let Some(path) = this.selected_model_path.as_deref() else {
+        return (Vec::new(), None);
+    };
+    let hint = this
+        .state
+        .models
+        .iter()
+        .find(|m| m.path == path)
+        .map(|m| m.engine)
+        .unwrap_or("");
+    let family = model_family_for(path, hint);
+    let mut installed_ids: Vec<String> = this
+        .state
+        .engines
+        .iter()
+        .filter(|item| item.kind == "language")
+        .map(|item| item.id.clone())
+        .collect();
+    if this.state.strata_status.as_ref().is_some_and(|s| s.0)
+        && !installed_ids.iter().any(|id| id == "strata")
+    {
+        installed_ids.push("strata".to_string());
+    }
+    let choices =
+        engine_choices_for_family(family, &installed_ids, &this.state.app_settings.gguf_engine);
+    let eff = normalize_engine_selection(&choices, this.selected_engine_id.as_deref());
+    (choices, eff)
+}
+
 fn local_controls_body(
     mut panel: gpui::Stateful<gpui::Div>,
     this: &RootView,
@@ -554,6 +596,64 @@ fn local_controls_body(
     if this.state.model_menu_open {
         model_row = model_row.child(model_menu(this, theme, cx));
     }
+    let (engine_choices, effective_engine) = resolved_local_engine_selection(this);
+    let mut engine_inner = h_flex()
+        .gap(px(theme.space_2))
+        .items_center()
+        .flex_wrap()
+        .child(caption(
+            "Engine",
+            "Installed engines compatible with this model. Best match is pre-selected; pick another to override.",
+            theme,
+        ));
+    if engine_choices.is_empty() {
+        engine_inner = engine_inner.child(
+            div()
+                .debug_selector(|| "engine-choice-empty".to_string())
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child("No compatible installed engine detected - install on Engines page"),
+        );
+    } else {
+        for choice in &engine_choices {
+            let is_sel = effective_engine.as_deref() == Some(choice.id.as_str());
+            let eid = choice.id.clone();
+            let sel_id = format!("engine-choice-{}", choice.id);
+            let label = choice.label.clone();
+            engine_inner = engine_inner.child(
+                div()
+                    .id(SharedString::from(sel_id.clone()))
+                    .debug_selector(move || sel_id.clone())
+                    .role(Role::Button)
+                    .aria_label(format!("Run with {label}"))
+                    .rounded(px(theme.radius_interactive))
+                    .px_3()
+                    .py_1p5()
+                    .cursor_pointer()
+                    .text_sm()
+                    .font_weight(if is_sel {
+                        FontWeight::SEMIBOLD
+                    } else {
+                        FontWeight::NORMAL
+                    })
+                    .bg(if is_sel { t.accent } else { t.surface_raised })
+                    .text_color(if is_sel {
+                        t.text_on_accent
+                    } else {
+                        t.text_primary
+                    })
+                    .child(choice.label.clone())
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.selected_engine_id = Some(eid.clone());
+                        cx.notify();
+                    })),
+            );
+        }
+    }
+    let engine_row = div()
+        .id("engine-select-wrap")
+        .debug_selector(|| "engine-select-wrap".to_string())
+        .child(engine_inner);
     let mut context_row = div()
         .id("context-select-wrap")
         .debug_selector(|| "context-select-wrap".to_string())
@@ -574,6 +674,7 @@ fn local_controls_body(
     }
     panel = panel
         .child(model_row)
+        .child(engine_row)
         .child(
             h_flex()
                 .gap(px(theme.space_2))
@@ -937,7 +1038,8 @@ fn local_controls_body(
                         return;
                     }
                     if let Some(path) = this.selected_model_path.clone() {
-                        super::RootView::load_model(this, path, this.preset, cx);
+                        let chosen = resolved_local_engine_selection(this).1;
+                        super::RootView::load_model(this, path, this.preset, chosen, cx);
                     }
                 })),
         ),
@@ -1039,6 +1141,7 @@ fn model_menu(
                 )
                 .on_click(cx.listener(move |this, _event, _window, cx| {
                     this.selected_model_path = Some(path.clone());
+                    this.selected_engine_id = None;
                     this.state.model_menu_open = false;
                     // Remember the selection across restarts (the settings
                     // restore below picks up its saved launch choices).

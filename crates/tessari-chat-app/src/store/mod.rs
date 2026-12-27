@@ -21,6 +21,9 @@ pub(crate) mod cloud_1;
 pub(crate) mod compaction_persist;
 #[path = "core/part1.rs"]
 pub(crate) mod core_1;
+#[cfg(test)]
+#[path = "launch/engine_override_tests.rs"]
+mod engine_override_tests;
 #[path = "launch/part1.rs"]
 pub(crate) mod launch_1;
 #[path = "launch/part2.rs"]

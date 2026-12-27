@@ -477,6 +477,16 @@ impl ChatStore for StorageStore {
     ) -> Result<String, String> {
         StorageStore::load_model_impl(self, path, preset, ctx_t, accel).await
     }
+    async fn load_model_with_engine(
+        &self,
+        path: String,
+        preset: LoadPreset,
+        ctx_t: u64,
+        accel: tessari_chat_ui::views::Accelerators,
+        engine_id: Option<String>,
+    ) -> Result<String, String> {
+        StorageStore::load_model_impl_with_engine(self, path, preset, ctx_t, accel, engine_id).await
+    }
     async fn unload_model(&self) -> Result<(), String> {
         StorageStore::unload_model_impl(self).await
     }

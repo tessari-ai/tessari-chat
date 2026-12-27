@@ -154,3 +154,6 @@ mod w3_chips_polish_window_tests;
 
 #[cfg(test)]
 mod downloads_modal_window_tests;
+
+#[cfg(test)]
+mod engine_choice_window_tests;

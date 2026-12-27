@@ -150,6 +150,7 @@ impl RootView {
             models_dir_error: None,
             models_dir_busy: false,
             lsp_install_busy: None,
+            selected_engine_id: None,
             lsp_install_notes: std::collections::BTreeMap::new(),
             plugin_items: Vec::new(),
             plugin_marketplaces: Vec::new(),
