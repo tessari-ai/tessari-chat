@@ -200,6 +200,58 @@ async fn run_install_steps(
     })
 }
 
+/// Version of the managed `current` symlink target (`versions/<version>`), if readable.
+pub fn installed_managed_strata_version(engines_root: &Path) -> Option<String> {
+    let current = super::manifest::managed_strata_root(engines_root).join("current");
+    std::fs::read_link(&current)
+        .ok()
+        .and_then(|target| target.file_name().map(|s| s.to_string_lossy().into_owned()))
+        .filter(|v| {
+            !v.is_empty()
+                && !v.contains("..")
+                && v.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        })
+}
+
+/// Checks installed managed version and official manifest version without installing anything.
+/// Returns `(managed_installed, current_version, available_version)`.
+pub async fn check_managed_strata_update_with(
+    engines_root: &Path,
+    feed_base: &str,
+    io: &dyn StrataInstallIo,
+) -> Result<(bool, Option<String>, String), String> {
+    if !managed_strata_cli(engines_root).is_file() {
+        return Ok((false, None, String::new()));
+    }
+    let feed = feed_base.trim().trim_end_matches('/');
+    if feed.is_empty() {
+        return Err("Strata release feed URL is empty".to_string());
+    }
+    let work_id = WORK_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let manifest_path = std::env::temp_dir().join(format!(
+        "strata-manifest-check-{}-{work_id}.txt",
+        std::process::id()
+    ));
+    io.fetch_to_file(
+        &format!("{feed}/install-manifest.txt"),
+        &manifest_path,
+        MAX_MANIFEST_BYTES,
+        60,
+    )
+    .await?;
+    let text_result = tokio::fs::read_to_string(&manifest_path).await;
+    let _ = tokio::fs::remove_file(&manifest_path).await;
+    let manifest_text = text_result.map_err(|e| format!("read install-manifest.txt: {e}"))?;
+    let platform = platform_key(std::env::consts::OS, std::env::consts::ARCH)?;
+    let pkg = parse_install_manifest(&manifest_text, platform)?;
+    Ok((
+        true,
+        installed_managed_strata_version(engines_root),
+        pkg.version,
+    ))
+}
+
 async fn find_unpacked_root(incoming: &Path) -> Result<PathBuf, String> {
     if incoming.join("bin/strata").is_file() {
         return Ok(incoming.to_path_buf());

@@ -138,6 +138,10 @@ pub struct AppState {
     /// Strata presence as last probed: (CLI installed, binary path, version,
     /// installed model count). Loaded when the Engines page opens.
     pub strata_status: Option<(bool, String, String, usize)>,
+    /// Result text of the last managed Strata update check (non-color status line).
+    pub strata_update_note: String,
+    /// Available newer Strata version to offer installing (None when up to date or unchecked).
+    pub strata_update_available_version: Option<String>,
     /// Recent app events for the Monitor log (oldest first).
     pub event_log: Vec<String>,
     /// Explicit open/closed overrides of tool groups keyed by group anchor
@@ -808,6 +812,8 @@ pub enum Message {
     OllamaStatusLoaded((bool, bool, Vec<String>)),
     /// Strata presence probed (installed, binary path, version, models).
     StrataStatusLoaded((bool, String, String, usize)),
+    /// Managed Strata update check finished: (status note, optional version to offer).
+    StrataUpdateChecked(String, Option<String>),
     /// Recent app events for the Monitor log.
     EventLogLoaded(Vec<String>),
     /// An engine action started or finished (buttons follow this).
@@ -1407,6 +1413,10 @@ impl AppState {
             Message::EngineBusy(busy) => self.engine_busy = busy,
             Message::OllamaStatusLoaded(status) => self.ollama_status = Some(status),
             Message::StrataStatusLoaded(status) => self.strata_status = Some(status),
+            Message::StrataUpdateChecked(note, available) => {
+                self.strata_update_note = note;
+                self.strata_update_available_version = available;
+            }
             Message::ToggleToolGroup {
                 anchor,
                 default_open,

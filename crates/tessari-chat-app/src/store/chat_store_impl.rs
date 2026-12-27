@@ -352,6 +352,11 @@ impl ChatStore for StorageStore {
     async fn update_strata_engine(&self) -> Result<String, String> {
         StorageStore::update_strata_engine_impl(self).await
     }
+    async fn check_strata_engine_update(
+        &self,
+    ) -> Result<tessari_chat_ui::strata_update::StrataUpdateCheck, String> {
+        StorageStore::check_strata_engine_update_impl(self).await
+    }
     async fn save_remote_engine(
         &self,
         id: String,

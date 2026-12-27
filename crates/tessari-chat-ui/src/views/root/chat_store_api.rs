@@ -210,6 +210,15 @@ pub trait ChatStore: Send + Sync {
     async fn update_strata_engine(&self) -> std::result::Result<String, String> {
         self.install_strata_engine().await
     }
+    /// Checks official feed for a newer managed Strata engine version without installing.
+    async fn check_strata_engine_update(
+        &self,
+    ) -> std::result::Result<crate::strata_update::StrataUpdateCheck, String> {
+        Ok(crate::strata_update::StrataUpdateCheck {
+            status_text: "Up to date".to_string(),
+            ..Default::default()
+        })
+    }
     /// Ollama presence: (CLI installed, server answering, served models).
     async fn ollama_status(&self) -> std::result::Result<(bool, bool, Vec<String>), String>;
     /// Strata presence: (CLI installed, binary path, version, model count).

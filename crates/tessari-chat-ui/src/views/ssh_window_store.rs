@@ -223,6 +223,11 @@ impl ChatStore for SshWindowStore {
     async fn update_strata_engine(&self) -> Result<String, String> {
         self.inner.update_strata_engine().await
     }
+    async fn check_strata_engine_update(
+        &self,
+    ) -> Result<crate::strata_update::StrataUpdateCheck, String> {
+        self.inner.check_strata_engine_update().await
+    }
     async fn ollama_status(&self) -> Result<(bool, bool, Vec<String>), String> {
         self.inner.ollama_status().await
     }

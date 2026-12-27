@@ -89,6 +89,7 @@ impl RootView {
         if self.state.engine_busy {
             return;
         }
+        self.dispatch(Message::StrataUpdateChecked(String::new(), None), cx);
         self.dispatch(Message::EngineBusy(true), cx);
         let store = self.store.clone();
         cx.spawn(async move |this, cx| {
@@ -99,8 +100,14 @@ impl RootView {
             };
             let _ = this.update(&mut *cx, |this, cx| {
                 this.dispatch(Message::EngineBusy(false), cx);
-                if let Err(error) = result {
-                    this.dispatch(Message::Error(error), cx);
+                match result {
+                    Ok(label) => {
+                        this.dispatch(Message::StrataUpdateChecked(label, None), cx);
+                    }
+                    Err(error) => {
+                        this.dispatch(Message::StrataUpdateChecked(format!("! {error}"), None), cx);
+                        this.dispatch(Message::Error(error), cx);
+                    }
                 }
                 this.refresh_strata_status(cx);
             });
@@ -117,6 +124,41 @@ impl RootView {
                 Err(error) => Message::Error(error),
             };
             let _ = this.update(&mut *cx, |this, cx| this.dispatch(message, cx));
+        })
+        .detach();
+    }
+
+    /// Checks the official feed for a newer managed Strata version without installing.
+    pub(crate) fn check_strata_engine_updates(&mut self, cx: &mut Context<Self>) {
+        if self.state.engine_busy {
+            return;
+        }
+        self.dispatch(Message::EngineBusy(true), cx);
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let result = store.check_strata_engine_update().await;
+            let _ = this.update(&mut *cx, |this, cx| {
+                this.dispatch(Message::EngineBusy(false), cx);
+                match result {
+                    Ok(check) => {
+                        let avail = if check.update_available {
+                            Some(check.available_version)
+                        } else {
+                            None
+                        };
+                        this.dispatch(Message::StrataUpdateChecked(check.status_text, avail), cx);
+                    }
+                    Err(error) => {
+                        this.dispatch(
+                            Message::StrataUpdateChecked(
+                                format!("! Check for updates failed: {error}"),
+                                None,
+                            ),
+                            cx,
+                        );
+                    }
+                }
+            });
         })
         .detach();
     }

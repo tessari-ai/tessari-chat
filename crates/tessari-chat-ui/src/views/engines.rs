@@ -384,6 +384,36 @@ fn provider_rows(
     } else {
         format!("{strata_version} · {strata_models} models")
     };
+    let mut strata_info_col = v_flex()
+        .flex_1()
+        .gap(px(2.0))
+        .child(
+            div()
+                .text_sm()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(t.text_primary)
+                .child(format!("Strata — {strata_status_text}")),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child(if strata_installed {
+                    strata_path
+                } else {
+                    "Strata control CLI (strata launch, fast Metal inference)".to_string()
+                }),
+        );
+    if !this.state.strata_update_note.is_empty() {
+        strata_info_col = strata_info_col.child(
+            div()
+                .id("strata-update-note")
+                .text_xs()
+                .text_color(t.text_secondary)
+                .debug_selector(|| "strata-update-note".to_string())
+                .child(this.state.strata_update_note.clone()),
+        );
+    }
     rows.push(
         h_flex()
             .w_full()
@@ -395,25 +425,7 @@ fn provider_rows(
             .px_4()
             .py_3()
             .bg(t.surface_raised)
-            .child(
-                v_flex()
-                    .flex_1()
-                    .gap(px(2.0))
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(t.text_primary)
-                            .child(format!("Strata — {strata_status_text}")),
-                    )
-                    .child(div().text_xs().text_color(t.text_secondary).child(
-                        if strata_installed {
-                            strata_path
-                        } else {
-                            "Strata control CLI (strata launch, fast Metal inference)".to_string()
-                        },
-                    )),
-            )
+            .child(strata_info_col)
             .child(strata_buttons::strata_engine_buttons(this, theme, cx))
             .into_any_element(),
     );

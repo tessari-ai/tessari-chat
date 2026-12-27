@@ -142,6 +142,11 @@ impl ChatStore for PluginsWindowStore {
     async fn update_strata_engine(&self) -> std::result::Result<String, String> {
         self.inner.update_strata_engine().await
     }
+    async fn check_strata_engine_update(
+        &self,
+    ) -> std::result::Result<crate::strata_update::StrataUpdateCheck, String> {
+        self.inner.check_strata_engine_update().await
+    }
     async fn ollama_status(&self) -> std::result::Result<(bool, bool, Vec<String>), String> {
         self.inner.ollama_status().await
     }
