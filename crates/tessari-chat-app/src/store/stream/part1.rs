@@ -319,13 +319,15 @@ impl StorageStore {
                 if cancel.load(Ordering::Relaxed) {
                     break;
                 }
-                let mut history = match chats.get_chat(chat_id).await {
-                    Ok(chat) => chat
-                        .messages()
-                        .iter()
-                        .filter(|m| !m.content().starts_with("[tool plugin_hook "))
-                        .cloned()
-                        .collect::<Vec<_>>(),
+                let (mut history, turn_chat_mode) = match chats.get_chat(chat_id).await {
+                    Ok(chat) => (
+                        chat.messages()
+                            .iter()
+                            .filter(|m| !m.content().starts_with("[tool plugin_hook "))
+                            .cloned()
+                            .collect::<Vec<_>>(),
+                        chat.chat_mode(),
+                    ),
                     Err(error) => {
                         send(Err(error.to_string()));
                         return;
@@ -353,22 +355,16 @@ impl StorageStore {
                 }
 
                 // Standing instructions lead the history as one merged system
-                // block (user prompt, agent prompt matching mode, skills, skill
-                // command); wire_history merges contiguous leading System rows.
-                let mut standing_texts: Vec<String> = Vec::new();
-                // Built-in system prompt ALWAYS first; Settings prompt is additional
-                // (never replaces built-in, never skipped because a System row exists).
-                if let Some(builtin_prompt) =
-                    crate::loop_guard::agent_system_prompt_for(mode, working_dir.as_deref())
-                {
-                    standing_texts.push(builtin_prompt);
-                }
-                if !app_settings.system_prompt.trim().is_empty() {
-                    standing_texts.push(format!(
-                        "Additional user instructions:\n{}",
-                        app_settings.system_prompt.trim()
-                    ));
-                }
+                // block (built-in agent prompt only in Coding mode, tool info in
+                // both modes, Settings user prompt in both, skills, skill command);
+                // wire_history merges contiguous leading System rows.
+                let mut standing_texts =
+                    crate::loop_guard::chat_mode_prompt::standing_system_texts(
+                        turn_chat_mode,
+                        mode,
+                        working_dir.as_deref(),
+                        &app_settings.system_prompt,
+                    );
                 if let Some(note) = &skills_note {
                     standing_texts.push(note.clone());
                 }

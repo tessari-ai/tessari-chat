@@ -427,6 +427,9 @@ pub(crate) fn search_catalog_tools(
         .collect()
 }
 
+pub(crate) mod chat_mode_prompt;
+#[cfg(test)]
+mod chat_mode_prompt_tests;
 #[cfg(test)]
 mod focus_tests;
 #[cfg(test)]
