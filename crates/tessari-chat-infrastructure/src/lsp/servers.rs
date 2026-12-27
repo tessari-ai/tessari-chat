@@ -112,6 +112,56 @@ pub fn resolve_server_binary(
     )
 }
 
+/// Resolves a server binary: override/standard lookup first, then managed install root.
+pub fn resolve_server_binary_with_managed(
+    family: LanguageFamily,
+    overrides: &BinaryOverrides,
+    workspace_root: &Path,
+    managed_root: Option<&Path>,
+) -> Option<PathBuf> {
+    resolve_server_binary_with_managed_in(
+        family,
+        overrides,
+        workspace_root,
+        managed_root,
+        std::env::var_os("PATH"),
+        std::env::var_os("HOME").map(PathBuf::from),
+    )
+}
+
+/// Injectable-env variant of `resolve_server_binary_with_managed` for deterministic tests.
+pub fn resolve_server_binary_with_managed_in(
+    family: LanguageFamily,
+    overrides: &BinaryOverrides,
+    workspace_root: &Path,
+    managed_root: Option<&Path>,
+    path_env: Option<OsString>,
+    home_dir: Option<PathBuf>,
+) -> Option<PathBuf> {
+    if let Some(from_std) =
+        resolve_server_binary_in(family, overrides, workspace_root, path_env, home_dir)
+    {
+        return Some(from_std);
+    }
+    if overrides.for_family(family).trim().is_empty() {
+        if let Some(root) = managed_root {
+            let server_id = match family {
+                LanguageFamily::Rust => "rust",
+                LanguageFamily::TypeScript => "typescript",
+                LanguageFamily::Python => "python",
+            };
+            if let Some(managed) =
+                tessari_chat_constants::lsp_dir::lsp_managed_binary_path(root, server_id)
+            {
+                if is_executable_file(&managed) {
+                    return Some(managed);
+                }
+            }
+        }
+    }
+    None
+}
+
 pub(crate) fn resolve_server_binary_in(
     family: LanguageFamily,
     overrides: &BinaryOverrides,

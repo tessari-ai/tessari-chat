@@ -183,8 +183,88 @@ fn status_notices_deduped_once_per_turn_but_issue_notices_always_emit() {
 fn managed_lsp_root_sits_next_to_engines_dir() {
     assert_eq!(
         managed_lsp_servers_root(Path::new("/tmp/data-root/engines")),
-        Path::new("/tmp/data-root/lsp-servers")
+        Path::new("/tmp/data-root/lsp")
     );
+    assert_eq!(
+        managed_lsp_servers_root(Path::new("")),
+        std::path::PathBuf::from("lsp")
+    );
+}
+
+#[test]
+fn lsp_pool_and_status_binary_resolution_uses_managed_lsp_root() {
+    use std::ffi::OsString;
+    use std::os::unix::fs::PermissionsExt;
+    use tessari_chat_constants::lsp_dir::{lsp_managed_binary_path, lsp_root_from_engines_root};
+    use tessari_chat_infrastructure::lsp::servers::{
+        resolve_server_binary_with_managed_in, BinaryOverrides, LanguageFamily,
+    };
+
+    let base = std::env::temp_dir().join(format!("lsp-c21-root-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let engines = base.join("engines");
+    std::fs::create_dir_all(&engines).unwrap_or_else(|e| panic!("mkdir engines: {e}"));
+    let expected_root = base.join("lsp");
+    assert_eq!(managed_lsp_servers_root(&engines), expected_root);
+    assert_eq!(lsp_root_from_engines_root(&engines), expected_root);
+    assert_eq!(
+        expected_root.file_name().and_then(|s| s.to_str()),
+        Some("lsp")
+    );
+
+    let bin = lsp_managed_binary_path(&expected_root, "python").unwrap_or_default();
+    assert!(
+        bin.starts_with(&expected_root),
+        "managed binary under <data>/lsp"
+    );
+    std::fs::create_dir_all(bin.parent().unwrap_or(&expected_root))
+        .unwrap_or_else(|e| panic!("mkdir managed bin parent: {e}"));
+    std::fs::write(&bin, "#!/bin/sh\n").unwrap_or_else(|e| panic!("write fake bin: {e}"));
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))
+        .unwrap_or_else(|e| panic!("chmod fake bin: {e}"));
+    let empty_path = Some(OsString::from(
+        base.join("empty-path").to_string_lossy().into_owned(),
+    ));
+    let probed = resolve_server_binary_with_managed_in(
+        LanguageFamily::Python,
+        &BinaryOverrides::default(),
+        &base,
+        Some(&expected_root),
+        empty_path.clone(),
+        None,
+    );
+    assert_eq!(
+        probed.as_deref(),
+        Some(bin.as_path()),
+        "pool/probe resolution must find managed binary under <data>/lsp"
+    );
+    let without_managed = resolve_server_binary_with_managed_in(
+        LanguageFamily::Python,
+        &BinaryOverrides::default(),
+        &base,
+        None,
+        empty_path.clone(),
+        None,
+    );
+    assert_eq!(without_managed, None, "control: empty PATH has no pyright");
+
+    let bad_override = BinaryOverrides {
+        python: base.join("missing-override").to_string_lossy().into_owned(),
+        ..BinaryOverrides::default()
+    };
+    assert_eq!(
+        resolve_server_binary_with_managed_in(
+            LanguageFamily::Python,
+            &bad_override,
+            &base,
+            Some(&expected_root),
+            empty_path,
+            None,
+        ),
+        None,
+        "explicit invalid override still fails closed"
+    );
+    let _ = std::fs::remove_dir_all(&base);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -208,7 +288,11 @@ async fn app_install_bridge_runs_local_fake_npm_and_rejects_unknown_id() {
         ),
         path_env: Some(std::ffi::OsString::new()),
     };
-    let managed_root = base.join("lsp-servers");
+    let managed_root = base.join("lsp");
+    assert_eq!(
+        managed_lsp_servers_root(&base.join("engines")),
+        managed_root
+    );
     let bin_path = install_lsp_server_for_root(&managed_root, "python", &deps)
         .await
         .expect("python install bridge returns installed binary path");

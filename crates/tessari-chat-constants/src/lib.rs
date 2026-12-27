@@ -1,5 +1,6 @@
 //! tessari-chat constants: every magic value with its unit and reason.
 
+pub mod lsp_dir;
 pub mod models_dir;
 
 /// Application display name.
@@ -29,6 +30,9 @@ pub const SKILLS_DIR: &str = "skills";
 
 /// Directory (under the data root) holding installed inference engines.
 pub const ENGINES_DIR: &str = "engines";
+
+/// Directory (under the data root) holding app-managed LSP server installations.
+pub const LSP_DIR: &str = "lsp";
 
 /// TessariKV keyspace names, resolved once at open.
 pub const CHATS_KEYSPACE: &str = "chats";

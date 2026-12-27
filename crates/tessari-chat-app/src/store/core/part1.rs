@@ -64,6 +64,8 @@ impl StorageStore {
             .parent()
             .map(|p| p.join("plugins"))
             .unwrap_or_else(|| PathBuf::from("plugins"));
+        let lsp_managed_root =
+            tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(&engines_root);
         Self {
             mcp_manager,
             mcp_oauth_opener: Arc::new(open_mcp_oauth_browser),
@@ -77,7 +79,12 @@ impl StorageStore {
             ),
             services,
             engines_root,
-            lsp_pool: std::sync::Arc::new(tessari_chat_infrastructure::lsp::LspPool::default()),
+            lsp_pool: std::sync::Arc::new(tessari_chat_infrastructure::lsp::LspPool::new(
+                tessari_chat_infrastructure::lsp::LspPoolConfig {
+                    managed_root: Some(lsp_managed_root),
+                    ..Default::default()
+                },
+            )),
             skill_dirs,
             engine,
             engine_id,

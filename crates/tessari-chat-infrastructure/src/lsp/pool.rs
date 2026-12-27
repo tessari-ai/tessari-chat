@@ -18,7 +18,7 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::lsp::diagnostics::{format_diagnostic_notice, CheckStatus};
 use crate::lsp::position::PositionEncoding;
-use crate::lsp::servers::{resolve_server_binary, LanguageFamily};
+use crate::lsp::servers::{resolve_server_binary_with_managed, LanguageFamily};
 
 const MAX_DOC_LOCKS: usize = 512;
 use crate::lsp::session::{SessionStartSpec, SessionTimeouts};
@@ -230,7 +230,12 @@ impl LspPool {
         }
 
         let cold_binary = if warm.is_none() {
-            match resolve_server_binary(family, &req.overrides, &canon_root) {
+            match resolve_server_binary_with_managed(
+                family,
+                &req.overrides,
+                &canon_root,
+                self.config.managed_root.as_deref(),
+            ) {
                 Some(b) => Some(b),
                 None => {
                     let notice = format_diagnostic_notice(

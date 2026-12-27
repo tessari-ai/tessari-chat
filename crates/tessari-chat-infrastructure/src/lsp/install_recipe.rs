@@ -69,7 +69,7 @@ impl LspServerKind {
         }
     }
 
-    /// Subdirectory under `<app base>/lsp-servers/` for this install.
+    /// Subdirectory under `<app base>/lsp/` for this install.
     pub fn subdir(self) -> &'static str {
         match self {
             Self::RustAnalyzer => "rust-analyzer",
@@ -80,13 +80,7 @@ impl LspServerKind {
 
     /// Relative path from `managed_root` to installed binary.
     pub fn managed_binary_rel(self) -> PathBuf {
-        match self {
-            Self::RustAnalyzer => PathBuf::from("rust-analyzer/rust-analyzer"),
-            Self::TypeScript => {
-                PathBuf::from("typescript/node_modules/.bin/typescript-language-server")
-            }
-            Self::Pyright => PathBuf::from("python/node_modules/.bin/pyright-langserver"),
-        }
+        tessari_chat_constants::lsp_dir::lsp_managed_binary_rel(self.id()).unwrap_or_default()
     }
 
     /// Npm package names installed with `--prefix` (empty for non-npm Rust binary).

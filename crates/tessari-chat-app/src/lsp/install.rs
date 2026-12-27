@@ -5,10 +5,7 @@ use std::path::{Path, PathBuf};
 use tessari_chat_infrastructure::lsp::{install_lsp_server_with, LspInstallDeps, LspServerKind};
 
 pub(crate) fn managed_lsp_servers_root(engines_root: &Path) -> PathBuf {
-    engines_root
-        .parent()
-        .map(|p| p.join("lsp-servers"))
-        .unwrap_or_else(|| PathBuf::from("lsp-servers"))
+    tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(engines_root)
 }
 
 /// Shared install + id validation helper (injectable `deps` for offline tests).

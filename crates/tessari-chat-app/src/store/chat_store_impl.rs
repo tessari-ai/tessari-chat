@@ -319,6 +319,11 @@ impl ChatStore for StorageStore {
     async fn install_lsp_server(&self, server_id: String) -> Result<String, String> {
         crate::lsp::install_lsp_servers_at(self.engines_root_path(), &server_id).await
     }
+    fn lsp_managed_root(&self) -> Option<std::path::PathBuf> {
+        Some(tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(
+            self.engines_root_path(),
+        ))
+    }
     async fn list_engine_releases(&self) -> Result<Vec<(String, u64)>, String> {
         StorageStore::list_engine_releases_impl(self).await
     }

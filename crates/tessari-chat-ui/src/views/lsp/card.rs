@@ -30,11 +30,12 @@ pub(super) fn lsp_server_catalog() -> [(&'static str, &'static str, &'static str
     ]
 }
 
-/// Pure binary presence probe: explicit override first, else `PATH` directories.
-pub(super) fn server_installed_display(
+/// Pure binary presence probe: explicit override -> `PATH` -> app-managed binary path.
+pub(super) fn server_installed_display_in(
     override_path: &str,
     binary_name: &str,
     path_env: Option<OsString>,
+    managed_binary: Option<&std::path::Path>,
 ) -> (bool, String) {
     let override_trimmed = override_path.trim();
     if !override_trimmed.is_empty() {
@@ -58,7 +59,15 @@ pub(super) fn server_installed_display(
             }
         }
     }
-    (false, "Binary not found on PATH".to_string())
+    if let Some(managed) = managed_binary {
+        if managed.is_file() {
+            return (true, managed.to_string_lossy().into_owned());
+        }
+    }
+    (
+        false,
+        "Binary not found on PATH or app LSP folder".to_string(),
+    )
 }
 
 /// Pure append-if-missing of trusted root string.
@@ -261,10 +270,20 @@ pub(crate) fn lsp_diagnostics_card(
                 .child("Language servers - click Install to download/install into the app folder:"),
         );
 
+    let managed_root = this
+        .store
+        .lsp_managed_root()
+        .unwrap_or_else(tessari_chat_constants::lsp_dir::default_lsp_root);
     for (id, title, bin_name) in lsp_server_catalog() {
         let override_path = binary_override_field(settings, id);
-        let (installed, detail) =
-            server_installed_display(override_path, bin_name, std::env::var_os("PATH"));
+        let managed_bin =
+            tessari_chat_constants::lsp_dir::lsp_managed_binary_path(&managed_root, id);
+        let (installed, detail) = server_installed_display_in(
+            override_path,
+            bin_name,
+            std::env::var_os("PATH"),
+            managed_bin.as_deref(),
+        );
         let installing = busy_id.as_deref() == Some(id);
         let note_id = format!("lsp-install-note-{id}");
         let note_text = this
@@ -364,35 +383,80 @@ mod pure_tests {
         std::fs::set_permissions(&bin_path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         let path_env = Some(OsString::from(&dir));
 
-        let (ok1, p1) = server_installed_display("", "fake-pyright-langserver", path_env.clone());
+        let (ok1, p1) =
+            server_installed_display_in("", "fake-pyright-langserver", path_env.clone(), None);
         assert!(ok1, "found binary on injected PATH");
         assert!(p1.ends_with("fake-pyright-langserver"));
 
         let explicit = bin_path.to_string_lossy().into_owned();
-        let (ok2, _) = server_installed_display(
+        let (ok2, _) = server_installed_display_in(
             &explicit,
             "other-name",
             Some(OsString::from("/nonexistent-dir-xyz")),
+            None,
         );
         assert!(
             ok2,
             "explicit existing override path wins even when not on PATH"
         );
 
-        let (ok3, missing) = server_installed_display(
+        let (ok3, missing) = server_installed_display_in(
             &dir.join("missing").to_string_lossy(),
             "fake-pyright-langserver",
             Some(OsString::new()),
+            None,
         );
         assert!(!ok3, "nonexistent explicit override reports not found");
         assert!(missing.contains("not found") || missing.contains("Not found"));
 
-        let (ok4, _) = server_installed_display(
+        let (ok4, _) = server_installed_display_in(
             "",
             "definitely-missing-lsp-bin-xyz",
             Some(OsString::from("/nonexistent-dir-xyz")),
+            None,
         );
         assert!(!ok4);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lsp_status_detects_managed_root_binary_when_not_on_path() {
+        let root = tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(
+            std::path::Path::new("/tmp/lsp-ui-c21/engines"),
+        );
+        assert_eq!(root, std::path::PathBuf::from("/tmp/lsp-ui-c21/lsp"));
+        let dir = std::env::temp_dir().join(format!("lsp-ui-managed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let managed_root = dir.join("lsp");
+        let managed_bin =
+            tessari_chat_constants::lsp_dir::lsp_managed_binary_path(&managed_root, "python")
+                .unwrap_or_default();
+        std::fs::create_dir_all(managed_bin.parent().unwrap_or(&managed_root))
+            .unwrap_or_else(|e| panic!("mkdir managed: {e}"));
+        std::fs::write(&managed_bin, "#!/bin/sh\n").unwrap_or_else(|e| panic!("write bin: {e}"));
+
+        let (ok, detail) = server_installed_display_in(
+            "",
+            "pyright-langserver",
+            Some(OsString::from("/nonexistent-lsp-path-xyz")),
+            Some(&managed_bin),
+        );
+        assert!(
+            ok,
+            "status must find server installed in app managed lsp root"
+        );
+        assert_eq!(detail, managed_bin.to_string_lossy().into_owned());
+
+        let (bad_ov, _) = server_installed_display_in(
+            &dir.join("missing-override").to_string_lossy(),
+            "pyright-langserver",
+            Some(OsString::new()),
+            Some(&managed_bin),
+        );
+        assert!(
+            !bad_ov,
+            "explicit invalid override is not masked by managed binary"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

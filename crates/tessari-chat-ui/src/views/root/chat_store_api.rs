@@ -647,6 +647,10 @@ pub trait ChatStore: Send + Sync {
             "LSP server install is unavailable for '{server_id}' in this store backend"
         ))
     }
+    /// App-managed LSP server root for install-status lookup (`None` -> default data root `lsp`).
+    fn lsp_managed_root(&self) -> Option<std::path::PathBuf> {
+        None
+    }
     /// Runs MCP healthchecks (`All`, one `Id`, or one `Name` even when disabled).
     async fn mcp_test(
         &self,

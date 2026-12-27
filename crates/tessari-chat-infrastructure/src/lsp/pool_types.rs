@@ -47,6 +47,8 @@ pub struct LspPoolConfig {
     pub max_file_bytes: usize,
     /// Optional extra `initializationOptions` object merged over family defaults.
     pub initialization_overrides: Option<Value>,
+    /// Optional app-managed LSP install root probed after standard binary lookup.
+    pub managed_root: Option<std::path::PathBuf>,
 }
 
 impl Default for LspPoolConfig {
@@ -60,6 +62,7 @@ impl Default for LspPoolConfig {
             shutdown_timeout: Duration::from_secs(DEFAULT_SHUTDOWN_TIMEOUT_SECS),
             max_file_bytes: DEFAULT_MAX_FILE_BYTES,
             initialization_overrides: None,
+            managed_root: None,
         }
     }
 }
