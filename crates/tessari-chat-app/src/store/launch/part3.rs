@@ -40,16 +40,13 @@ impl StorageStore {
             .map(|g| g.clone())
             .unwrap_or_default();
         let root = self.effective_models_root(&cached_setting);
-        let raw_folder = if catalog_id.trim().is_empty() {
-            format!("{family}-{model}")
-        } else {
-            catalog_id
-        };
-        let folder = tessari_chat_infrastructure::engines::strata_catalog::safe_model_folder_name(
-            &raw_folder,
-        );
         let models_dir =
-            tessari_chat_constants::models_dir::scoped_models_dir(&root, "strata").join(folder);
+            tessari_chat_infrastructure::engines::strata_download::strata_download_target_dir(
+                &root,
+                &family,
+                &model,
+                &catalog_id,
+            );
         let stream = {
             let _runtime = tokio_runtime().enter();
             tessari_chat_infrastructure::engines::strata_download_stream::download_strata_stream(

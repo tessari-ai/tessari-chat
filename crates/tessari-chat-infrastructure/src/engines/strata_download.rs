@@ -86,6 +86,23 @@ impl StrataProgressAggregator {
     }
 }
 
+/// Target download folder for a UI Strata catalog row: `<effective_models_root>/strata/<safe folder>`.
+pub fn strata_download_target_dir(
+    effective_models_root: &Path,
+    family: &str,
+    model: &str,
+    catalog_id: &str,
+) -> std::path::PathBuf {
+    let raw = if catalog_id.trim().is_empty() {
+        format!("{family}-{model}")
+    } else {
+        catalog_id.trim().to_string()
+    };
+    let folder = super::strata_catalog::safe_model_folder_name(&raw);
+    tessari_chat_constants::models_dir::scoped_models_dir(effective_models_root, "strata")
+        .join(folder)
+}
+
 /// Official installer argv: never starts serving, emits JSONL progress, writes weights under `models_dir`.
 pub fn strata_install_args(family: &str, model: &str, models_dir: &Path) -> Vec<String> {
     vec![
@@ -96,6 +113,8 @@ pub fn strata_install_args(family: &str, model: &str, models_dir: &Path) -> Vec<
         "--model".to_string(),
         model.to_string(),
         "--models-dir".to_string(),
+        models_dir.to_string_lossy().into_owned(),
+        "--data-dir".to_string(),
         models_dir.to_string_lossy().into_owned(),
         "--yes".to_string(),
         "--no-start".to_string(),

@@ -202,6 +202,14 @@ pub trait ChatStore: Send + Sync {
     async fn provider_latest_tag(&self, id: String) -> std::result::Result<String, String>;
     /// Installs or adopts the MLX Python runtime and returns the registry.
     async fn install_mlx(&self) -> std::result::Result<Vec<crate::app::EngineItem>, String>;
+    /// Installs our managed standalone Strata engine bundle into `<engines root>/strata-engine`.
+    async fn install_strata_engine(&self) -> std::result::Result<String, String> {
+        Ok("Managed Strata engine installed".to_string())
+    }
+    /// Updates our managed standalone Strata engine bundle to the latest official verified release.
+    async fn update_strata_engine(&self) -> std::result::Result<String, String> {
+        self.install_strata_engine().await
+    }
     /// Ollama presence: (CLI installed, server answering, served models).
     async fn ollama_status(&self) -> std::result::Result<(bool, bool, Vec<String>), String>;
     /// Strata presence: (CLI installed, binary path, version, model count).

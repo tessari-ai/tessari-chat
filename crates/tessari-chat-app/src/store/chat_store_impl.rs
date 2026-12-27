@@ -346,6 +346,12 @@ impl ChatStore for StorageStore {
     async fn install_mlx(&self) -> Result<Vec<EngineItem>, String> {
         StorageStore::install_mlx_impl(self).await
     }
+    async fn install_strata_engine(&self) -> Result<String, String> {
+        StorageStore::install_strata_engine_impl(self).await
+    }
+    async fn update_strata_engine(&self) -> Result<String, String> {
+        StorageStore::update_strata_engine_impl(self).await
+    }
     async fn save_remote_engine(
         &self,
         id: String,

@@ -34,6 +34,8 @@ pub(crate) mod launch_3;
 pub(crate) mod launch_4;
 #[path = "launch/mlx_runtime.rs"]
 pub(crate) mod launch_mlx;
+#[path = "launch/strata_engine_install.rs"]
+pub(crate) mod launch_strata_engine;
 #[cfg(test)]
 #[path = "load_routing_tests_module.rs"]
 mod load_routing_tests;
@@ -48,6 +50,9 @@ pub(crate) mod server_1;
 #[path = "skills/part1.rs"]
 pub(crate) mod skills_1;
 pub(crate) mod startup_restore;
+#[cfg(test)]
+#[path = "launch/strata_engine_install_tests.rs"]
+mod strata_engine_install_tests;
 #[path = "stream/part1.rs"]
 pub(crate) mod stream_1;
 #[path = "stream/part2.rs"]

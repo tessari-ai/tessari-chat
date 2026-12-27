@@ -84,6 +84,30 @@ impl RootView {
         .detach();
     }
 
+    /// Installs or updates our managed standalone Strata engine bundle and refreshes status.
+    pub(crate) fn install_or_update_strata_engine(&mut self, update: bool, cx: &mut Context<Self>) {
+        if self.state.engine_busy {
+            return;
+        }
+        self.dispatch(Message::EngineBusy(true), cx);
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let result = if update {
+                store.update_strata_engine().await
+            } else {
+                store.install_strata_engine().await
+            };
+            let _ = this.update(&mut *cx, |this, cx| {
+                this.dispatch(Message::EngineBusy(false), cx);
+                if let Err(error) = result {
+                    this.dispatch(Message::Error(error), cx);
+                }
+                this.refresh_strata_status(cx);
+            });
+        })
+        .detach();
+    }
+
     /// Probes the Ollama CLI/server for the Engines page row.
     pub(crate) fn refresh_ollama_status(&self, cx: &mut Context<Self>) {
         let store = self.store.clone();

@@ -157,3 +157,6 @@ mod downloads_modal_window_tests;
 
 #[cfg(test)]
 mod engine_choice_window_tests;
+
+#[cfg(test)]
+mod strata_engine_window_tests;

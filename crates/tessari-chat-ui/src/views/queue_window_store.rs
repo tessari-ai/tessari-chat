@@ -244,6 +244,12 @@ impl ChatStore for QueueWindowStore {
     async fn install_mlx(&self) -> Result<Vec<EngineItem>, String> {
         self.inner.install_mlx().await
     }
+    async fn install_strata_engine(&self) -> Result<String, String> {
+        self.inner.install_strata_engine().await
+    }
+    async fn update_strata_engine(&self) -> Result<String, String> {
+        self.inner.update_strata_engine().await
+    }
 
     async fn ollama_status(&self) -> Result<(bool, bool, Vec<String>), String> {
         self.inner.ollama_status().await

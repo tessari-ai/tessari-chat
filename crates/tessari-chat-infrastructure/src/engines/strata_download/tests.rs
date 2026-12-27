@@ -19,6 +19,8 @@ fn install_args_use_no_start_yes_jsonl_and_target_models_dir() {
             "Compact",
             "--models-dir",
             "/tmp/models/strata/qwen4-35b-a3b-compact",
+            "--data-dir",
+            "/tmp/models/strata/qwen4-35b-a3b-compact",
             "--yes",
             "--no-start",
             "--output",
@@ -26,7 +28,35 @@ fn install_args_use_no_start_yes_jsonl_and_target_models_dir() {
         ]
     );
     assert!(!args.iter().any(|a| a == "--plan"));
-    assert!(!args.iter().any(|a| a == "--data-dir"));
+    assert!(args.iter().any(|a| a == "--data-dir"));
+}
+
+#[test]
+fn download_target_dir_stays_under_effective_root_for_every_entry_case() {
+    let root = Path::new("/custom/override-models");
+    for (family, model, cid) in [
+        ("qwen4-35b-a3b", "Compact", "qwen4-35b-a3b-compact"),
+        ("qwen4-35b-a3b", "Compact", ""),
+        ("family", "size", "custom/folder"),
+    ] {
+        let target = super::strata_download_target_dir(root, family, model, cid);
+        assert!(
+            target.starts_with(root.join("strata")),
+            "target must be under <effective>/strata: {target:?}"
+        );
+        assert!(target.components().count() >= root.components().count() + 2);
+        assert!(!target.starts_with("/opt/work"));
+        assert!(!target.starts_with("/Applications"));
+        let args = super::strata_install_args(family, model, &target);
+        let data_idx = args
+            .iter()
+            .position(|a| a == "--data-dir")
+            .expect("--data-dir present");
+        assert_eq!(
+            args.get(data_idx + 1),
+            Some(&target.to_string_lossy().into_owned())
+        );
+    }
 }
 
 #[test]

@@ -270,9 +270,14 @@ pub fn scan_summary_already_complete(summary: &StrataScanSummary) -> bool {
         && summary.missing_required_files.is_empty()
 }
 
-async fn run_cli_json(cli: &Path, args: &[String]) -> Option<String> {
+async fn run_cli_json(
+    cli: &Path,
+    args: &[String],
+    extra_env: &std::collections::BTreeMap<String, String>,
+) -> Option<String> {
     let fut = tokio::process::Command::new(cli)
         .args(args)
+        .envs(extra_env)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -284,8 +289,16 @@ async fn run_cli_json(cli: &Path, args: &[String]) -> Option<String> {
     }
 }
 
-/// Checks idempotence read-only: `launch --plan` first; only when `--plan` fails
-/// (e.g. offline) falls back to `scan` on an already-existing local target folder.
+fn strata_launch_plan_args_in_dir(family: &str, model: &str, models_dir: &Path) -> Vec<String> {
+    let mut args = strata_launch_plan_args(family, model);
+    args.push("--data-dir".to_string());
+    args.push(models_dir.to_string_lossy().into_owned());
+    args
+}
+
+/// Checks idempotence read-only for OUR target folder: `launch --plan --data-dir` scoped to
+/// `models_dir` and isolated `STRATA_SETTINGS_FILE` first; skips only when the complete model
+/// is reported inside `models_dir` (or local `strata scan` of `models_dir` says complete).
 /// Authoritative `needs_download=true` from `--plan` is never overridden by scan.
 pub async fn precheck_already_downloaded(
     cli: &Path,
@@ -293,15 +306,40 @@ pub async fn precheck_already_downloaded(
     model: &str,
     models_dir: &Path,
 ) -> bool {
-    if let Some(out) = run_cli_json(cli, &strata_launch_plan_args(family, model)).await {
+    let mut env = std::collections::BTreeMap::new();
+    env.insert(
+        "STRATA_SETTINGS_FILE".to_string(),
+        models_dir
+            .join(".strata-data-settings.json")
+            .to_string_lossy()
+            .into_owned(),
+    );
+    env.insert(
+        "STRATA_DATA_DIR".to_string(),
+        models_dir.to_string_lossy().into_owned(),
+    );
+    if let Some(out) = run_cli_json(
+        cli,
+        &strata_launch_plan_args_in_dir(family, model, models_dir),
+        &env,
+    )
+    .await
+    {
         if let Ok(plan) = parse_strata_launch_plan(&out) {
-            return !plan.needs_download;
+            if plan.needs_download {
+                return false;
+            }
+            if let Some(folder) = plan.model_folder.as_deref() {
+                if Path::new(folder).starts_with(models_dir) {
+                    return true;
+                }
+            }
         }
     }
     if !models_dir.is_dir() {
         return false;
     }
-    if let Some(out) = run_cli_json(cli, &strata_scan_args(models_dir)).await {
+    if let Some(out) = run_cli_json(cli, &strata_scan_args(models_dir), &env).await {
         if let Ok(summary) = parse_strata_scan_json(&out) {
             return scan_summary_already_complete(&summary);
         }

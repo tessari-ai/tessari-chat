@@ -28,6 +28,7 @@ pub mod strata_catalog;
 mod strata_config;
 pub mod strata_download;
 pub mod strata_download_stream;
+pub mod strata_engine;
 pub mod strata_group;
 pub mod strata_models;
 pub mod strata_plan;

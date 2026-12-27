@@ -14,32 +14,28 @@ use super::strata::{StrataDrafting, StrataOptions};
 /// (`~/.local/bin/strata` per the Strata installer docs), then `strata` on
 /// `PATH`.
 pub fn resolve_strata() -> Option<PathBuf> {
-    if let Ok(custom) = std::env::var("TESSARI_CHAT_STRATA") {
-        let path = PathBuf::from(custom);
-        if path.is_file() {
-            return Some(path);
-        }
-    }
+    let engines_root = super::strata_engine::default_managed_engines_root();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let path_env = std::env::var_os("PATH");
+    let env_override = std::env::var_os("TESSARI_CHAT_STRATA");
     let bundled = PathBuf::from("/Applications/Strata.app/Contents/Resources/control/bin/strata");
-    if bundled.is_file() {
-        return Some(bundled);
+    if let Some(found) = super::strata_engine::resolve_strata_with(
+        &engines_root,
+        home.as_deref(),
+        path_env.as_deref(),
+        env_override,
+        &bundled,
+    ) {
+        return Some(found);
     }
-    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
-        let terminal = home.join(".local/bin/strata");
-        if terminal.is_file() {
-            return Some(terminal);
-        }
-        #[cfg(target_os = "windows")]
-        {
-            let windows = home.join("AppData/Local/Programs/Strata/strata.exe");
-            if windows.is_file() {
-                return Some(windows);
-            }
+    #[cfg(target_os = "windows")]
+    if let Some(h) = &home {
+        let windows = h.join("AppData/Local/Programs/Strata/strata.exe");
+        if windows.is_file() {
+            return Some(windows);
         }
     }
-    // GUI launches inherit a minimal PATH (LaunchServices) -- search the
-    // standard locations in addition to the PATH.
-    super::paths::system_binary(&["strata", "strata.exe"])
+    None
 }
 
 pub(super) fn cli_launch_args(

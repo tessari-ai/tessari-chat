@@ -154,6 +154,11 @@ async fn run_install(
     let mut cmd = tokio::process::Command::new(&program);
     cmd.args(&args)
         .current_dir(&models_dir)
+        .env(
+            "STRATA_SETTINGS_FILE",
+            models_dir.join(".strata-data-settings.json"),
+        )
+        .env("STRATA_DATA_DIR", &models_dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

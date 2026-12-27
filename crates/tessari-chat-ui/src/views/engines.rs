@@ -9,6 +9,8 @@ use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::Input;
 use gpui_component::{h_flex, v_flex, Disableable};
 
+mod strata_buttons;
+
 use super::models::model_section_label;
 use super::RootView;
 
@@ -412,6 +414,7 @@ fn provider_rows(
                         },
                     )),
             )
+            .child(strata_buttons::strata_engine_buttons(this, theme, cx))
             .into_any_element(),
     );
     rows

@@ -126,10 +126,30 @@ async fn precheck_skips_only_when_plan_or_offline_scan_says_complete() {
         ),
     );
     let missing_target = root.join("nonexistent-target");
-    assert!(precheck_already_downloaded(&cli1, "qwen4-35b-a3b", "Compact", &missing_target).await);
+    assert!(
+        !precheck_already_downloaded(&cli1, "qwen4-35b-a3b", "Compact", &missing_target).await,
+        "plan reporting model complete ONLY in a foreign folder must NOT skip our target download"
+    );
     assert!(
         !missing_target.exists(),
         "precheck must not create target folder"
+    );
+
+    let local_plan = PLAN_COMPLETE.replace(
+        "/opt/work/llms/strata/models/qwen4-35b-a3b",
+        &missing_target.to_string_lossy(),
+    );
+    let cli1_local = write_fake_cli(
+        &root,
+        "cli1-local.sh",
+        &format!(
+            "#!/bin/sh\nif [ \"$1\" = \"launch\" ]; then printf '%s\\n' '{}'; exit 0; fi\nexit 9\n",
+            local_plan.replace('\'', "")
+        ),
+    );
+    assert!(
+        precheck_already_downloaded(&cli1_local, "qwen4-35b-a3b", "Compact", &missing_target).await,
+        "model already in our target folder per plan is idempotent without creating folders"
     );
 
     let cli2 = write_fake_cli(

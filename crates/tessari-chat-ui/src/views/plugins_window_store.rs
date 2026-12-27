@@ -136,6 +136,12 @@ impl ChatStore for PluginsWindowStore {
     async fn install_mlx(&self) -> std::result::Result<Vec<crate::app::EngineItem>, String> {
         self.inner.install_mlx().await
     }
+    async fn install_strata_engine(&self) -> std::result::Result<String, String> {
+        self.inner.install_strata_engine().await
+    }
+    async fn update_strata_engine(&self) -> std::result::Result<String, String> {
+        self.inner.update_strata_engine().await
+    }
     async fn ollama_status(&self) -> std::result::Result<(bool, bool, Vec<String>), String> {
         self.inner.ollama_status().await
     }
