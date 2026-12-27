@@ -1,7 +1,7 @@
 //! DB row representations (exact copies of what is stored).
 
 use serde::{Deserialize, Serialize};
-use tessari_chat_core::chats::ExecutionStrategy;
+use tessari_chat_core::chats::{ChatMode, ExecutionStrategy};
 use tessari_chat_types::RemoteTarget;
 
 fn default_execution_strategy_str() -> String {
@@ -10,6 +10,14 @@ fn default_execution_strategy_str() -> String {
 
 fn is_local_strategy_str(s: &str) -> bool {
     s == ExecutionStrategy::Local.as_str()
+}
+
+fn default_chat_mode_str() -> String {
+    ChatMode::Chat.as_str().to_string()
+}
+
+fn is_chat_mode_str(s: &str) -> bool {
+    s == ChatMode::Chat.as_str()
 }
 
 /// Stored chat row.
@@ -41,6 +49,12 @@ pub(crate) struct ChatEntity {
     /// Persisted remote SSH working location (`None` = local machine).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remote_target: Option<RemoteTarget>,
+    /// Per-chat `Chat`/`Coding` mode (`chat` default, omitted for `chat`).
+    #[serde(
+        default = "default_chat_mode_str",
+        skip_serializing_if = "is_chat_mode_str"
+    )]
+    pub chat_mode: String,
 }
 
 /// Stored project row (a named group of chats).

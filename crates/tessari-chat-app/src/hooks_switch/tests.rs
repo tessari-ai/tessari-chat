@@ -55,6 +55,7 @@ async fn test_master_switch_off_suppresses_fire_and_on_restores_it() {
     let t = TempDir::new("master-fire");
     let h = test_handle(&t.0);
     let cid = ChatId::new();
+    h.set_chat_hooks_allowed(cid, true);
 
     let on_edit = h.fire(cid, pre_edit_input(&t.0)).await;
     assert!(
@@ -114,6 +115,7 @@ async fn test_persist_emissions_skips_context_kind_and_keeps_notice_and_blocked(
         .await
         .unwrap_or_else(|e| panic!("create chat: {e}"));
     let h = HookRuntimeHandle::default();
+    h.set_chat_hooks_allowed(chat.id(), true);
 
     let emissions = vec![
         HookEmission {

@@ -93,6 +93,10 @@ async fn compact_chat_on_tokio(
     if let Some((ref svc, ref root)) = hook_plugins {
         let _ = hook_handle.refresh(svc, root).await;
     }
+    match chats.get_chat(chat_id).await {
+        Ok(c) => hook_handle.set_chat_hooks_allowed(chat_id, c.chat_mode().hooks_enabled()),
+        Err(_) => hook_handle.set_chat_hooks_allowed(chat_id, false),
+    }
     if !hook_handle.is_empty() {
         let cwd = chats
             .get_chat(chat_id)

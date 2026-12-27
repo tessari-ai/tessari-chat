@@ -68,6 +68,7 @@ fn sh3_remote_target_entity_serde_legacy_default_and_validation() {
         project_id: None,
         working_dir: None,
         execution_strategy: ExecutionStrategy::Local.as_str().to_string(),
+        chat_mode: "chat".to_string(),
         worktree_dir: None,
         remote_target: Some(rt.clone()),
     };

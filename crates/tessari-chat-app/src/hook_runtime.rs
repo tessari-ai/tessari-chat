@@ -107,6 +107,7 @@ pub(crate) struct HookRuntimeInner {
     pub(crate) flags: Mutex<BTreeMap<ChatId, HookSessionState>>, // bgv-allow(shared-map-lock): per-chat hook flags, sync guard scoped and dropped before every .await, key lookup only
     pub(crate) loaded: Mutex<BTreeMap<ChatId, LoadedContextTracker>>, // bgv-allow(shared-map-lock): per-chat loaded skill tracker, sync guard scoped and dropped before every .await
     pub(crate) started: Mutex<HashSet<ChatId>>,
+    pub(crate) chat_hooks_allowed: Mutex<BTreeMap<ChatId, bool>>, // bgv-allow(shared-map-lock): per-chat hook mode flag, sync guard scoped and dropped before every .await, single-key lookup/update only
 }
 
 impl Default for HookRuntimeInner {
@@ -118,6 +119,7 @@ impl Default for HookRuntimeInner {
             flags: Mutex::default(),
             loaded: Mutex::default(),
             started: Mutex::default(),
+            chat_hooks_allowed: Mutex::default(),
         }
     }
 }
@@ -149,6 +151,34 @@ impl HookRuntimeHandle {
 
     pub(crate) fn hooks_enabled(&self) -> bool {
         self.inner.enabled.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn set_chat_hooks_allowed(&self, chat_id: ChatId, allowed: bool) {
+        if let Ok(mut m) = self.inner.chat_hooks_allowed.lock() {
+            if m.len() < MAX_TRACKED_CHATS || m.contains_key(&chat_id) {
+                m.insert(chat_id, allowed);
+            }
+        }
+        if !allowed {
+            if let Ok(mut m) = self.inner.flags.lock() {
+                m.remove(&chat_id);
+            }
+            if let Ok(mut m) = self.inner.loaded.lock() {
+                m.remove(&chat_id);
+            }
+            if let Ok(mut s) = self.inner.started.lock() {
+                s.remove(&chat_id);
+            }
+        }
+    }
+
+    pub(crate) fn chat_hooks_allowed(&self, chat_id: ChatId) -> bool {
+        self.inner
+            .chat_hooks_allowed
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&chat_id).copied())
+            .unwrap_or(false)
     }
 
     pub(crate) async fn refresh(&self, svc: &PluginsService, plugins_root: &Path) -> usize {
@@ -254,7 +284,7 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn try_mark_session_started(&self, chat_id: ChatId) -> bool {
-        if !self.hooks_enabled() {
+        if !self.hooks_enabled() || !self.chat_hooks_allowed(chat_id) {
             return false;
         }
         if let Ok(mut set) = self.inner.started.lock() {
@@ -275,7 +305,7 @@ impl HookRuntimeHandle {
         output: &str,
         failed: bool,
     ) {
-        if self.is_empty() || !self.hooks_enabled() {
+        if self.is_empty() || !self.hooks_enabled() || !self.chat_hooks_allowed(chat_id) {
             return;
         }
         if let Ok(mut map) = self.inner.loaded.lock() {
@@ -292,7 +322,11 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn record_injected_skill(&self, chat_id: ChatId, skill_name: &str) {
-        if self.is_empty() || !self.hooks_enabled() || skill_name.trim().is_empty() {
+        if self.is_empty()
+            || !self.hooks_enabled()
+            || skill_name.trim().is_empty()
+            || !self.chat_hooks_allowed(chat_id)
+        {
             return;
         }
         if let Ok(mut map) = self.inner.loaded.lock() {
@@ -306,7 +340,7 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) fn seed_injected_skills_from_messages(&self, chat_id: ChatId, chat: &Chat) {
-        if self.is_empty() || !self.hooks_enabled() {
+        if self.is_empty() || !self.hooks_enabled() || !self.chat_hooks_allowed(chat_id) {
             return;
         }
         let names: Vec<String> = chat
@@ -321,7 +355,7 @@ impl HookRuntimeHandle {
     }
 
     pub(crate) async fn fire(&self, chat_id: ChatId, input: HookEventInput) -> HookOutcome {
-        if !self.hooks_enabled() {
+        if !self.hooks_enabled() || !self.chat_hooks_allowed(chat_id) {
             return HookOutcome::default();
         }
         let snapshot = self.snapshot();
@@ -389,7 +423,7 @@ impl HookRuntimeHandle {
         chat_id: ChatId,
         emissions: &[HookEmission],
     ) -> bool {
-        if !self.hooks_enabled() {
+        if !self.hooks_enabled() || !self.chat_hooks_allowed(chat_id) {
             return false;
         }
         let mut wrote = false;

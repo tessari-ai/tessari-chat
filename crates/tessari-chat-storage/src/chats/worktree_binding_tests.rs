@@ -63,6 +63,7 @@ fn wt1_local_entity_json_omits_strategy_key_on_disk() {
         project_id: None,
         working_dir: Some("/repo".to_string()),
         execution_strategy: ExecutionStrategy::Local.as_str().to_string(),
+        chat_mode: "chat".to_string(),
         worktree_dir: None,
         remote_target: None,
     };

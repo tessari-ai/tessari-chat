@@ -1,5 +1,7 @@
 //! Chat persistence domain.
 
+#[cfg(test)]
+mod chat_mode_binding_tests;
 mod entity;
 #[cfg(test)]
 mod memory;

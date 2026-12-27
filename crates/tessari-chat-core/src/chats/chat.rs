@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use tessari_chat_types::{ChatId, ProjectId, RemoteTarget};
 
-use super::{ChatMessage, ExecutionStrategy};
+use super::{ChatMessage, ChatMode, ExecutionStrategy};
 
 /// Default title used when a conversation has no explicit title yet.
 pub const UNTITLED_CHAT: &str = "New chat";
@@ -22,6 +22,7 @@ pub struct Chat {
     execution_strategy: ExecutionStrategy,
     worktree_dir: Option<String>,
     remote_target: Option<RemoteTarget>,
+    chat_mode: ChatMode,
 }
 
 impl Chat {
@@ -38,6 +39,7 @@ impl Chat {
             execution_strategy: ExecutionStrategy::default(),
             worktree_dir: None,
             remote_target: None,
+            chat_mode: ChatMode::default(),
         }
     }
 
@@ -62,6 +64,7 @@ impl Chat {
             execution_strategy: ExecutionStrategy::default(),
             worktree_dir: None,
             remote_target: None,
+            chat_mode: ChatMode::default(),
         }
     }
 
@@ -178,6 +181,16 @@ impl Chat {
     /// Sets or clears the remote SSH working location on the aggregate.
     pub fn set_remote_target(&mut self, target: Option<RemoteTarget>) {
         self.remote_target = target;
+    }
+
+    /// Returns the chat's `Chat` / `Coding` mode (`Chat` by default).
+    pub fn chat_mode(&self) -> ChatMode {
+        self.chat_mode
+    }
+
+    /// Sets the chat's `Chat` / `Coding` mode on the aggregate.
+    pub fn set_chat_mode(&mut self, mode: ChatMode) {
+        self.chat_mode = mode;
     }
 }
 

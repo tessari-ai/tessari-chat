@@ -391,6 +391,13 @@ impl ChatStore for StorageStore {
     ) -> Result<Chat, String> {
         StorageStore::set_chat_worktree_binding_impl(self, chat_id, strat, wdir).await
     }
+    async fn set_chat_mode(
+        &self,
+        chat_id: ChatId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> Result<Chat, String> {
+        StorageStore::set_chat_mode_impl(self, chat_id, mode).await
+    }
     async fn set_chat_remote_target(
         &self,
         chat_id: ChatId,

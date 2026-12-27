@@ -91,16 +91,27 @@ async fn pg6_bgv_live_fixture_gates_block_enabled_write_and_skip_disabled() {
         .await
         .unwrap_or_else(|e| panic!("chat: {e}"));
     let mut saw_blocked_hook_row = false;
+    let mut saw_rust_refs_refusal = false;
     for m in chat1_after.messages() {
         if let Some((n, _, out)) = parse_stored_tool_result(m.content()) {
             if n == "plugin_hook" && out.starts_with("blocked:") {
                 saw_blocked_hook_row = true;
+            }
+            if out.contains("concurrency-primitives.md")
+                && out.contains("project-structure-canon.md")
+                && out.contains("async-patterns.md")
+            {
+                saw_rust_refs_refusal = true;
             }
         }
     }
     assert!(
         saw_blocked_hook_row,
         "hook firing surfaced as blocked hook message in chat"
+    );
+    assert!(
+        saw_rust_refs_refusal,
+        "blocked write names all three required Rust reference files"
     );
     let blocks = tessari_chat_ui::tool_blocks::build_turn_blocks(chat1_after.messages());
     assert!(blocks.iter().any(|b| matches!(b, tessari_chat_ui::tool_blocks::TurnBlock::ToolGroup(g) if g.calls.iter().any(|c| c.name == "plugin_hook" && hook_row_status_label(c) == "blocked"))));

@@ -188,11 +188,16 @@ pub(crate) async fn new_chat_with_dir(storage: &Storage, working_dir: &Path) -> 
         .create_chat(Some("hook test chat".to_string()), None)
         .await
         .unwrap_or_else(|e| panic!("create chat: {e}"));
-    storage
+    let with_dir = storage
         .chats()
         .set_chat_working_dir(chat.id(), working_dir.to_string_lossy().into_owned())
         .await
-        .unwrap_or_else(|e| panic!("set working dir: {e}"))
+        .unwrap_or_else(|e| panic!("set working dir: {e}"));
+    storage
+        .chats()
+        .set_chat_mode(with_dir.id(), tessari_chat_core::chats::ChatMode::Coding)
+        .await
+        .unwrap_or_else(|e| panic!("set Coding mode for hook test: {e}"))
 }
 
 pub(crate) async fn run_turn(

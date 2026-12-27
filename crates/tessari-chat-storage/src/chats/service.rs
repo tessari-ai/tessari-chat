@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tessari_chat_core::chats::{Chat, ChatMessage, ChatProject, ExecutionStrategy, Role};
+use tessari_chat_core::chats::{Chat, ChatMessage, ChatMode, ChatProject, ExecutionStrategy, Role};
 use tessari_chat_types::{ChatId, MessageId, ProjectId, RemoteTarget};
 
 use super::{ChatEntity, ChatRepository, MessageEntity, ProjectEntity};
@@ -52,6 +52,7 @@ impl ChatService {
             project_id: project_id.map(|id| id.to_string()),
             working_dir: inherited_dir,
             execution_strategy: ExecutionStrategy::default().as_str().to_string(),
+            chat_mode: ChatMode::default().as_str().to_string(),
             worktree_dir: None,
             remote_target: None,
         };
@@ -122,6 +123,7 @@ impl ChatService {
             execution_strategy: chat.execution_strategy().as_str().to_string(),
             worktree_dir: chat.worktree_dir().map(str::to_string),
             remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
         };
         self.repository.save_chat(&updated).await?;
         Ok(message)
@@ -177,6 +179,7 @@ impl ChatService {
             execution_strategy: chat.execution_strategy().as_str().to_string(),
             worktree_dir: chat.worktree_dir().map(str::to_string),
             remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
         };
         self.repository.save_chat(&updated).await?;
         Self::entity_to_chat(updated, chat.messages().to_vec())
@@ -223,6 +226,7 @@ impl ChatService {
             execution_strategy: chat.execution_strategy().as_str().to_string(),
             worktree_dir: chat.worktree_dir().map(str::to_string),
             remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
         };
         self.repository.save_chat(&updated).await?;
         Self::entity_to_chat(updated, chat.messages().to_vec())
@@ -247,6 +251,27 @@ impl ChatService {
             execution_strategy: chat.execution_strategy().as_str().to_string(),
             worktree_dir: chat.worktree_dir().map(str::to_string),
             remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
+        };
+        self.repository.save_chat(&updated).await?;
+        Self::entity_to_chat(updated, chat.messages().to_vec())
+    }
+
+    /// Persists the `Chat` or `Coding` mode for a chat.
+    pub async fn set_chat_mode(&self, chat_id: ChatId, mode: ChatMode) -> Result<Chat> {
+        let mut chat = self.load_chat(chat_id).await?;
+        chat.set_chat_mode(mode);
+        let updated = ChatEntity {
+            id: chat.id().to_string(),
+            title: chat.title().to_string(),
+            created_at_millis: system_to_millis(chat.created_at())?,
+            updated_at_millis: now_millis()?,
+            project_id: chat.project_id().map(|id| id.to_string()),
+            working_dir: chat.working_dir().map(str::to_string),
+            execution_strategy: chat.execution_strategy().as_str().to_string(),
+            worktree_dir: chat.worktree_dir().map(str::to_string),
+            remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
         };
         self.repository.save_chat(&updated).await?;
         Self::entity_to_chat(updated, chat.messages().to_vec())
@@ -277,6 +302,7 @@ impl ChatService {
             execution_strategy: chat.execution_strategy().as_str().to_string(),
             worktree_dir: chat.worktree_dir().map(str::to_string),
             remote_target: chat.remote_target().cloned(),
+            chat_mode: chat.chat_mode().as_str().to_string(),
         };
         self.repository.save_chat(&updated).await?;
         Self::entity_to_chat(updated, chat.messages().to_vec())
@@ -403,6 +429,7 @@ impl ChatService {
             ExecutionStrategy::from_token(&entity.execution_strategy),
             entity.worktree_dir,
         );
+        chat.set_chat_mode(ChatMode::from_token(&entity.chat_mode));
         if let Some(rt) = entity.remote_target {
             let rt = RemoteTarget::new(rt.host_id, rt.remote_dir)
                 .map_err(|e| crate::Error::Decode(e.to_string()))?;

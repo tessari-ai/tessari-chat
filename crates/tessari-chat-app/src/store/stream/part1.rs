@@ -124,6 +124,7 @@ impl StorageStore {
                 }
             }
             send(Ok(StreamEvent::Chat(chat.clone())));
+            hook_handle.set_chat_hooks_allowed(chat_id, chat.chat_mode().hooks_enabled());
             if let Some(svc) = &hook_plugins_svc {
                 let _ = hook_handle.refresh(svc, &hook_plugins_root).await;
             }

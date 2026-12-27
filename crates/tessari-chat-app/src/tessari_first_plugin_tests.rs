@@ -15,6 +15,21 @@ use super::hook_test_support::{
 const RULES_BYTES: &[u8] = include_bytes!("test_fixtures/bgv_tessari_hooks.json");
 const LIVE_ROOT: &str = "/opt/work/code/ai-agent-framework";
 
+fn expected_rule_count() -> usize {
+    let raw = std::str::from_utf8(RULES_BYTES).unwrap_or("");
+    let (rules, warnings) = tessari_chat_infrastructure::plugins::hooks::parse_rules_json(raw);
+    assert!(
+        warnings.is_empty(),
+        "fixture rules parse without warnings: {warnings:?}"
+    );
+    assert!(
+        rules.len() <= 8,
+        "lean hook set ceiling exceeded: {}",
+        rules.len()
+    );
+    rules.len()
+}
+
 fn seed_profile(cwd: &Path) {
     write_file(
         &cwd.join(".bgv/05_project_profile.md"),
@@ -162,11 +177,11 @@ async fn tessari_portable_plugin_overlay_in_place_and_hooks_isolated() {
         "plugin command body rendered: {rendered}"
     );
 
-    // 81 declarative rules load; untrusted external command hooks contribute 0 active units.
+    // Reduced declarative rules load; untrusted external command hooks contribute 0 active units.
     assert_eq!(
         store.refresh_hook_runtime().await,
-        81,
-        "81 declarative rules active and 0 untrusted command hooks active"
+        expected_rule_count(),
+        "reduced declarative rules active and 0 untrusted command hooks active"
     );
 
     let cwd = t.0.join("work");
@@ -194,7 +209,7 @@ async fn tessari_portable_plugin_overlay_in_place_and_hooks_isolated() {
     assert_eq!(
         store.refresh_hook_runtime().await,
         0,
-        "disabled plugin unloads all 81 declarative rules (activation isolation)"
+        "disabled plugin unloads all declarative rules (activation isolation)"
     );
     assert!(
         plug.join(".tessari-plugin/hooks.json").is_file(),
@@ -253,8 +268,8 @@ async fn tessari_live_bgv_plugin_path_smoke() {
     assert_eq!(parsed.name, "bgv-ai-agent-framework");
     assert_eq!(
         parsed.declarative_rules_raw.len(),
-        81,
-        "81 declarative rules parsed from live tessariHooks"
+        expected_rule_count(),
+        "reduced declarative rules parsed from live tessariHooks"
     );
     assert!(
         parsed.command_hooks.is_empty(),
@@ -334,8 +349,8 @@ async fn tessari_live_bgv_plugin_path_smoke() {
 
     assert_eq!(
         store.refresh_hook_runtime().await,
-        81,
-        "all 81 declarative rules from live .tessari-plugin/hooks.json active and 0 untrusted command hooks"
+        expected_rule_count(),
+        "all reduced declarative rules from live .tessari-plugin/hooks.json active and 0 untrusted command hooks"
     );
 
     let cwd = t.0.join("work");

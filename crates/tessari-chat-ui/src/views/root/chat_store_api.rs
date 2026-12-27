@@ -248,6 +248,15 @@ pub trait ChatStore: Send + Sync {
         chat_id: ChatId,
         working_dir: String,
     ) -> std::result::Result<Chat, String>;
+    /// Persists per-chat `Chat` (`hooks off`) or `Coding` (`hooks on`) mode (default: unavailable).
+    async fn set_chat_mode(
+        &self,
+        chat_id: ChatId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> std::result::Result<Chat, String> {
+        let _ = (chat_id, mode);
+        Err("chat mode persistence is unavailable in this store".to_string())
+    }
     /// Sets the chat's execution strategy and recorded worktree directory (default: unavailable).
     async fn set_chat_worktree_binding(
         &self,

@@ -24,6 +24,7 @@ async fn w1ux_epoch_updated_at_falls_back_to_created_at() {
         project_id: None,
         working_dir: None,
         execution_strategy: "local".to_string(),
+        chat_mode: "chat".to_string(),
         worktree_dir: None,
         remote_target: None,
     };

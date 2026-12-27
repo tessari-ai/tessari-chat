@@ -42,6 +42,22 @@ impl StorageStore {
             .map_err(|error| error.to_string())
     }
 
+    pub(crate) async fn set_chat_mode_impl(
+        &self,
+        chat_id: ChatId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> std::result::Result<Chat, String> {
+        let updated = self
+            .services
+            .chats
+            .set_chat_mode(chat_id, mode)
+            .await
+            .map_err(|error| error.to_string())?;
+        self.hook_handle
+            .set_chat_hooks_allowed(chat_id, mode.hooks_enabled());
+        Ok(updated)
+    }
+
     pub(crate) async fn set_chat_remote_target_impl(
         &self,
         chat_id: ChatId,

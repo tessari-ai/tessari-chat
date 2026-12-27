@@ -139,6 +139,7 @@ mod tests {
             project_id: None,
             working_dir: None,
             execution_strategy: ExecutionStrategy::default().as_str().to_string(),
+            chat_mode: "chat".to_string(),
             worktree_dir: None,
             remote_target: None,
         }
