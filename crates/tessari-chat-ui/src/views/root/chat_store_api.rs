@@ -200,7 +200,7 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<Vec<crate::app::EngineItem>, String>;
     /// The newest installable version of a manifest provider.
     async fn provider_latest_tag(&self, id: String) -> std::result::Result<String, String>;
-    /// Installs the MLX runtime (pip, user site) and returns the registry.
+    /// Installs or adopts the MLX Python runtime and returns the registry.
     async fn install_mlx(&self) -> std::result::Result<Vec<crate::app::EngineItem>, String>;
     /// Ollama presence: (CLI installed, server answering, served models).
     async fn ollama_status(&self) -> std::result::Result<(bool, bool, Vec<String>), String>;

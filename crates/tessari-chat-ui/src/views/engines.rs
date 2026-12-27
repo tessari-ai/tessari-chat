@@ -261,7 +261,7 @@ fn provider_rows(
     // MLX row: runtime install via pip, or the installed state.
     let mlx_installed = this.state.engines.iter().find(|engine| engine.id == "mlx");
     let mlx_status = mlx_installed.map_or_else(
-        || "Runtime not registered — Install runs pip (user site)".to_string(),
+        || "Runtime not detected - click Install to set up mlx-lm".to_string(),
         |engine| format!("Installed · {}", engine.version),
     );
     let mlx_row = h_flex()
@@ -289,7 +289,7 @@ fn provider_rows(
                     div()
                         .text_xs()
                         .text_color(t.text_secondary)
-                        .child("Apple Silicon runtime for MLX model folders (mlx_lm.server)"),
+                        .child("Apple Silicon runtime for MLX model folders (managed venv or Python >=3.11 with mlx-lm)"),
                 ),
         )
         .child(

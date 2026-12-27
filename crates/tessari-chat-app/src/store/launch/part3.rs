@@ -293,42 +293,8 @@ impl StorageStore {
     pub(crate) async fn install_mlx_impl(
         &self,
     ) -> std::result::Result<Vec<tessari_chat_ui::EngineItem>, String> {
-        let engines = self.services.engines.clone();
-        bridge(async move {
-            let status = tokio::process::Command::new("python3")
-                .args(["-m", "pip", "install", "--user", "-U", "mlx-lm"])
-                .status()
-                .await
-                .map_err(|error| format!("pip launch: {error}"))?;
-            if !status.success() {
-                return Err(format!("pip install mlx-lm exited with {status}"));
-            }
-            let version = tokio::process::Command::new("python3")
-                .args([
-                    "-c",
-                    "import importlib.metadata as m; print(m.version('mlx-lm'))",
-                ])
-                .output()
-                .await
-                .map_err(|error| format!("mlx-lm version probe: {error}"))?;
-            let version = String::from_utf8_lossy(&version.stdout).trim().to_string();
-            if version.is_empty() {
-                return Err("mlx-lm installed but its version did not probe".to_string());
-            }
-            engines
-                .register(
-                    "mlx".to_string(),
-                    tessari_chat_storage::engines::EngineKind::Language,
-                    format!("mlx-lm {version}"),
-                    String::new(),
-                    "pip (python3 -m pip install --user mlx-lm)".to_string(),
-                )
-                .await
-                .map_err(|error| error.to_string())?;
-            engines.list().await.map_err(|error| error.to_string())
-        })
-        .await
-        .map(|rows| rows.into_iter().map(to_engine_item).collect())
+        self.install_mlx_with_mlx_deps(tessari_chat_infrastructure::engines::MlxInstallDeps::real())
+            .await
     }
 
     pub(crate) async fn save_remote_engine_impl(

@@ -15,6 +15,9 @@ mod llamacpp;
 pub mod manifest;
 mod manifest_turboquant;
 mod mlx;
+pub mod mlx_installer;
+pub mod mlx_runtime;
+pub mod mlx_runtime_io;
 mod openai;
 pub mod paths;
 mod registry;
@@ -75,6 +78,13 @@ pub use install::{
 };
 pub use llamacpp::LlamaCppEngine;
 pub use mlx::{resolve_python, MlxEngine};
+pub use mlx_installer::{
+    install_mlx_runtime_with, resolve_mlx_runtime, resolve_mlx_runtime_with, MlxInstallOutcome,
+};
+pub use mlx_runtime::{MlxInstallPlan, MlxPythonInfo, PythonProbe};
+pub use mlx_runtime_io::{
+    MlxCommandRunner, MlxInstallDeps, MlxRuntimeProbe, ProcessMlxRunner, RealMlxProbe,
+};
 pub use openai::OpenAiCompatibleEngine;
 pub use registry::EngineRegistry;
 pub use strata::{resolve_strata, StrataDrafting, StrataEngine, StrataOptions};

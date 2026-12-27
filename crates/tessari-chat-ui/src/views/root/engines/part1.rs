@@ -66,7 +66,7 @@ impl RootView {
         .detach();
     }
 
-    /// Installs the MLX runtime (pip user site); the registry reloads on
+    /// Installs or adopts the MLX Python runtime; the registry reloads on
     /// completion.
     pub(crate) fn install_mlx_engine(&mut self, cx: &mut Context<Self>) {
         self.dispatch(Message::EngineBusy(true), cx);

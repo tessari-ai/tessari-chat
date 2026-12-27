@@ -403,10 +403,10 @@ impl StorageStore {
     pub(crate) async fn load_engines_impl(
         &self,
     ) -> std::result::Result<Vec<tessari_chat_ui::EngineItem>, String> {
-        let engines = self.services.engines.clone();
-        bridge(async move { engines.list().await.map_err(|error| error.to_string()) })
-            .await
-            .map(|rows| rows.into_iter().map(to_engine_item).collect())
+        self.load_engines_with_mlx_deps(
+            tessari_chat_infrastructure::engines::MlxInstallDeps::real(),
+        )
+        .await
     }
 
     /// The newest installable version of a manifest provider — the label the

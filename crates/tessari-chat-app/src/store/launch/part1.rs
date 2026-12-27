@@ -316,9 +316,11 @@ impl StorageStore {
                     if !cfg!(target_os = "macos") {
                         return Err("the MLX engine runs on macOS (Apple Silicon) only".to_string());
                     }
-                    let python = tessari_chat_infrastructure::engines::resolve_python()
+                    let python = tessari_chat_infrastructure::engines::resolve_mlx_runtime(&engines_root)
+                        .await
+                        .map(|info| info.python)
                         .ok_or_else(|| {
-                            "python3 not found on PATH (set TESSARI_CHAT_PYTHON)".to_string()
+                            "no Python runtime with mlx-lm >=3.11 found (use Install on Engines -> MLX)".to_string()
                         })?;
                     // mlx_lm wants the model directory; a picked weights file
                     // resolves to its parent.

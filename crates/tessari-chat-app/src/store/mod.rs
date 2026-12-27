@@ -29,6 +29,8 @@ pub(crate) mod launch_2;
 pub(crate) mod launch_3;
 #[path = "launch/part4.rs"]
 pub(crate) mod launch_4;
+#[path = "launch/mlx_runtime.rs"]
+pub(crate) mod launch_mlx;
 #[cfg(test)]
 #[path = "load_routing_tests_module.rs"]
 mod load_routing_tests;
