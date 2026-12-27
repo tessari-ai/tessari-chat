@@ -37,6 +37,7 @@ pub(crate) fn effort_menu(
         .unwrap_or_else(|| "No model loaded".to_string());
     let mut card = v_flex()
         .id("effort-menu")
+        .debug_selector(|| "effort-menu".to_string())
         .absolute()
         .bottom(px(84.0))
         .left(px(12.0))
@@ -178,7 +179,7 @@ pub(crate) fn effort_menu(
                 })),
         );
     }
-    card.into_any_element()
+    crate::views::chat_chrome::popup_surface(card, theme)
 }
 
 /// The mode menu: titled rows with an icon, a subtitle and a shortcut-style
@@ -216,90 +217,90 @@ pub(crate) fn mode_menu(
             crate::app::ComposerMode::Auto,
         ),
     ];
-    v_flex()
-        .id("mode-menu")
-        .absolute()
-        .bottom(px(84.0))
-        .left(px(12.0))
-        .w(px(340.0))
-        .rounded(px(theme.radius_card))
-        .border_1()
-        .border_color(t.border)
-        .bg(t.surface_raised)
-        .p_1()
-        .gap(px(2.0))
-        .children(MODES.into_iter().map(|(icon, title, subtitle, mode)| {
-            let selected = this.state.mode == mode;
-            h_flex()
-                .id(gpui::SharedString::from(format!("mode-{title}")))
-                .role(gpui::Role::Button)
-                .cursor_pointer()
-                .rounded(px(theme.radius_interactive))
-                .px_2p5()
-                .py_2()
-                .items_center()
-                .gap(px(theme.space_2))
-                .bg(if selected {
-                    t.surface_hover
-                } else {
-                    gpui::transparent_black()
-                })
-                .child(
-                    div()
-                        .w(px(24.0))
-                        .flex_none()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_xl()
-                        .text_color(if selected { t.accent } else { t.text_secondary })
-                        .child(icon),
-                )
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap(px(1.0))
-                        .child(
-                            div()
-                                .text_sm()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(t.text_primary)
-                                .child(title),
-                        )
-                        .child(div().text_xs().text_color(t.text_secondary).child(subtitle)),
-                )
-                .child(
-                    h_flex()
-                        .flex_none()
-                        .items_center()
-                        .gap(px(theme.space_2))
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(t.text_secondary)
-                                .child(match mode {
-                                    crate::app::ComposerMode::ChatOnly => "1",
-                                    crate::app::ComposerMode::AskFirst => "2",
-                                    crate::app::ComposerMode::ReadOnly => "3",
-                                    crate::app::ComposerMode::Auto => "4",
-                                }),
-                        )
-                        .children(
-                            selected.then(|| {
+    let card =
+        v_flex()
+            .id("mode-menu")
+            .debug_selector(|| "mode-menu".to_string())
+            .absolute()
+            .bottom(px(84.0))
+            .left(px(12.0))
+            .w(px(340.0))
+            .rounded(px(theme.radius_card))
+            .border_1()
+            .border_color(t.border)
+            .bg(t.surface_raised)
+            .p_1()
+            .gap(px(2.0))
+            .children(MODES.into_iter().map(|(icon, title, subtitle, mode)| {
+                let selected = this.state.mode == mode;
+                h_flex()
+                    .id(gpui::SharedString::from(format!("mode-{title}")))
+                    .role(gpui::Role::Button)
+                    .cursor_pointer()
+                    .rounded(px(theme.radius_interactive))
+                    .px_2p5()
+                    .py_2()
+                    .items_center()
+                    .gap(px(theme.space_2))
+                    .bg(if selected {
+                        t.surface_hover
+                    } else {
+                        gpui::transparent_black()
+                    })
+                    .child(
+                        div()
+                            .w(px(24.0))
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_xl()
+                            .text_color(if selected { t.accent } else { t.text_secondary })
+                            .child(icon),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap(px(1.0))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(t.text_primary)
+                                    .child(title),
+                            )
+                            .child(div().text_xs().text_color(t.text_secondary).child(subtitle)),
+                    )
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .items_center()
+                            .gap(px(theme.space_2))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(t.text_secondary)
+                                    .child(match mode {
+                                        crate::app::ComposerMode::ChatOnly => "1",
+                                        crate::app::ComposerMode::AskFirst => "2",
+                                        crate::app::ComposerMode::ReadOnly => "3",
+                                        crate::app::ComposerMode::Auto => "4",
+                                    }),
+                            )
+                            .children(selected.then(|| {
                                 div().text_sm().text_color(t.text_primary).child("\u{2713}")
-                            }),
-                        ),
-                )
-                .on_mouse_down(
-                    gpui::MouseButton::Left,
-                    cx.listener(move |this, _event, _window, cx| {
-                        this.dispatch(Message::SetMode(mode), cx);
-                        cx.stop_propagation();
-                    }),
-                )
-        }))
-        .into_any_element()
+                            })),
+                    )
+                    .on_mouse_down(
+                        gpui::MouseButton::Left,
+                        cx.listener(move |this, _event, _window, cx| {
+                            this.dispatch(Message::SetMode(mode), cx);
+                            cx.stop_propagation();
+                        }),
+                    )
+            }));
+    crate::views::chat_chrome::popup_surface(card, theme)
 }
 
 pub(crate) fn composer_placeholder_text(model_loaded: bool) -> &'static str {

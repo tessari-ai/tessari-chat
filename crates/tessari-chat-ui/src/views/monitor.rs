@@ -142,7 +142,7 @@ pub(super) fn monitor_panel(
         .state
         .streaming
         .as_ref()
-        .map(|reply| reply.tokens_per_second(now_millis()));
+        .map(|reply| reply.display_tokens_per_second(now_millis()));
     let used = this
         .state
         .context_occupancy()

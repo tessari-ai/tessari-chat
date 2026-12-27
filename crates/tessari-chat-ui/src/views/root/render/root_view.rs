@@ -35,6 +35,8 @@ impl RootView {
                         .justify_between()
                         .child(
                             div()
+                                .id("chat-conversation-title")
+                                .debug_selector(|| "chat-conversation-title".to_string())
                                 .text_base()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(t.text_primary)
@@ -680,33 +682,50 @@ impl RootView {
                             .children(menu_dismiss)
                             .child(
                                 h_flex()
+                                    .id("global-top-bar")
+                                    .debug_selector(|| "global-top-bar".to_string())
                                     .w_full()
                                     .p_3()
                                     .items_center()
                                     .justify_between()
                                     .border_b_1()
                                     .border_color(t.border)
-                                    .child(match &current {
-                                        Some(chat) => div()
-                                            .text_sm()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(t.text_primary)
-                                            .child(chat.title().to_string()),
-                                        None => div()
-                                            .text_sm()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(t.text_primary)
-                                            .child("New conversation"),
-                                    })
+                                    .child(
+                                        div()
+                                            .debug_selector(|| "global-top-bar-tech".to_string())
+                                            .min_w_0()
+                                            .overflow_hidden()
+                                            .text_ellipsis()
+                                            .whitespace_nowrap()
+                                            .text_xs()
+                                            .text_color(t.text_secondary)
+                                            .child(
+                                                crate::views::chat_chrome::model::global_top_bar_tech_text(
+                                                    current.as_ref().and_then(|c| c.working_dir()),
+                                                ),
+                                            ),
+                                    )
                                     .child(
                                         h_flex()
-                                            .gap(px(theme.space_2))
+                                            .flex_none()
+                                            .gap(px(theme.space_3))
                                             .items_center()
                                             .child(
                                                 div()
+                                                    .id("status-bar-model-link")
+                                                    .debug_selector(|| "status-bar-model-link".to_string())
+                                                    .role(gpui::Role::Button)
+                                                    .aria_label("Open active model")
+                                                    .cursor_pointer()
                                                     .text_xs()
-                                                    .text_color(t.text_secondary)
-                                                    .child(engine_label.clone()),
+                                                    .text_color(t.text_primary)
+                                                    .child(engine_label.clone())
+                                                    .on_click(cx.listener(|this, _e, _w, cx| {
+                                                        this.dispatch(
+                                                            Message::Nav(crate::app::NavSection::ActiveModel),
+                                                            cx,
+                                                        );
+                                                    })),
                                             )
                                             .child(top_bar_stats(&self.state, &theme))
                                             .children(download_badge(&self.state, &theme, cx)),

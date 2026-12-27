@@ -146,7 +146,7 @@ pub(crate) fn render_location_panel(
                 .text_color(t.text_secondary)
                 .child("Runs in the local project folder. Click Local to use local execution."),
         );
-        return panel.into_any_element();
+        return crate::views::chat_chrome::popup_surface(panel, theme);
     }
 
     panel = panel.child(
@@ -303,7 +303,7 @@ pub(crate) fn render_location_panel(
         );
     }
 
-    panel.into_any_element()
+    crate::views::chat_chrome::popup_surface(panel, theme)
 }
 
 impl RootView {

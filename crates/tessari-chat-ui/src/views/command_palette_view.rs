@@ -92,7 +92,7 @@ pub(crate) fn render_command_palette(
                     .child(
                         div()
                             .debug_selector(move || format!("palette-cmd-{at}"))
-                            .w(px(210.0))
+                            .w(px(420.0))
                             .flex_none()
                             .whitespace_nowrap()
                             .overflow_hidden()

@@ -8,7 +8,7 @@ use gpui_component::h_flex;
 use crate::app::AppState;
 use crate::theme::Theme;
 
-pub(super) fn now_millis() -> i64 {
+pub(crate) fn now_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| i64::try_from(duration.as_millis()).unwrap_or(i64::MAX))
@@ -18,21 +18,19 @@ pub(super) fn now_millis() -> i64 {
 /// Live header figures (strata-style top row): throughput and context occupancy.
 pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
     let t = theme.colors;
-    let mut row = h_flex().gap(px(theme.space_2)).items_center();
-    let tok_per_second = state
-        .streaming
-        .as_ref()
-        .map(|reply| reply.tokens_per_second(now_millis()))
-        .or(state.last_tok_per_second);
-    if let Some(tok_per_second) = tok_per_second {
-        row = row.child(
-            div()
-                .text_xs()
-                .text_color(t.text_secondary)
-                .font_weight(FontWeight::MEDIUM)
-                .child(format!("{tok_per_second:.1} tok/s")),
-        );
-    }
+    let now = now_millis();
+    let mut row = h_flex().gap(px(theme.space_3)).items_center();
+    row = row.child(
+        div()
+            .id("top-bar-tps")
+            .debug_selector(|| "top-bar-tps".to_string())
+            .text_xs()
+            .text_color(t.text_secondary)
+            .font_weight(FontWeight::MEDIUM)
+            .child(crate::views::chat_chrome::model::top_bar_tps_label(
+                state, now,
+            )),
+    );
     if let (Some(window), Some((used, _estimated))) = (
         state.context_window.filter(|window| *window > 0),
         state.context_occupancy(),
@@ -43,16 +41,20 @@ pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
             h_flex()
                 .id("top-bar-context-meter")
                 .debug_selector(|| "top-bar-context-meter".to_string())
-                .gap(px(2.0))
+                .gap(px(theme.space_2))
                 .items_center()
                 .child(
                     div()
+                        .id("status-bar-context-counter")
+                        .debug_selector(|| "status-bar-context-counter".to_string())
                         .text_xs()
                         .text_color(t.text_secondary)
                         .child(context_pair_label(used, window)),
                 )
                 .child(
                     div()
+                        .id("status-bar-context-bar")
+                        .debug_selector(|| "status-bar-context-bar".to_string())
                         .w(px(60.0))
                         .h(px(4.0))
                         .rounded(px(2.0))

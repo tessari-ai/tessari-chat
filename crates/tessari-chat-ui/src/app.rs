@@ -615,6 +615,16 @@ impl StreamingReply {
         let ms_u32 = u32::try_from(window_ms).unwrap_or(u32::MAX);
         f64::from(tokens_u32) / (f64::from(ms_u32) / 1000.0)
     }
+
+    /// Live displayed throughput that drops to zero after token-flow silence.
+    pub(crate) fn display_tokens_per_second(&self, now_millis: i64) -> f64 {
+        crate::views::chat_chrome::model::live_tok_per_second(
+            self.tokens,
+            self.active_generation_ms(now_millis),
+            self.last_token_millis,
+            now_millis,
+        )
+    }
 }
 
 fn recalc_live_tokens(reply: &mut StreamingReply) {

@@ -1,5 +1,6 @@
 //! Window views: sidebar rail, conversation surface, models, composer-first empty state.
 
+pub(crate) mod chat_chrome;
 mod chat_tree;
 mod cloud_actions;
 #[cfg(test)]

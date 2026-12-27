@@ -126,7 +126,7 @@ pub(crate) fn render_strategy_menu(
             .aria_label(item.title)
             .w_full()
             .rounded(px(theme.radius_interactive))
-            .bg(t.surface_raised)
+            .bg(gpui::transparent_black())
             .px_2()
             .py_1()
             .gap(px(theme.space_1))
@@ -221,7 +221,7 @@ pub(crate) fn render_strategy_menu(
         );
     }
 
-    card.into_any_element()
+    crate::views::chat_chrome::popup_surface(card, theme)
 }
 
 impl RootView {

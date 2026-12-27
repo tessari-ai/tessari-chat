@@ -10,6 +10,8 @@ pub struct ThemeColors {
     pub surface_base: Hsla,
     /// Raised surfaces (cards, composer, sidebar items).
     pub surface_raised: Hsla,
+    /// Opaque elevated dropdown/overlay panel surface (above cards).
+    pub surface_overlay: Hsla,
     /// Hover overlay.
     pub surface_hover: Hsla,
     /// Hairline borders.
@@ -74,6 +76,7 @@ impl Theme {
             colors: ThemeColors {
                 surface_base: rgb(0x10, 0x11, 0x16),
                 surface_raised: rgb(0x17, 0x19, 0x20),
+                surface_overlay: rgb(0x24, 0x27, 0x33),
                 surface_hover: rgb(0x1e, 0x21, 0x2a),
                 border: rgb(0x2a, 0x2d, 0x38),
                 text_primary: rgb(0xed, 0xee, 0xf1),
@@ -103,6 +106,7 @@ impl Theme {
             colors: ThemeColors {
                 surface_base: rgb(0xfa, 0xfa, 0xf7),
                 surface_raised: rgb(0xff, 0xff, 0xff),
+                surface_overlay: rgb(0xff, 0xff, 0xff),
                 surface_hover: rgb(0xf0, 0xf0, 0xec),
                 border: rgb(0xe2, 0xe2, 0xde),
                 text_primary: rgb(0x1c, 0x1d, 0x22),

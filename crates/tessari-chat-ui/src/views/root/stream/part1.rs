@@ -217,7 +217,7 @@ impl RootView {
                     .text_color(t.text_primary)
                     .child(format!(
                         "{phase}  \u{b7}  {:.1} tok/s  \u{b7}  {}  \u{b7}  {tok_label}",
-                        reply.tokens_per_second(now),
+                        reply.display_tokens_per_second(now),
                         format_elapsed(elapsed),
                     )),
             );

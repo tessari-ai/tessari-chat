@@ -276,9 +276,9 @@ pub struct RootView {
     /// Last rendered message count (detects new messages for auto-scroll).
     pub(crate) seen_message_count: usize,
     /// Highlighted row of the `/` command palette (arrow-key selection).
-    palette_index: usize,
+    pub(crate) palette_index: usize,
     /// Whether the slash command palette popup is open (owns popup search focus).
-    palette_open: bool,
+    pub(crate) palette_open: bool,
     /// Search input inside the command palette popup (first row of the popup).
     palette_search: Entity<InputState>,
     /// Pending initial search text to push into the popup search input in `render`.
@@ -294,6 +294,7 @@ pub struct RootView {
     pub(crate) send_queue: SendQueue,
     pub(crate) worktree_strategy: crate::worktree_strategy::StrategyUiState,
     pub(crate) pending_chat_mode: Option<tessari_chat_core::chats::ChatMode>,
+    pub(crate) tps_refresh_seq: u64,
     pub(crate) worktree_git: std::collections::HashMap<ChatId, bool>,
     pub(crate) ssh_ui: crate::ssh_state::SshUiState,
     pub(crate) ssh_inputs: super::settings_ssh::SshInputs,

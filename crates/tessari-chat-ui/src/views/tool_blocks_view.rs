@@ -83,11 +83,27 @@ fn render_thinking(
     } else {
         "chevron-right"
     };
+    let active = crate::views::chat_chrome::thinking_pulse::is_active_thinking(
+        message_id,
+        view.state.streaming.as_ref(),
+    );
+    let reduce_motion = cx.reduce_motion();
     let label = if open {
-        "Collapse thinking"
+        "Collapse thinking".to_string()
     } else {
-        "Expand thinking"
+        "Expand thinking".to_string()
     };
+    let label = if active {
+        format!("{label} (in progress)")
+    } else {
+        label
+    };
+    let label_element = crate::views::chat_chrome::thinking_pulse::thinking_label_element(
+        active,
+        reduce_motion,
+        message_id,
+        theme,
+    );
     let think_sel = format!("thinking-{message_id}");
     let mut col = v_flex().gap(px(theme.space_1)).w_full().child(
         div()
@@ -108,13 +124,7 @@ fn render_thinking(
                     .gap(px(theme.space_2))
                     .items_center()
                     .child(icon(block_icon_bytes("bulb"), t.text_secondary))
-                    .child(
-                        div()
-                            .text_xs()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(t.text_secondary)
-                            .child("Thinking"),
-                    )
+                    .child(label_element)
                     .child(icon(block_icon_bytes(chevron), t.text_secondary)),
             ),
     );

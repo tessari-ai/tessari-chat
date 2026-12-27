@@ -193,6 +193,7 @@ pub(crate) fn attach_menu(
     let t = theme.colors;
     let card = v_flex()
         .id("attach-menu")
+        .debug_selector(|| "attach-menu".to_string())
         .absolute()
         .bottom(px(84.0))
         .left(px(12.0))
@@ -235,7 +236,7 @@ pub(crate) fn attach_menu(
                 }),
             ),
         );
-    card.into_any_element()
+    crate::views::chat_chrome::popup_surface(card, theme)
 }
 
 /// One attach-menu row: flat icon lead + label.

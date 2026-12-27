@@ -122,7 +122,17 @@ impl RootView {
                 | Message::NewChat
         );
         let strategy_check = matches!(&message, Message::ChatsLoaded(_) | Message::SelectChat(_));
+        let tps_wake = matches!(
+            &message,
+            Message::ReplyStarted
+                | Message::ReplyToken { .. }
+                | Message::ReplyReasoning { .. }
+                | Message::ReplyFinished
+        );
         self.state.update(message);
+        if tps_wake {
+            self.schedule_tps_idle_refresh(cx);
+        }
         if strategy_sync {
             self.sync_worktree_strategy_from_chat();
         }
