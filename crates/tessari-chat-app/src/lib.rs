@@ -59,6 +59,8 @@ mod mcp_manager_http_fixture;
 #[cfg(test)]
 mod mcp_manager_oauth_tests;
 #[cfg(test)]
+mod mcp_manager_stdio_env_tests;
+#[cfg(test)]
 mod mcp_manager_tests;
 pub mod mcp_tool_prefs;
 #[cfg(test)]

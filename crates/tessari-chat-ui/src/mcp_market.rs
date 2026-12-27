@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use tessari_chat_types::{McpAuthMode, McpTransport};
 
-use crate::mcp_state::{McpFormDraft, McpPageState, McpServerRowData};
+use crate::mcp_state::McpFormDraft;
 
 pub const MCP_PATH_ARG_KEY: &str = "__allowed_dir";
 pub const MCP_MARKET_NO_RESULTS_TEXT: &str =
@@ -309,7 +309,7 @@ pub static MCP_CATALOG: &[McpCatalogEntry] = &[
         source_url: "https://github.com/microsoft/playwright-mcp",
         transport: McpTransport::Stdio,
         command: Some("npx"),
-        args: &["@playwright/mcp@latest"],
+        args: &["-y", "@playwright/mcp@latest"],
         url: None,
         auth_mode: McpAuthMode::None,
         env_secrets: &[],
@@ -319,95 +319,9 @@ pub static MCP_CATALOG: &[McpCatalogEntry] = &[
     },
 ];
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum McpMarketMsg {
-    TabSelected(McpPageTab),
-    QueryChanged(String),
-    FieldEdited {
-        entry_id: String,
-        key: String,
-        value: String,
-    },
-    AddStarted(String),
-    AddSucceeded(String, Vec<McpServerRowData>),
-    AddFailed(String),
-    Notice(Option<String>),
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct McpMarketState {
-    pub tab: McpPageTab,
-    pub query: String,
-    pub field_values: BTreeMap<String, String>,
-    pub error: Option<String>,
-    pub notice: Option<String>,
-}
-
-pub(crate) fn apply_market_to_page(m: McpMarketMsg, page: &mut McpPageState) {
-    match &m {
-        McpMarketMsg::AddStarted(_) => {
-            page.busy = true;
-            page.error = None;
-        }
-        McpMarketMsg::AddSucceeded(_, rows) => {
-            page.busy = false;
-            page.servers = rows.clone();
-        }
-        McpMarketMsg::AddFailed(_) => page.busy = false,
-        _ => {}
-    }
-    page.market.apply(m);
-}
-
-pub fn market_field_key(entry_id: &str, field_key: &str) -> String {
-    format!("{entry_id}/{field_key}")
-}
-
-impl McpMarketState {
-    pub fn apply(&mut self, msg: McpMarketMsg) {
-        match msg {
-            McpMarketMsg::TabSelected(tab) => self.tab = tab,
-            McpMarketMsg::QueryChanged(q) => self.query = q,
-            McpMarketMsg::FieldEdited {
-                entry_id,
-                key,
-                value,
-            } => {
-                self.field_values
-                    .insert(market_field_key(&entry_id, &key), value);
-                self.error = None;
-            }
-            McpMarketMsg::AddStarted(_) => {
-                self.error = None;
-                self.notice = None;
-            }
-            McpMarketMsg::AddSucceeded(entry_id, _) => {
-                let prefix = format!("{entry_id}/");
-                self.field_values.retain(|k, _| !k.starts_with(&prefix));
-                let name = MCP_CATALOG
-                    .iter()
-                    .find(|e| e.id == entry_id)
-                    .map(|e| e.name)
-                    .unwrap_or(entry_id.as_str());
-                self.notice = Some(format!("Added and enabled '{name}'"));
-                self.error = None;
-            }
-            McpMarketMsg::AddFailed(err) => self.error = Some(err),
-            McpMarketMsg::Notice(n) => self.notice = n,
-        }
-    }
-
-    pub fn values_for_entry(&self, entry_id: &str) -> BTreeMap<String, String> {
-        let prefix = format!("{entry_id}/");
-        self.field_values
-            .iter()
-            .filter_map(|(k, v)| {
-                k.strip_prefix(&prefix)
-                    .map(|rest| (rest.to_string(), v.clone()))
-            })
-            .collect()
-    }
-}
+mod state;
+pub(crate) use state::apply_market_to_page;
+pub use state::{market_add_button_label, market_field_key, McpMarketMsg, McpMarketState};
 
 pub fn filter_mcp_catalog<'a>(
     entries: &'a [McpCatalogEntry],

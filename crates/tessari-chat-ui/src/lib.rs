@@ -24,6 +24,8 @@ pub mod mcp_kv;
 mod mcp_kv_tests;
 pub mod mcp_market;
 #[cfg(test)]
+mod mcp_market_add_state_tests;
+#[cfg(test)]
 mod mcp_market_tests;
 pub mod mcp_state;
 #[cfg(test)]

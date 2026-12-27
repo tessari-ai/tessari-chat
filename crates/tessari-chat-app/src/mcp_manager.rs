@@ -69,6 +69,7 @@ pub struct McpManager {
     pub(super) servers: McpServersService,
     pub(super) oauth: OAuthClient,
     pub(super) timeouts: StdioTimeouts,
+    pub(super) extra_bin_dirs: Vec<std::path::PathBuf>,
     // bgv-allow(shared-map-lock): short sync health snapshot insert/remove, never held across .await
     pub(super) health: StdMutex<HashMap<String, McpServerHealth>>,
     // bgv-allow(shared-map-lock): short sync live-session map clone/take, guard dropped before close .await
@@ -89,6 +90,8 @@ impl McpManager {
             servers,
             oauth: OAuthClient::new(),
             timeouts: StdioTimeouts::default(),
+            extra_bin_dirs: tessari_chat_infrastructure::mcp::stdio_env::default_mcp_extra_bin_dirs(
+            ),
             health: StdMutex::new(HashMap::new()),
             sessions: StdMutex::new(HashMap::new()),
             tool_cache: StdMutex::new(HashMap::new()),
@@ -116,6 +119,11 @@ impl McpManager {
 
     pub fn with_timeouts(mut self, timeouts: StdioTimeouts) -> Self {
         self.timeouts = timeouts;
+        self
+    }
+
+    pub fn with_extra_bin_dirs(mut self, dirs: Vec<std::path::PathBuf>) -> Self {
+        self.extra_bin_dirs = dirs;
         self
     }
 

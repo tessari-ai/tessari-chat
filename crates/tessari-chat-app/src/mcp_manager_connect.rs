@@ -94,14 +94,22 @@ impl McpManager {
         let url_or_empty = rec.url.clone().unwrap_or_default();
         match rec.transport {
             McpTransport::Stdio => {
+                let base_env = safe_base_env();
+                let raw_command = rec.command.clone().unwrap_or_default();
+                let (command, child_env) =
+                    tessari_chat_infrastructure::mcp::stdio_env::mcp_stdio_env_and_command(
+                        &raw_command,
+                        &base_env,
+                        &self.extra_bin_dirs,
+                    );
                 let sp = StdioSpawnSpec {
-                    command: rec.command.clone().unwrap_or_default(),
+                    command,
                     args: rec.args.clone(),
                     cwd: rec.cwd.clone(),
                     env: rec.env.clone(),
                     protocol: rec.protocol.clone(),
                 };
-                let c = StdioClient::connect(sp, self.timeouts, safe_base_env()).await?;
+                let c = StdioClient::connect(sp, self.timeouts, child_env).await?;
                 Ok(McpConnection::Stdio(Arc::new(c)))
             }
             McpTransport::Http => {

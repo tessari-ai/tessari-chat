@@ -339,6 +339,7 @@ impl McpPageState {
                 self.loading = false;
                 self.loaded_once = true;
                 self.error = None;
+                self.busy = false;
             }
             McpPageMsg::LoadFailed(err) => {
                 self.loading = false;

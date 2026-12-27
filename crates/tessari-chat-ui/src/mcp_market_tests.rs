@@ -38,7 +38,7 @@ fn mcp_catalog_has_15_verified_entries_with_exact_primary_contracts() {
     assert_eq!(pw.name, "playwright");
     assert_eq!(pw.transport, McpTransport::Stdio);
     assert_eq!(pw.command, Some("npx"));
-    assert_eq!(pw.args, &["@playwright/mcp@latest"]);
+    assert_eq!(pw.args, &["-y", "@playwright/mcp@latest"]);
     assert_eq!(pw.publisher, "Microsoft");
     assert_eq!(pw.source_url, "https://github.com/microsoft/playwright-mcp");
     assert_eq!(pw.auth_mode, McpAuthMode::None);
@@ -285,7 +285,10 @@ fn mcp_market_reducer_tab_query_fields_and_add_lifecycle() {
 
     s.apply(McpMarketMsg::AddStarted("brave-search".to_string()));
     assert!(s.error.is_none());
-    s.apply(McpMarketMsg::AddFailed("duplicate refused".to_string()));
+    s.apply(McpMarketMsg::AddFailed(
+        "brave-search".to_string(),
+        "duplicate refused".to_string(),
+    ));
     assert_eq!(s.error.as_deref(), Some("duplicate refused"));
     assert_eq!(
         s.values_for_entry("brave-search")

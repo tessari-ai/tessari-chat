@@ -279,7 +279,7 @@ impl RootView {
     }
 
     pub(crate) fn add_market_entry(&mut self, entry_id: &str, cx: &mut Context<Self>) {
-        if self.state.mcp.busy {
+        if self.state.mcp.market.is_adding(entry_id) {
             return;
         }
         let Some(entry) = crate::mcp_market::MCP_CATALOG
@@ -306,7 +306,7 @@ impl RootView {
             Err(err) => {
                 self.dispatch(
                     Message::McpPage(McpPageMsg::Market(
-                        crate::mcp_market::McpMarketMsg::AddFailed(err),
+                        crate::mcp_market::McpMarketMsg::AddFailed(entry.id.to_string(), err),
                     )),
                     cx,
                 );
@@ -323,10 +323,17 @@ impl RootView {
         let store = self.store.clone();
         cx.spawn(async move |this, cx| {
             let result = store.mcp_save(draft).await;
+            if result.is_err() {
+                if let Ok(rows) = store.mcp_list().await {
+                    let _ = this.update(&mut *cx, |v, cx| {
+                        v.dispatch(Message::McpPage(McpPageMsg::Loaded(rows)), cx);
+                    });
+                }
+            }
             let _ = this.update(&mut *cx, |v, cx| {
                 let msg = match result {
-                    Ok(rows) => crate::mcp_market::McpMarketMsg::AddSucceeded(eid, rows),
-                    Err(e) => crate::mcp_market::McpMarketMsg::AddFailed(e),
+                    Ok(rows) => crate::mcp_market::McpMarketMsg::AddSucceeded(eid.clone(), rows),
+                    Err(e) => crate::mcp_market::McpMarketMsg::AddFailed(eid, e),
                 };
                 v.dispatch(Message::McpPage(McpPageMsg::Market(msg)), cx);
             });

@@ -24,6 +24,7 @@ pub mod session;
 pub mod sse;
 pub mod stdio;
 mod stdio_connect;
+pub mod stdio_env;
 mod stdio_io;
 
 #[cfg(test)]
@@ -58,6 +59,8 @@ mod oauth_flow_tests;
 mod oauth_mock_as;
 #[cfg(test)]
 mod oauth_pure_tests;
+#[cfg(test)]
+mod stdio_env_tests;
 #[cfg(test)]
 mod stdio_fixture_py;
 #[cfg(test)]

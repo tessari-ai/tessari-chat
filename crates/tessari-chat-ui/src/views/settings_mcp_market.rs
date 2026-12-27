@@ -252,8 +252,9 @@ fn market_card(
         }
         c = c.child(row_btns);
     } else {
+        let entry_adding = this.state.mcp.market.is_adding(entry.id);
         let eid = entry.id.to_string();
-        let label = if busy { "Adding..." } else { "Add" };
+        let label = crate::mcp_market::market_add_button_label(entry_adding);
         c = c.child(selector_wrap(
             format!("mcp-market-add-{}", entry.id),
             Button::new(SharedString::from(format!(
@@ -262,9 +263,11 @@ fn market_card(
             )))
             .label(label)
             .primary()
-            .disabled(busy)
+            .disabled(entry_adding)
             .on_click(cx.listener(move |this, _e, _w, cx| {
-                this.add_market_entry(&eid.clone(), cx);
+                if !entry_adding {
+                    this.add_market_entry(&eid.clone(), cx);
+                }
             })),
         ));
     }

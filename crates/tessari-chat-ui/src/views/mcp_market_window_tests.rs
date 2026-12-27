@@ -363,3 +363,74 @@ fn mount_mcp_market_with_rows(
     draw_now(vtc);
     (view, vtc, store)
 }
+
+#[gpui::test]
+fn mcp_market_add_buttons_recover_after_delete_and_stay_per_entry_during_add(
+    cx: &mut TestAppContext,
+) {
+    let (view, vtc, store) = mount_mcp_market(cx);
+    click_selector(vtc, "mcp-tab-Market");
+    click_selector(vtc, "mcp-market-add-memory");
+    assert_eq!(
+        saved_forms_count(&store),
+        1,
+        "initial Market Add saved memory"
+    );
+    let mem_row_id = view
+        .read_with(vtc, |v, _| {
+            v.state
+                .mcp
+                .servers
+                .iter()
+                .find(|r| r.name == "memory")
+                .map(|r| r.id.clone())
+        })
+        .expect("memory row saved");
+
+    view.update(vtc, |v, cx| {
+        v.request_mcp_delete(mem_row_id.clone(), cx);
+        v.confirm_mcp_delete(cx);
+    });
+    vtc.run_until_parked();
+    draw_now(vtc);
+    assert!(
+        store
+            .mcp_deleted_ids
+            .lock()
+            .map(|d| d.contains(&mem_row_id))
+            .unwrap_or(false),
+        "mcp_delete reached store"
+    );
+    assert!(
+        !view.read_with(vtc, |v, _| v.state.mcp.busy),
+        "page busy cleared after delete completes"
+    );
+    assert!(vtc.debug_bounds("mcp-market-add-memory").is_some());
+    click_selector(vtc, "mcp-market-add-memory");
+    assert_eq!(
+        saved_forms_count(&store),
+        2,
+        "Add after delete dispatches a fresh mcp_save instead of early-returning on stuck busy"
+    );
+
+    view.update(vtc, |v, cx| {
+        v.dispatch(
+            Message::McpPage(crate::mcp_state::McpPageMsg::Market(
+                crate::mcp_market::McpMarketMsg::AddStarted("notion".to_string()),
+            )),
+            cx,
+        );
+    });
+    draw_now(vtc);
+    assert!(view.read_with(vtc, |v, _| v.state.mcp.market.is_adding("notion")));
+    click_selector(vtc, "mcp-market-add-cloudflare-docs");
+    let names: Vec<String> = store
+        .mcp_saved_forms
+        .lock()
+        .map(|s| s.iter().map(|f| f.name.clone()).collect())
+        .unwrap_or_default();
+    assert!(
+        names.iter().any(|n| n == "cloudflare-docs"),
+        "other card's Add stays clickable while notion is adding: {names:?}"
+    );
+}
