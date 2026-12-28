@@ -2,6 +2,7 @@
 
 mod error;
 
+pub mod downloader;
 pub mod engines;
 pub mod gguf_meta;
 pub mod git_worktree;

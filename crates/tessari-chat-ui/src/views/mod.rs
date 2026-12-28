@@ -14,6 +14,8 @@ mod cloud_page_window_tests;
 mod cloud_provider_form;
 mod cloud_providers_inputs;
 mod cloud_providers_view;
+#[cfg(test)]
+mod cloud_subscription_window_tests;
 mod command_palette_view;
 #[cfg(test)]
 mod compact_bridge_window_tests;
@@ -31,6 +33,7 @@ mod fake_cloud_store;
 mod fake_store_fixtures;
 #[cfg(test)]
 mod hooks_master;
+pub(crate) mod image_preview;
 #[cfg(test)]
 mod issue3_context_window_tests;
 mod launch_cloud_tab;
@@ -45,6 +48,7 @@ mod model_companions_window_tests;
 mod model_tab_views;
 mod models;
 mod monitor;
+pub(crate) mod pack_catalog;
 mod page_tabs;
 #[cfg(test)]
 mod pg2p_plugins_window_tests;
@@ -52,8 +56,8 @@ mod pg2p_plugins_window_tests;
 mod plugins_window_store;
 #[cfg(test)]
 mod plugins_window_store_core;
-#[cfg(test)]
-mod project_folder;
+pub(crate) mod project_folder;
+pub(crate) mod queue_edit;
 mod root;
 mod search;
 #[cfg(test)]
@@ -72,6 +76,7 @@ mod server_view;
 mod server_window_tests;
 mod settings;
 mod settings_appearance;
+mod settings_downloads;
 mod settings_mcp;
 mod settings_mcp_form;
 mod settings_mcp_kv;

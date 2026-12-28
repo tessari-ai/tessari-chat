@@ -1,4 +1,4 @@
-//! Shared model tabs (`All`, `Tessari.AI`, `Strata`) and byte-size labels.
+//! Shared model tabs (`All`, `Tessari.AI`, `Strata`, `qwen4_fast`, `Basalt`) and byte-size labels.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ModelTab {
@@ -6,16 +6,26 @@ pub enum ModelTab {
     All,
     TessariAi,
     Strata,
+    Qwen4Fast,
+    Basalt,
 }
 
 impl ModelTab {
-    pub const ALL: [Self; 3] = [Self::All, Self::TessariAi, Self::Strata];
+    pub const ALL: [Self; 5] = [
+        Self::All,
+        Self::TessariAi,
+        Self::Strata,
+        Self::Qwen4Fast,
+        Self::Basalt,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::All => "All",
             Self::TessariAi => "Tessari.AI",
             Self::Strata => "Strata",
+            Self::Qwen4Fast => "qwen4_fast",
+            Self::Basalt => "Basalt",
         }
     }
 }
@@ -47,12 +57,25 @@ pub fn library_tab_matches(
     match tab {
         ModelTab::All => true,
         ModelTab::TessariAi => {
-            source == "tessari"
+            path.split(['/', '\\']).any(|seg| seg == "tessari.ai")
                 || publisher.is_some_and(|p| p.to_ascii_lowercase().contains("tessari-ai"))
         }
         ModelTab::Strata => {
             source == "strata" || engine == "Strata" || path.starts_with("strata://")
         }
+        ModelTab::Qwen4Fast => engine == "qwen4_fast",
+        ModelTab::Basalt => engine == "Basalt" || path.to_ascii_lowercase().ends_with(".basalt"),
+    }
+}
+
+/// Empty-state hint for a Library tab (each tab names its own model kind and source).
+pub fn library_empty_hint(tab: ModelTab) -> &'static str {
+    match tab {
+        ModelTab::All => "No models found yet. Download models from Model Search.",
+        ModelTab::TessariAi => "No Tessari.AI models yet. Download them from Model Search -> Tessari.AI (saved under tessari.ai/ in your Models folder; see Settings -> Models).",
+        ModelTab::Strata => "No Strata models found yet. Download them from Model Search -> Strata.",
+        ModelTab::Qwen4Fast => "No qwen4_fast models yet. Download the pack from Model Search -> qwen4_fast (saved under qwen4-fast/ in your Models folder).",
+        ModelTab::Basalt => "No Basalt models yet. Download a .basalt pack on Windows or Linux from Model Search -> Basalt (saved under basalt/ in your Models folder).",
     }
 }
 
@@ -224,9 +247,10 @@ mod tests {
 
     #[test]
     fn tabs_have_exact_labels_and_order() {
+        // Explicit user directive (2026-12-28): specialized qwen4_fast and Basalt pack tabs beside existing three.
         assert_eq!(
             ModelTab::ALL.map(ModelTab::label),
-            ["All", "Tessari.AI", "Strata"]
+            ["All", "Tessari.AI", "Strata", "qwen4_fast", "Basalt"]
         );
         assert_eq!(ModelTab::default(), ModelTab::All);
     }
@@ -298,6 +322,30 @@ mod tests {
             None,
             "/root/models/tessari.ai/m/a.gguf"
         ));
+    }
+
+    #[test]
+    fn library_empty_hint_per_tab_names_own_kind_and_never_leaks_strata() {
+        assert_eq!(
+            library_empty_hint(ModelTab::Strata),
+            "No Strata models found yet. Download them from Model Search -> Strata."
+        );
+        assert!(library_empty_hint(ModelTab::TessariAi).contains("Tessari.AI"));
+        let q = library_empty_hint(ModelTab::Qwen4Fast);
+        assert!(
+            q.contains("qwen4_fast"),
+            "q4fast hint names qwen4_fast: {q}"
+        );
+        assert!(
+            !q.contains("Strata"),
+            "q4fast hint must not mention Strata: {q}"
+        );
+        let b = library_empty_hint(ModelTab::Basalt);
+        assert!(b.contains("Basalt"), "basalt hint names Basalt: {b}");
+        assert!(
+            !b.contains("Strata"),
+            "basalt hint must not mention Strata: {b}"
+        );
     }
 
     #[test]
@@ -445,5 +493,74 @@ mod tests {
         assert_eq!(filter_strata_rows(&rows, "smallest").len(), 1);
         assert_eq!(filter_strata_rows(&rows, "  ").len(), 2);
         assert_eq!(filter_strata_rows(&rows, "no-such-thing").len(), 0);
+    }
+    #[test]
+    fn library_tessari_ai_tab_excludes_qwen4_basalt_and_general_hf_downloads() {
+        // Screenshot #23: qwen4_fast pack under qwen4-fast/ has source == "tessari" (app models root tag).
+        assert!(!library_tab_matches(
+            ModelTab::TessariAi,
+            "tessari",
+            "qwen4_fast",
+            None,
+            "/root/models/qwen4-fast/Qwen4-35B-A3B-iq3_xxs"
+        ));
+        assert!(!library_tab_matches(
+            ModelTab::TessariAi,
+            "tessari",
+            "Basalt",
+            None,
+            "/root/models/basalt/nvfp4/m.basalt"
+        ));
+        assert!(!library_tab_matches(
+            ModelTab::TessariAi,
+            "tessari",
+            "llama.cpp",
+            Some("Qwen"),
+            "/root/models/org/a.gguf"
+        ));
+        // Positive controls: real Tessari.AI paths (slash/backslash) and publisher match.
+        assert!(library_tab_matches(
+            ModelTab::TessariAi,
+            "tessari",
+            "llama.cpp",
+            None,
+            "/root/models/tessari.ai/m1/a.gguf"
+        ));
+        assert!(library_tab_matches(
+            ModelTab::TessariAi,
+            "tessari",
+            "llama.cpp",
+            None,
+            "C:\\models\\tessari.ai\\m1\\a.gguf"
+        ));
+        assert!(library_tab_matches(
+            ModelTab::TessariAi,
+            "lm-studio",
+            "llama.cpp",
+            Some("tessari-ai"),
+            "/root/.lmstudio/m1/a.gguf"
+        ));
+        // Other tabs still own those packs; All keeps everything.
+        assert!(library_tab_matches(
+            ModelTab::Qwen4Fast,
+            "tessari",
+            "qwen4_fast",
+            None,
+            "/root/models/qwen4-fast/Qwen4-35B-A3B-iq3_xxs"
+        ));
+        assert!(library_tab_matches(
+            ModelTab::Basalt,
+            "tessari",
+            "Basalt",
+            None,
+            "/root/models/basalt/nvfp4/m.basalt"
+        ));
+        assert!(library_tab_matches(
+            ModelTab::All,
+            "tessari",
+            "qwen4_fast",
+            None,
+            "/root/models/qwen4-fast/Qwen4-35B-A3B-iq3_xxs"
+        ));
     }
 }

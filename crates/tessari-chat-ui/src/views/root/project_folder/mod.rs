@@ -9,6 +9,36 @@ use super::RootView;
 use crate::app::Message;
 
 impl RootView {
+    pub(crate) fn open_project_settings(&mut self, project_id: ProjectId, cx: &mut Context<Self>) {
+        self.project_settings_open = Some(project_id);
+        cx.notify();
+    }
+
+    pub(crate) fn close_project_settings(&mut self, cx: &mut Context<Self>) {
+        self.project_settings_open = None;
+        cx.notify();
+    }
+
+    pub(crate) fn apply_project_default_chat_mode(
+        &mut self,
+        project_id: ProjectId,
+        mode: tessari_chat_core::chats::ChatMode,
+        cx: &mut Context<Self>,
+    ) {
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let res = store.set_project_default_chat_mode(project_id, mode).await;
+            let _ = this.update(&mut *cx, |this, cx| {
+                match res {
+                    Ok(project) => this.dispatch(Message::ProjectUpserted(project), cx),
+                    Err(error) => this.dispatch(Message::Error(error), cx),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(crate) fn apply_project_folder_choice(
         &mut self,
         project_id: ProjectId,

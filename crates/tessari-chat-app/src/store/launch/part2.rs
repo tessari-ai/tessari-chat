@@ -35,12 +35,20 @@ pub(crate) fn route_load(path: &std::path::Path) -> Result<LoadRoute, String> {
     {
         return Ok(LoadRoute::Strata);
     }
+    if path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("basalt"))
+    {
+        return Ok(LoadRoute::Basalt);
+    }
     if path.is_dir() {
-        return if tessari_chat_infrastructure::engines::strata_group::is_strata_model_dir(path) {
-            Ok(LoadRoute::Strata)
-        } else {
-            Ok(LoadRoute::Mlx)
-        };
+        if tessari_chat_infrastructure::engines::strata_group::is_strata_model_dir(path) {
+            return Ok(LoadRoute::Strata);
+        }
+        if tessari_chat_infrastructure::engines::qwen4_fast::is_q4fast_pack_dir(path) {
+            return Ok(LoadRoute::Qwen4Fast);
+        }
+        return Ok(LoadRoute::Mlx);
     }
     if path
         .extension()

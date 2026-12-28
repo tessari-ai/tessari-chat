@@ -1,4 +1,4 @@
-//! Window tests for the expanded 25-preset cloud catalog and logos.
+//! Window tests for the expanded 29-preset cloud catalog and logos.
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use crate::views::test_store::FakeStore;
 
 use super::cloud_manage_window_tests::{draw_now, mount_manage_launch};
 
-const ALL_25_IDS: [&str; 25] = [
+const ALL_29_IDS: [&str; 29] = [
     "openrouter",
     "kimi-subscription",
     "moonshot",
@@ -34,6 +34,11 @@ const ALL_25_IDS: [&str; 25] = [
     "aimlapi",
     "edenai",
     "vercel-gateway",
+    // GOAL-019 C02 four subscription presets
+    "minimax-subscription",
+    "qwen-subscription",
+    "volcengine-coding-subscription",
+    "mimo-subscription",
 ];
 
 fn sel_s(prefix: &str, id: &str) -> &'static str {
@@ -60,7 +65,7 @@ fn assert_nonzero(vtc: &mut VisualTestContext, selector: &'static str) {
 }
 
 #[gpui::test]
-fn cloud_catalog_all_25_presets_render_on_providers_page_and_not_in_launch(
+fn cloud_catalog_all_29_presets_render_on_providers_page_and_not_in_launch(
     cx: &mut TestAppContext,
 ) {
     let (view, vtc) = mount_manage_launch(cx, Arc::new(FakeStore::default()));
@@ -69,7 +74,7 @@ fn cloud_catalog_all_25_presets_render_on_providers_page_and_not_in_launch(
         crate::app::NavSection::CloudProviders
     );
 
-    for id in ALL_25_IDS {
+    for id in ALL_29_IDS {
         assert_nonzero(vtc, sel_s("cloud-preset-", id));
         assert_nonzero(vtc, sel_s("cloud-logo-", id));
     }
@@ -84,7 +89,7 @@ fn cloud_catalog_all_25_presets_render_on_providers_page_and_not_in_launch(
     vtc.run_until_parked();
     draw_now(vtc);
     click_sel(vtc, "launch-tab-cloud");
-    for id in ALL_25_IDS {
+    for id in ALL_29_IDS {
         assert!(
             vtc.debug_bounds(sel_s("cloud-launch-preset-", id))
                 .is_none(),

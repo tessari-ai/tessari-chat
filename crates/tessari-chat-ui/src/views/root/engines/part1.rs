@@ -301,7 +301,12 @@ impl RootView {
 
     /// Runs the online catalog search from the search box.
     pub(crate) fn run_catalog_search(&mut self, cx: &mut Context<Self>) {
-        if self.state.catalog_tab == crate::model_tabs::ModelTab::Strata {
+        if matches!(
+            self.state.catalog_tab,
+            crate::model_tabs::ModelTab::Strata
+                | crate::model_tabs::ModelTab::Qwen4Fast
+                | crate::model_tabs::ModelTab::Basalt
+        ) {
             cx.notify();
             return;
         }
@@ -365,6 +370,7 @@ impl RootView {
         );
         let store = self.store.clone();
         let task_key = key.clone();
+        let strata_source = format!("strata:{} ({} / {})", row.catalog_id, row.family, row.model);
         let task = cx.spawn(async move |this, cx| {
             let mut stream = store.download_strata_model(
                 row.family,
@@ -373,6 +379,7 @@ impl RootView {
                 row.download_bytes,
             );
             use futures::StreamExt;
+            let mut outcome: Option<crate::download_history::DownloadHistoryStatus> = None;
             while let Some(event) = stream.next().await {
                 let message = match event {
                     Ok(DownloadEvent::Total { total }) => Message::DownloadTotal {
@@ -383,10 +390,16 @@ impl RootView {
                         key: task_key.clone(),
                         downloaded,
                     },
-                    Ok(DownloadEvent::Finished) => Message::DownloadFinished {
-                        key: task_key.clone(),
-                    },
-                    Err(error) => Message::Error(error),
+                    Ok(DownloadEvent::Finished) => {
+                        outcome = Some(crate::download_history::DownloadHistoryStatus::Completed);
+                        Message::DownloadFinished {
+                            key: task_key.clone(),
+                        }
+                    }
+                    Err(error) => {
+                        outcome = Some(crate::download_history::DownloadHistoryStatus::Failed);
+                        Message::Error(error)
+                    }
                 };
                 let done = matches!(
                     message,
@@ -397,7 +410,20 @@ impl RootView {
                     break;
                 }
             }
-            let _ = this.update(&mut *cx, |this, cx| this.reload_models(cx));
+            let _ = this.update(&mut *cx, |this, cx| {
+                if let Some(st) = outcome {
+                    this.record_download_history(&task_key, st, &strata_source, "", cx);
+                    if st == crate::download_history::DownloadHistoryStatus::Failed {
+                        this.dispatch(
+                            Message::DownloadFailed {
+                                key: task_key.clone(),
+                            },
+                            cx,
+                        );
+                    }
+                }
+                this.reload_models(cx);
+            });
             let refreshed = store.list_strata_catalog().await;
             let _ = this.update(&mut *cx, |this, cx| {
                 if let Ok(rows) = refreshed {

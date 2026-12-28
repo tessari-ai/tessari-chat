@@ -107,14 +107,14 @@ impl Default for DownloadCancel {
 }
 
 impl DownloadCancel {
-    fn cancel(&self) {
+    pub(crate) fn cancel(&self) {
         self.0
             .flag
             .store(true, std::sync::atomic::Ordering::Release);
         self.0.notify.notify_waiters();
     }
 
-    fn cancelled(&self) -> bool {
+    pub(crate) fn cancelled(&self) -> bool {
         self.0.flag.load(std::sync::atomic::Ordering::Acquire)
     }
 
@@ -144,6 +144,15 @@ impl futures::Stream for DownloadStream {
 impl Drop for DownloadStream {
     fn drop(&mut self) {
         self.cancel.cancel();
+    }
+}
+
+impl DownloadStream {
+    pub(crate) fn from_parts(
+        receiver: futures::channel::mpsc::UnboundedReceiver<Result<DownloadProgress, String>>,
+        cancel: DownloadCancel,
+    ) -> Self {
+        Self { receiver, cancel }
     }
 }
 
@@ -189,21 +198,50 @@ pub async fn search_models(query: &str, limit: usize) -> Result<Vec<HfModel>, St
 /// segment resumes after an interruption (Range + per-segment part files),
 /// so an abort never means starting over.
 pub fn download_file(repo: &str, filename: &str, dest_dir: std::path::PathBuf) -> DownloadStream {
-    let url = format!(
-        "{}/{}/resolve/main/{}",
-        HF_RESOLVE,
-        repo,
-        urlencoding(filename)
-    );
-    let file_name = std::path::Path::new(filename)
-        .file_name()
-        .map(|name| name.to_owned())
-        .unwrap_or_else(|| "model.bin".into());
-    let dest = dest_dir.join(file_name);
     let (sender, receiver) = futures::channel::mpsc::unbounded();
     let cancel = DownloadCancel::default();
-    tokio::spawn(download_inner(url, dest, sender, cancel.clone()));
+    match hf_resolve_url(repo, filename)
+        .and_then(|url| safe_relative_target(&dest_dir, filename).map(|dest| (url, dest)))
+    {
+        Ok((url, dest)) => {
+            tokio::spawn(download_inner(url, dest, sender, cancel.clone()));
+        }
+        Err(err) => {
+            let _ = sender.unbounded_send(Err(err));
+        }
+    }
     DownloadStream { receiver, cancel }
+}
+
+/// Downloads one URL into an exact destination file path through our resumable HTTP engine.
+pub fn download_url_stream(url: &str, dest: std::path::PathBuf) -> DownloadStream {
+    let (sender, receiver) = futures::channel::mpsc::unbounded();
+    let cancel = DownloadCancel::default();
+    tokio::spawn(download_inner(
+        url.to_string(),
+        dest,
+        sender,
+        cancel.clone(),
+    ));
+    DownloadStream { receiver, cancel }
+}
+
+/// Builds a stream that immediately emits `Err(message)` and no `Finished` event.
+pub fn error_download_stream(message: String) -> DownloadStream {
+    download_stream_from_items(vec![Err(message)])
+}
+
+/// Builds a stream pre-loaded with scripted items (custom/test `DownloadBackend` implementations).
+pub fn download_stream_from_items(items: Vec<Result<DownloadProgress, String>>) -> DownloadStream {
+    let (sender, receiver) = futures::channel::mpsc::unbounded();
+    for item in items {
+        let _ = sender.unbounded_send(item);
+    }
+    drop(sender);
+    DownloadStream {
+        receiver,
+        cancel: DownloadCancel::default(),
+    }
 }
 
 /// Creates the destination directory (and any missing parents) before the
@@ -222,7 +260,7 @@ mod hf_transfer;
 
 /// Internal sentinel: the user cancelled; the stream ends without an error
 /// event and without a `Finished` event.
-const CANCELLED: &str = "download cancelled";
+pub(crate) const CANCELLED: &str = "download cancelled";
 
 async fn download_inner(
     url: String,
@@ -325,6 +363,44 @@ mod tests {
         assert_eq!(dest, "model.gguf");
     }
 }
+
+/// Builds a Hugging Face `resolve/main` URL for a safe relative file path (slashes kept).
+fn has_only_normal_segments(rel: &str) -> bool {
+    !rel.trim().is_empty()
+        && !rel.starts_with('/')
+        && !rel.contains('\\')
+        && std::path::Path::new(rel)
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+/// Builds a Hugging Face `resolve/main` URL for a safe relative file path (slashes kept).
+pub fn hf_resolve_url(repo: &str, filename: &str) -> Result<String, String> {
+    if !has_only_normal_segments(filename) {
+        return Err(format!("unsafe or non-relative HF filename: {filename}"));
+    }
+    let encoded_path = filename
+        .split('/')
+        .map(urlencoding)
+        .collect::<Vec<_>>()
+        .join("/");
+    Ok(format!("{HF_RESOLVE}/{repo}/resolve/main/{encoded_path}"))
+}
+
+/// Joins `filename` (relative normal components only) under `dest_dir`, refusing escapes.
+pub fn safe_relative_target(
+    dest_dir: &std::path::Path,
+    filename: &str,
+) -> Result<std::path::PathBuf, String> {
+    if !has_only_normal_segments(filename) {
+        return Err(format!("unsafe or non-relative HF filename: {filename}"));
+    }
+    Ok(dest_dir.join(filename))
+}
+
+#[cfg(test)]
+#[path = "hf_subpath_tests.rs"]
+mod hf_subpath_tests;
 
 #[cfg(test)]
 #[path = "hf_transfer_tests.rs"]

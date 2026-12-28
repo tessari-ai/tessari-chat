@@ -92,12 +92,10 @@ impl StorageStore {
                     size_bytes: model.size_bytes,
                     source: model.source.as_str(),
                     publisher: model.publisher,
-                    engine: match route_load(&model.path) {
-                        Ok(LoadRoute::LlamaCpp) => "llama.cpp",
-                        Ok(LoadRoute::Mlx) => "MLX",
-                        Ok(LoadRoute::Strata) => "Strata",
-                        Err(_) => "unknown",
-                    },
+                    engine: route_load(&model.path)
+                        .ok()
+                        .map(super::sidecars::engine_label_for_route)
+                        .unwrap_or("unknown"),
                     companions,
                 }
             })

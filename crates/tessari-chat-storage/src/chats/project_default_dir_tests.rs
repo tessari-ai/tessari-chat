@@ -211,3 +211,179 @@ async fn project_default_dir_survives_tessarikv_reopen() {
         assert_eq!(c.working_dir(), Some("/tmp/disk-default"));
     }
 }
+
+mod project_default_mode_tests {
+    use super::*;
+    use tessari_chat_core::chats::ChatMode;
+
+    #[test]
+    fn project_entity_legacy_json_without_default_mode_decodes_chat() {
+        let legacy = r#"{"id":"550e8400-e29b-41d4-a716-446655440001","name":"Legacy","created_at_millis":1,"updated_at_millis":2}"#;
+        let entity: ProjectEntity =
+            serde_json::from_str(legacy).unwrap_or_else(|e| panic!("decode: {e}"));
+        assert_eq!(entity.default_chat_mode, "chat");
+        let explicit = r#"{"id":"550e8400-e29b-41d4-a716-446655440002","name":"Code","default_chat_mode":"coding","created_at_millis":1,"updated_at_millis":2}"#;
+        let decoded: ProjectEntity =
+            serde_json::from_str(explicit).unwrap_or_else(|e| panic!("decode coding: {e}"));
+        assert_eq!(decoded.default_chat_mode, "coding");
+    }
+
+    #[test]
+    fn chat_project_default_mode_builder_defaults_to_chat() {
+        let p = tessari_chat_core::chats::ChatProject::from_parts(
+            ProjectId::new(),
+            "P".to_string(),
+            std::time::SystemTime::now(),
+            std::time::SystemTime::now(),
+        );
+        assert_eq!(p.default_chat_mode(), ChatMode::Chat);
+        let coding = p.with_default_chat_mode(ChatMode::Coding);
+        assert_eq!(coding.default_chat_mode(), ChatMode::Coding);
+    }
+
+    #[tokio::test]
+    async fn project_default_chat_mode_inherited_by_new_chats_and_preserved() {
+        let storage = Storage::in_memory()
+            .await
+            .unwrap_or_else(|e| panic!("in_memory: {e}"));
+        let chats = storage.chats();
+        let project = chats
+            .create_project(Some("Modes".to_string()))
+            .await
+            .unwrap_or_else(|e| panic!("proj: {e}"));
+        let pid = project.id();
+        assert_eq!(project.default_chat_mode(), ChatMode::Chat);
+
+        chats
+            .set_project_default_dir(pid, Some("/tmp/mode-proj".to_string()))
+            .await
+            .unwrap_or_else(|e| panic!("dir: {e}"));
+        let updated = chats
+            .set_project_default_chat_mode(pid, ChatMode::Coding)
+            .await
+            .unwrap_or_else(|e| panic!("set mode: {e}"));
+        assert_eq!(updated.default_chat_mode(), ChatMode::Coding);
+        assert_eq!(updated.default_working_dir(), Some("/tmp/mode-proj"));
+
+        let c1 = chats
+            .create_chat(Some("c1".to_string()), Some(pid))
+            .await
+            .unwrap_or_else(|e| panic!("c1: {e}"));
+        assert_eq!(
+            c1.chat_mode(),
+            ChatMode::Coding,
+            "new project chat must inherit Coding default mode"
+        );
+        assert_eq!(c1.working_dir(), Some("/tmp/mode-proj"));
+
+        let dir_changed = chats
+            .set_project_default_dir(pid, Some("/tmp/mode-proj-2".to_string()))
+            .await
+            .unwrap_or_else(|e| panic!("dir change: {e}"));
+        assert_eq!(
+            dir_changed.default_chat_mode(),
+            ChatMode::Coding,
+            "changing folder must not reset default mode"
+        );
+        let renamed = chats
+            .rename_project(pid, "Modes renamed".to_string())
+            .await
+            .unwrap_or_else(|e| panic!("rename: {e}"));
+        assert_eq!(
+            renamed.default_chat_mode(),
+            ChatMode::Coding,
+            "rename must not reset default mode"
+        );
+
+        chats
+            .set_chat_mode(c1.id(), ChatMode::Chat)
+            .await
+            .unwrap_or_else(|e| panic!("per-chat override: {e}"));
+        let c2 = chats
+            .create_chat(Some("c2".to_string()), Some(pid))
+            .await
+            .unwrap_or_else(|e| panic!("c2: {e}"));
+        assert_eq!(
+            c2.chat_mode(),
+            ChatMode::Coding,
+            "per-chat override must not change project default"
+        );
+        assert_eq!(
+            chats
+                .get_chat(c1.id())
+                .await
+                .unwrap_or_else(|e| panic!("get c1: {e}"))
+                .chat_mode(),
+            ChatMode::Chat,
+            "existing chat keeps its own overridden mode"
+        );
+
+        let ungrouped = chats
+            .create_chat(Some("ung".to_string()), None)
+            .await
+            .unwrap_or_else(|e| panic!("ung: {e}"));
+        assert_eq!(ungrouped.chat_mode(), ChatMode::Chat);
+
+        let back_to_chat = chats
+            .set_project_default_chat_mode(pid, ChatMode::Chat)
+            .await
+            .unwrap_or_else(|e| panic!("set chat: {e}"));
+        assert_eq!(back_to_chat.default_chat_mode(), ChatMode::Chat);
+        assert_eq!(
+            back_to_chat.default_working_dir(),
+            Some("/tmp/mode-proj-2"),
+            "switching mode back to Chat preserves folder"
+        );
+        assert!(
+            chats
+                .set_project_default_chat_mode(ProjectId::new(), ChatMode::Coding)
+                .await
+                .is_err(),
+            "missing project returns error"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn project_default_chat_mode_survives_tessarikv_reopen() {
+        let t = TempDir::new("mode-reopen");
+        let dir = t.0.join("db");
+        let pid: ProjectId;
+        {
+            let storage = open_disk_retry(&dir).await;
+            let p = storage
+                .chats()
+                .create_project(Some("DiskModes".to_string()))
+                .await
+                .unwrap_or_else(|e| panic!("create proj: {e}"));
+            pid = p.id();
+            storage
+                .chats()
+                .set_project_default_chat_mode(pid, ChatMode::Coding)
+                .await
+                .unwrap_or_else(|e| panic!("set mode: {e}"));
+        }
+        {
+            let storage = open_disk_retry(&dir).await;
+            let projects = storage
+                .chats()
+                .list_projects()
+                .await
+                .unwrap_or_else(|e| panic!("list: {e}"));
+            let found = projects
+                .iter()
+                .find(|p| p.id() == pid)
+                .unwrap_or_else(|| panic!("project missing after reopen"));
+            assert_eq!(
+                found.default_chat_mode(),
+                ChatMode::Coding,
+                "default chat mode persists on disk reopen"
+            );
+            let c = storage
+                .chats()
+                .create_chat(Some("reopened".to_string()), Some(pid))
+                .await
+                .unwrap_or_else(|e| panic!("chat: {e}"));
+            assert_eq!(c.chat_mode(), ChatMode::Coding);
+        }
+    }
+}

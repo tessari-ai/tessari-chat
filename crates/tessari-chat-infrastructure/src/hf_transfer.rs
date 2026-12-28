@@ -44,7 +44,7 @@ pub(super) async fn run_download_transfer(
     if probe.ranges_supported && probe.total >= SEGMENT_THRESHOLD {
         download_segmented(&client, url, dest, probe.total, sender, cancel).await?;
     } else {
-        let received = download_full_staged(&client, url, dest, cancel).await?;
+        let received = download_full_staged(&client, url, dest, sender, cancel).await?;
         let _ = sender.unbounded_send(Ok(DownloadProgress::Bytes(received)));
     }
     if cancel.cancelled() {
@@ -92,6 +92,7 @@ async fn download_full_staged(
     client: &reqwest::Client,
     url: &str,
     dest: &Path,
+    sender: &futures::channel::mpsc::UnboundedSender<Result<DownloadProgress, String>>,
     cancel: &DownloadCancel,
 ) -> Result<u64, String> {
     let staging = dest.with_extension("downloading");
@@ -116,6 +117,7 @@ async fn download_full_staged(
             .open(&staging)
             .map_err(|error| format!("open staging {}: {error}", staging.display()))?;
         let mut received: u64 = 0;
+        let mut last_progress_step: u64 = 0;
         use futures::StreamExt as _;
         use std::io::Write as _;
         let mut stream = response.bytes_stream();
@@ -137,6 +139,12 @@ async fn download_full_staged(
             file.write_all(&chunk).map_err(|error| error.to_string())?;
             received = received
                 .saturating_add(u64::try_from(chunk.len()).map_err(|error| error.to_string())?);
+            // Non-segmented files also report live progress in 256 KiB steps.
+            let step = received / (256 * 1024);
+            if step != last_progress_step {
+                last_progress_step = step;
+                let _ = sender.unbounded_send(Ok(DownloadProgress::Bytes(received)));
+            }
         }
         file.sync_data().map_err(|error| error.to_string())?;
         drop(file);

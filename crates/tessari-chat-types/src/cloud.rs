@@ -174,6 +174,11 @@ pub fn cloud_model_supports_images(
     if VISION.iter().any(|p| m.contains(p)) {
         return true;
     }
+    // Kimi K3 family native visual understanding (https://platform.kimi.ai/docs/models, retrieved 2026-12-28).
+    let bare_model = m.rsplit('/').next().unwrap_or(&m);
+    if bare_model.starts_with("k3") || bare_model.starts_with("kimi-k3") {
+        return true;
+    }
     if m.contains("gemini-") && !m.contains("embedding") {
         return true;
     }
@@ -311,6 +316,35 @@ pub fn is_loopback_base_url(base_url: &str) -> bool {
     }
 }
 
+/// Returns true when preset officially supports selecting OpenAI vs Anthropic wire family.
+pub fn preset_supports_protocol_override(preset_id: &str) -> bool {
+    matches!(preset_id, "kimi-subscription" | "minimax-subscription")
+}
+
+/// Normalizes preset base URL for Kimi `/coding` root and MiniMax protocol-specific roots.
+pub fn normalize_preset_base_url(
+    preset_id: &str,
+    protocol_family: ProtocolFamily,
+    base_url: &str,
+) -> String {
+    let kimi_base = normalize_kimi_coding_base_url(base_url);
+    if preset_id != "minimax-subscription" {
+        return kimi_base;
+    }
+    let trimmed = kimi_base.trim_end_matches('/');
+    for origin in ["https://api.minimax.io", "https://api.minimax.cn"] {
+        if let Some(rest) = trimmed.strip_prefix(origin) {
+            if rest == "/v1" || rest == "/anthropic" || rest == "/anthropic/v1" {
+                return match protocol_family {
+                    ProtocolFamily::AnthropicMessages => format!("{origin}/anthropic/v1"),
+                    ProtocolFamily::OpenaiChatCompletions => format!("{origin}/v1"),
+                };
+            }
+        }
+    }
+    kimi_base
+}
+
 /// Default model id for Kimi Code subscription when user has not picked another.
 pub const DEFAULT_KIMI_MODEL_ID: &str = "k3.2-flash";
 
@@ -397,6 +431,38 @@ mod vision_resolver_tests {
                 "expected text-only for {id}"
             );
         }
+    }
+
+    #[test]
+    fn test_resolver_kimi_k3_family_defaults_true_and_explicit_false_still_wins() {
+        for preset in ["kimi-subscription", "moonshot", "openrouter"] {
+            for id in [
+                "k3.2-flash",
+                "K3.2-Flash",
+                "kimi-k3.2-flash",
+                "moonshotai/kimi-k3.2-flash",
+                "k3.1-pro",
+                "k3.1-pro-highspeed",
+                "kimi-k3.1-pro",
+                "kimi-k3.1-pro-highspeed",
+                "k3",
+                "k3-256k",
+                "kimi-k3",
+            ] {
+                assert!(
+                    cloud_model_supports_images(None, preset, id),
+                    "Kimi K3 family native vision expected without metadata for {preset} {id}"
+                );
+            }
+        }
+        assert!(
+            !cloud_model_supports_images(Some(false), "kimi-subscription", "k3.2-flash"),
+            "explicit Some(false) metadata must still override family heuristic"
+        );
+        assert!(
+            cloud_model_supports_images(Some(true), "openrouter", "text-only-model"),
+            "explicit Some(true) metadata still wins"
+        );
     }
 
     #[test]

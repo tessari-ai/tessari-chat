@@ -93,6 +93,7 @@ pub(crate) fn downloads_window(
                 "{:.1} MB/s",
                 download.bytes_per_second(now_millis()) / 1_048_576.0
             );
+            let interrupted = !download.done && this.download_error_for(&download.key).is_some();
             let track_sel = format!("download-progress-track-{idx}");
             let fill_sel = format!("download-progress-fill-{idx}");
             let fill_w = progress_fill_width(track_w, ratio);
@@ -126,6 +127,8 @@ pub(crate) fn downloads_window(
                                 .text_color(t.text_secondary)
                                 .child(if download.done {
                                     "Downloaded".to_string()
+                                } else if interrupted {
+                                    "Interrupted".to_string()
                                 } else {
                                     format!("{percent} · {size} · {speed}")
                                 }),
@@ -134,19 +137,67 @@ pub(crate) fn downloads_window(
                             None
                         } else {
                             let key = download.key.clone();
+                            let cancel_key = key.clone();
                             let cancel_sel = format!("cancel-{}", download.key);
+                            let can_resume = interrupted
+                                && crate::model_packs::pending::find_engine_pack_by_download_key(
+                                    &key,
+                                )
+                                .is_some();
+                            let resume_sel = format!("resume-{key}");
                             Some(
-                                Button::new(format!("cancel-{}", download.key))
-                                    .label("Cancel")
-                                    .accessibility_label("Cancel download")
-                                    .debug_selector(move || cancel_sel.clone())
+                                div()
                                     .flex_none()
-                                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                                        this.cancel_download(&key, cx);
-                                    })),
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(theme.space_2))
+                                    .children(if can_resume {
+                                        Some(
+                                            Button::new(format!("resume-{cancel_key}"))
+                                                .label("Resume")
+                                                .accessibility_label("Resume download")
+                                                .debug_selector(move || resume_sel.clone())
+                                                .flex_none()
+                                                .on_click(cx.listener(
+                                                    move |this, _event, _window, cx| {
+                                                        this.resume_pack_download_by_key(&key, cx);
+                                                    },
+                                                )),
+                                        )
+                                    } else {
+                                        None
+                                    })
+                                    .child(
+                                        Button::new(format!("cancel-{}", download.key))
+                                            .label("Cancel")
+                                            .accessibility_label("Cancel download")
+                                            .debug_selector(move || cancel_sel.clone())
+                                            .flex_none()
+                                            .on_click(cx.listener(
+                                                move |this, _event, _window, cx| {
+                                                    this.cancel_download(&cancel_key, cx);
+                                                },
+                                            )),
+                                    ),
                             )
                         }),
                 )
+                .children(this.download_error_for(&download.key).and_then(|err| {
+                    if download.done {
+                        return None;
+                    }
+                    Some(
+                        div()
+                            .w(px(track_w))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .whitespace_nowrap()
+                            .text_xs()
+                            .text_color(t.error)
+                            .child(format!("Interrupted: {err}")),
+                    )
+                }))
                 .child(
                     div()
                         .debug_selector(move || track_sel.clone())

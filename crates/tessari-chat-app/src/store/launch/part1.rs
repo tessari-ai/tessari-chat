@@ -39,6 +39,8 @@ impl StorageStore {
                     LoadRoute::LlamaCpp => tessari_chat_ui::engine_choice::EngineFamily::Gguf,
                     LoadRoute::Mlx => tessari_chat_ui::engine_choice::EngineFamily::Mlx,
                     LoadRoute::Strata => tessari_chat_ui::engine_choice::EngineFamily::Strata,
+                    LoadRoute::Qwen4Fast => tessari_chat_ui::engine_choice::EngineFamily::Qwen4Fast,
+                    LoadRoute::Basalt => tessari_chat_ui::engine_choice::EngineFamily::Basalt,
                 };
                 tessari_chat_ui::engine_choice::validate_engine_override(chosen, family)?;
             }
@@ -461,7 +463,36 @@ impl StorageStore {
                     slot.label = label.clone();
                     Ok(label)
                 }
-            }
+                            LoadRoute::Qwen4Fast => {
+                    let (engine, label) =
+                        super::sidecars::launch_q4fast_pack(&path, &engines_root, context_tokens)
+                            .await?;
+                    let mut slot = active.write().await;
+                    if let Some(prev) = slot.engine.take() {
+                        prev.shutdown().await;
+                    }
+                    slot.engine = Some(engine);
+                    slot.id = EngineId::new("qwen4_fast");
+                    slot.label = label.clone();
+                    Ok(label)
+                }
+                LoadRoute::Basalt => {
+                    let ctx_tokens = context_tokens.max(
+                        tessari_chat_infrastructure::engines::basalt::BASALT_MIN_CONTEXT,
+                    );
+                    let (engine, label) =
+                        super::sidecars::launch_basalt_pack(&path, &engines_root, ctx_tokens)
+                            .await?;
+                    let mut slot = active.write().await;
+                    if let Some(prev) = slot.engine.take() {
+                        prev.shutdown().await;
+                    }
+                    slot.engine = Some(engine);
+                    slot.id = EngineId::new("basalt");
+                    slot.label = label.clone();
+                    Ok(label)
+                }
+}
         })
         .await;
         super::startup_restore::complete_local_load_result(&settings_for_cloud_clear, result).await

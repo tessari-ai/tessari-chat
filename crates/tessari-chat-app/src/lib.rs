@@ -28,6 +28,9 @@ mod cloud_engine_tools_store_tests;
 mod cloud_kimi_bridge_tests;
 #[cfg(test)]
 mod cloud_models_store_tests;
+#[cfg(test)]
+mod cloud_subscription_bridge_tests;
+mod command_queue;
 pub mod data_layout;
 mod delegation_loop;
 mod error;
@@ -125,6 +128,11 @@ mod store_models_dir_tests;
 mod stream_error_survival_tests;
 mod subagents;
 pub(crate) mod tool_gate;
+pub(crate) mod tool_spill;
+#[cfg(test)]
+mod turn_efficiency_b_tests;
+#[cfg(test)]
+mod turn_efficiency_tests;
 mod workflow_bridge_util;
 mod workflow_runner;
 #[cfg(test)]

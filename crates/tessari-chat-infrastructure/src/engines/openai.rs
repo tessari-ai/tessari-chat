@@ -11,9 +11,6 @@ use tessari_chat_types::EngineId;
 
 use super::sse::SseParser;
 
-/// Default timeout for a streamed completion.
-const STREAM_TIMEOUT: Duration = Duration::from_secs(300);
-
 /// An engine speaking the OpenAI chat-completions protocol over HTTP(S).
 pub struct OpenAiCompatibleEngine {
     id: EngineId,
@@ -53,8 +50,9 @@ impl OpenAiCompatibleEngine {
                 "engine default model is empty",
             ));
         }
+        // TCP connect budget only: model prefill/thinking is uncapped; Stop closes HTTP.
         let client = reqwest::Client::builder()
-            .timeout(STREAM_TIMEOUT)
+            .connect_timeout(Duration::from_secs(20))
             .build()
             .map_err(|error| tessari_chat_core::Error::Engine(error.to_string()))?;
         Ok(Self {
@@ -316,7 +314,10 @@ impl Engine for OpenAiCompatibleEngine {
                                     ))
                                 }
                                 Err(error) => Some((
-                                    Some(Err(tessari_chat_core::Error::Engine(error.to_string()))),
+                                    Some(Err(tessari_chat_core::Error::Engine(format!(
+                                        "local model request failed: {}",
+                                        super::cloud_chat_common::transport_error_chain(&error)
+                                    )))),
                                     (SseState::Failed, None),
                                 )),
                             }
@@ -344,9 +345,10 @@ impl Engine for OpenAiCompatibleEngine {
                                     }
                                     Some(Err(error)) => {
                                         return Some((
-                                            Some(Err(tessari_chat_core::Error::Engine(
-                                                error.to_string(),
-                                            ))),
+                                            Some(Err(tessari_chat_core::Error::Engine(format!(
+                                                "local model stream read failed: {}",
+                                                super::cloud_chat_common::transport_error_chain(&error)
+                                            )))),
                                             (SseState::Failed, None),
                                         ));
                                     }

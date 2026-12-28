@@ -114,18 +114,37 @@ fn compact_while_busy_waits_in_queue_until_turn_finishes(cx: &mut TestAppContext
 
     assert_eq!(
         compact_calls(&store),
-        1,
-        "queued compact ran exactly once after turn 0 finished"
+        0,
+        "plain text queued after /compact drains before the command per user priority rule"
     );
     assert_eq!(
         store.sent_log(),
-        vec![(cid, "running turn".to_string()), (cid, "after compact".to_string())],
-        "FIFO order: message after /compact runs after compaction, and /compact itself is never sent to model"
+        vec![
+            (cid, "running turn".to_string()),
+            (cid, "after compact".to_string())
+        ],
+        "plain text message runs next after turn 0"
     );
     assert_eq!(
         store.open_turn_count(),
         1,
-        "only the follow-up message turn opened"
+        "only one follow-up message turn opened while compact waits"
+    );
+
+    store.close_turn(1, "reply-after-compact-turn");
+    for _ in 0..4 {
+        vtc.run_until_parked();
+        draw_now(vtc);
+    }
+    assert_eq!(
+        compact_calls(&store),
+        1,
+        "queued compact then runs exactly once when turn slot is free"
+    );
+    assert_eq!(
+        store.sent_log().len(),
+        2,
+        "/compact itself is never sent as a model message"
     );
 }
 
@@ -194,7 +213,7 @@ fn compact_error_pauses_remaining_queue_and_holds_followup_messages(cx: &mut Tes
 
     submit_text(&view, vtc, "active before compact");
     submit_text(&view, vtc, "/compact");
-    submit_text(&view, vtc, "queued after failed compact");
+    submit_text(&view, vtc, "/compact");
     if let Ok(mut slot) = store.compact_error.lock() {
         *slot = Some("compact backend failed".to_string());
     }
@@ -209,15 +228,17 @@ fn compact_error_pauses_remaining_queue_and_holds_followup_messages(cx: &mut Tes
     assert_eq!(
         store.sent_log(),
         vec![(cid, "active before compact".to_string())],
-        "message after failed compact must NOT auto-fire"
+        "command after failed compact must NOT auto-fire or be sent as text"
     );
+    let remaining = view.read_with(vtc, |v, _| v.send_queue.items(cid));
     assert_eq!(
-        view.read_with(vtc, |v, _| v.send_queue.items(cid))
-            .iter()
-            .map(|i| i.text.as_str())
-            .collect::<Vec<_>>(),
-        vec!["queued after failed compact"],
-        "follow-up item stays visible in queue"
+        remaining.len(),
+        1,
+        "one follow-up command stays visible in queue"
+    );
+    assert!(
+        remaining[0].compact,
+        "follow-up item is the second /compact command"
     );
     assert_eq!(
         view.read_with(vtc, |v, _| v.send_queue.mode(cid)),

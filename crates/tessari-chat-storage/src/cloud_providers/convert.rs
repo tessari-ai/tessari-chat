@@ -108,7 +108,9 @@ pub(super) fn validate_draft(
     } else {
         draft.base_url.trim()
     };
-    let base_url = validate_base_url(&tessari_chat_types::normalize_kimi_coding_base_url(
+    let base_url = validate_base_url(&tessari_chat_types::normalize_preset_base_url(
+        &draft.preset_id,
+        draft.protocol_family,
         raw_base,
     ))?;
 
@@ -179,7 +181,9 @@ pub(super) fn validate_draft(
         .collect();
 
     let (family, listing) = match preset {
-        Some(p) if p.id != "kimi-subscription" => (p.protocol_family, p.supports_model_listing),
+        Some(p) if !tessari_chat_types::preset_supports_protocol_override(p.id) => {
+            (p.protocol_family, p.supports_model_listing)
+        }
         _ => (draft.protocol_family, draft.supports_model_listing),
     };
     Ok(ValidatedInput {

@@ -450,3 +450,69 @@ async fn mcp_loop_cancel_during_hang_sends_stdio_cancel_and_preserves_next_turn_
     assert!(!tool_content_for(&bodies[1], "call_hang_1").is_empty());
     let _ = env.mgr.shutdown().await;
 }
+
+#[tokio::test]
+async fn mcp_loop_oversized_result_spills_full_text_and_recovers_middle() {
+    let env = make_env(
+        vec![
+            tool_turn("call_big", "mcp__mcp-e2e__big", "{}"),
+            text_turn("big handled"),
+        ],
+        false,
+    )
+    .await;
+    let stream = env.store.stream_reply(
+        env.chat_id,
+        "run big output tool".to_string(),
+        Vec::new(),
+        ComposerMode::Auto,
+        ComposerEffort::High,
+        None,
+    );
+    let events = tokio::time::timeout(
+        std::time::Duration::from_secs(25),
+        stream.collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap_or_else(|_| panic!("big MCP stream timed out"));
+    assert!(
+        events.iter().all(Result::is_ok),
+        "big MCP events: {events:?}"
+    );
+    let bodies: Vec<serde_json::Value> = env.http.bodies.try_iter().collect();
+    assert_eq!(
+        bodies.len(),
+        2,
+        "expected 2 model rounds, got {}",
+        bodies.len()
+    );
+    assert_wire_adjacency(&bodies[1]);
+    let content = tool_content_for(&bodies[1], "call_big");
+    assert!(
+        content.contains("full output saved to ") && content.contains("omitted"),
+        "MCP tool result must point to spill file with omitted count: {}",
+        &content[..content.len().min(200)]
+    );
+    assert!(
+        content.chars().count() <= 8_192,
+        "projected MCP text must be <=8192 chars, got {}",
+        content.chars().count()
+    );
+    let path = content
+        .split("full output saved to ")
+        .nth(1)
+        .and_then(|s| s.split(" (").next())
+        .expect("spill path in MCP result");
+    let spilled = std::fs::read_to_string(path).expect("read MCP spill file");
+    // MCP transport/framing caps session text at 32k chars; spill keeps that ENTIRE
+    // pre-projection session string byte-for-byte (previously injected inline whole).
+    assert!(
+        spilled.starts_with("MCP tool result (untrusted external data")
+            && spilled.chars().count() >= 31_900
+            && spilled.contains(&"x".repeat(30_000)),
+        "spill file must hold full pre-projection MCP session string, got {} chars",
+        spilled.chars().count()
+    );
+    assert!(content.len() < spilled.len());
+    let _ = env.mgr.shutdown().await;
+}

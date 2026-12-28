@@ -39,6 +39,7 @@ impl RootView {
                 self.send_queue.delete(chat_id, item_id);
                 Vec::new()
             }
+            QueueActionKind::Edit => Vec::new(),
             QueueActionKind::SendAll => self.send_queue.send_all(chat_id, busy),
             QueueActionKind::SendUpTo => self.send_queue.send_up_to(chat_id, item_id, busy),
             QueueActionKind::SendNow => {
@@ -77,6 +78,10 @@ impl RootView {
             self.run_compact_for_chat(item.chat_id, cx);
             return;
         }
+        if let Some(raw) = item.raw_command {
+            self.resolve_and_launch_command(Some(item.chat_id), raw, item.attachments, cx);
+            return;
+        }
         self.begin_reply_for(
             Some(item.chat_id),
             item.text,
@@ -84,6 +89,123 @@ impl RootView {
             item.skill,
             cx,
         );
+    }
+
+    /// Resolves a queued `/command args` at dispatch time: user bubble and DB
+    /// keep the raw command while the expanded body rides the model instruction channel.
+    pub(crate) fn resolve_and_launch_command(
+        &mut self,
+        chat_id: Option<ChatId>,
+        raw: String,
+        attachments: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let skill_names: Vec<String> = self
+            .state
+            .skills
+            .iter()
+            .map(|skill| skill.name.clone())
+            .collect();
+        let plugin_cmd_names: Vec<String> = self
+            .plugin_commands
+            .iter()
+            .map(|c| c.name.clone())
+            .collect();
+        if let Some(id) = chat_id {
+            self.active_turn_chat = Some(id);
+        }
+        match crate::commands_plugin::parse_with_plugin_commands(
+            &raw,
+            &skill_names,
+            &plugin_cmd_names,
+        ) {
+            Ok(Some(crate::commands::ComposerCommand::Compact)) => {
+                self.active_turn_chat = None;
+                if let Some(id) = chat_id {
+                    self.run_compact_for_chat(id, cx);
+                } else {
+                    self.dispatch(Message::Error("no chat to compact".to_string()), cx);
+                }
+                cx.notify();
+            }
+            Ok(Some(crate::commands::ComposerCommand::Skill { name, .. })) => {
+                if let Some(canon) =
+                    crate::skill_toggle::disabled_skill_match(&self.state.skills, &name)
+                {
+                    self.fail_queued_command(
+                        chat_id,
+                        crate::skill_toggle::disabled_skill_notice(&canon),
+                        cx,
+                    );
+                    return;
+                }
+                let store = self.store.clone();
+                let raw_for_display = raw;
+                cx.spawn(async move |this, cx| {
+                    let result = store.skill_markdown(name).await;
+                    let _ = this.update(&mut *cx, |this, cx| match result {
+                        Ok((canonical, text)) => {
+                            this.begin_reply_for(
+                                chat_id,
+                                raw_for_display,
+                                attachments,
+                                Some((canonical, text)),
+                                cx,
+                            );
+                        }
+                        Err(error) => this.fail_queued_command(chat_id, error, cx),
+                    });
+                })
+                .detach();
+            }
+            Ok(Some(crate::commands::ComposerCommand::PluginCommand { name, args })) => {
+                let store = self.store.clone();
+                let raw_for_display = raw;
+                let label = format!("command /{name}");
+                cx.spawn(async move |this, cx| {
+                    let result = store.render_plugin_command(name, args).await;
+                    let _ = this.update(&mut *cx, |this, cx| match result {
+                        Ok(expanded) => {
+                            this.begin_reply_for(
+                                chat_id,
+                                raw_for_display,
+                                attachments,
+                                Some((label, expanded)),
+                                cx,
+                            );
+                        }
+                        Err(error) => this.fail_queued_command(chat_id, error, cx),
+                    });
+                })
+                .detach();
+            }
+            Ok(None) => {
+                self.active_turn_chat = None;
+                self.begin_reply_for(chat_id, raw, attachments, None, cx);
+            }
+            Ok(Some(crate::commands::ComposerCommand::Mcp(_))) => {
+                self.fail_queued_command(
+                    chat_id,
+                    "MCP commands run directly from the composer".to_string(),
+                    cx,
+                );
+            }
+            Err(error) => self.fail_queued_command(chat_id, error, cx),
+        }
+    }
+
+    fn fail_queued_command(
+        &mut self,
+        chat_id: Option<ChatId>,
+        error: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.active_turn_chat = None;
+        if let Some(id) = chat_id {
+            self.send_queue.pause_for_error(id);
+        }
+        self.dispatch(Message::Error(error), cx);
+        cx.notify();
     }
 
     /// Ensures per-question custom input entities match the open question prompt.

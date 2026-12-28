@@ -9,6 +9,11 @@ use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::Input;
 use gpui_component::{h_flex, v_flex, Disableable};
 
+#[cfg(test)]
+mod mlx_tests;
+mod q4fast_card;
+#[cfg(test)]
+mod q4fast_tests;
 mod strata_buttons;
 
 use super::models::model_section_label;
@@ -55,7 +60,41 @@ pub(super) fn engines_panel(
         .child(build_tag_list(this, theme, cx))
         .child(model_section_label("Providers", 4, theme))
         .children(provider_rows(this, theme, cx))
+        .child(q4fast_card::q4fast_engine_card(this, theme, cx))
+        .child(q4fast_card::basalt_engine_card(this, theme, cx))
         .child(model_section_label("Remote", remotes.len(), theme))
+        .child(
+            h_flex()
+                .w_full()
+                .items_center()
+                .gap(px(theme.space_2))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(t.text_secondary)
+                        .child("Server URL presets (OpenAI-compatible):"),
+                )
+                .child(q4fast_card::button_wrap(
+                    "remote-preset-vllm",
+                    Button::new("remote-preset-vllm-btn")
+                        .label("vLLM")
+                        .outline()
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _e, window, cx| {
+                            this.apply_remote_url_preset("http://127.0.0.1:8000/v1", window, cx);
+                        })),
+                ))
+                .child(q4fast_card::button_wrap(
+                    "remote-preset-sglang",
+                    Button::new("remote-preset-sglang-btn")
+                        .label("SGLang")
+                        .outline()
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _e, window, cx| {
+                            this.apply_remote_url_preset("http://127.0.0.1:30000/v1", window, cx);
+                        })),
+                )),
+        )
         .child(
             h_flex()
                 .w_full()
@@ -266,7 +305,8 @@ fn provider_rows(
         || "Runtime not detected - click Install to set up mlx-lm".to_string(),
         |engine| format!("Installed · {}", engine.version),
     );
-    let mlx_row = h_flex()
+    let mut mlx_row = h_flex()
+        .debug_selector(|| "mlx-engine-row".to_string())
         .w_full()
         .items_center()
         .gap(px(theme.space_3))
@@ -293,9 +333,11 @@ fn provider_rows(
                         .text_color(t.text_secondary)
                         .child("Apple Silicon runtime for MLX model folders (managed venv or Python >=3.11 with mlx-lm)"),
                 ),
-        )
-        .child(
+        );
+    if mlx_installed.is_none() {
+        mlx_row = mlx_row.child(
             Button::new("mlx-install")
+                .debug_selector(|| "mlx-install".to_string())
                 .primary()
                 .child(super::icon_lead("\u{2b07}", "Install"))
                 .disabled(busy)
@@ -303,6 +345,7 @@ fn provider_rows(
                     super::RootView::install_mlx_engine(this, cx);
                 })),
         );
+    }
     rows.push(mlx_row.into_any_element());
     // Ollama row: system detection + start/connect. Presence is probed when
     // the page opens (Message::Nav(Engines) → refresh_ollama_status).

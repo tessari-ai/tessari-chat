@@ -96,6 +96,8 @@ fn lsp_dedicated_nav_tab_hosts_card_and_defaults_does_not(cx: &mut TestAppContex
             "Models",
             "MCP",
             "LSP",
+            // Explicit user directive: Settings Downloads page sits after LSP.
+            "Downloads",
             "SSH",
             "Appearance",
             "Plugins",

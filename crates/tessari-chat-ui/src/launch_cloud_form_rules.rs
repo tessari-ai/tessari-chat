@@ -1,9 +1,6 @@
 //! Pure validation, label, region and empty-state copy helpers for cloud forms.
 
-use tessari_chat_types::{
-    cloud_preset, is_loopback_base_url, normalize_kimi_coding_base_url, CLOUD_SECRET_MASK,
-    CUSTOM_PRESET_ID,
-};
+use tessari_chat_types::{cloud_preset, is_loopback_base_url, CLOUD_SECRET_MASK, CUSTOM_PRESET_ID};
 
 use crate::cloud_state::CloudTestStatus;
 use crate::launch_cloud_state::{CloudField, EmptyCloudKind, LaunchCloudState};
@@ -68,6 +65,22 @@ const SILICONFLOW_REGIONS: &[(&str, &str)] = &[
     ("Global", "https://api.siliconflow.com/v1"),
     ("China", "https://api.siliconflow.cn/v1"),
 ];
+const MINIMAX_SUB_REGIONS: &[(&str, &str)] = &[
+    ("Global", "https://api.minimax.io/anthropic/v1"),
+    ("China", "https://api.minimax.cn/anthropic/v1"),
+];
+const QWEN_SUB_REGIONS: &[(&str, &str)] = &[
+    (
+        "International",
+        "https://coding-intl.dashscope.aliyuncs.com/v1",
+    ),
+    ("China", "https://coding.dashscope.aliyuncs.com/v1"),
+];
+const MIMO_SUB_REGIONS: &[(&str, &str)] = &[
+    ("Singapore", "https://token-plan-sgp.xiaomimimo.com/v1"),
+    ("China", "https://token-plan-cn.xiaomimimo.com/v1"),
+    ("Europe", "https://token-plan-ams.xiaomimimo.com/v1"),
+];
 
 pub(crate) fn region_options(preset_id: &str) -> &'static [(&'static str, &'static str)] {
     match preset_id {
@@ -77,6 +90,9 @@ pub(crate) fn region_options(preset_id: &str) -> &'static [(&'static str, &'stat
         "minimax" => MINIMAX_REGIONS,
         "zai" => ZAI_REGIONS,
         "siliconflow" => SILICONFLOW_REGIONS,
+        "minimax-subscription" => MINIMAX_SUB_REGIONS,
+        "qwen-subscription" => QWEN_SUB_REGIONS,
+        "mimo-subscription" => MIMO_SUB_REGIONS,
         _ => &[],
     }
 }
@@ -165,7 +181,11 @@ pub(crate) fn validate_form_for_save(s: &LaunchCloudState) -> Result<(), (CloudF
     } else {
         s.form.base_url.trim()
     };
-    let base = normalize_kimi_coding_base_url(raw_base);
+    let base = tessari_chat_types::normalize_preset_base_url(
+        &s.form.preset_id,
+        s.form.protocol_family,
+        raw_base,
+    );
     if !(base.starts_with("http://") || base.starts_with("https://")) || base.len() <= 10 {
         return Err((
             CloudField::BaseUrl,

@@ -9,10 +9,13 @@ pub mod views;
 mod app;
 pub mod app_settings;
 pub mod cloud_state;
+#[cfg(test)]
+mod cloud_subscription_reducer_tests;
 pub mod commands;
 pub mod commands_plugin;
 #[cfg(test)]
 mod commands_plugin_tests;
+pub mod download_history;
 pub mod engine_choice;
 pub(crate) mod launch_cloud_form_rules;
 pub(crate) mod launch_cloud_reducer;
@@ -37,6 +40,7 @@ pub mod menu_density;
 #[cfg(test)]
 mod menu_density_tests;
 pub(crate) mod model_companion_options;
+pub mod model_packs;
 pub mod model_tabs;
 pub mod plugin_state;
 pub mod provider_icons;

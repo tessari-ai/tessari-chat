@@ -8,7 +8,7 @@ use gpui_component::{h_flex, v_flex};
 
 use crate::send_queue::{
     popover_max_height_px, popover_max_width_px, queue_action_aria, queue_action_selector,
-    queue_count_label, send_up_to_tooltip, QueueActionKind, QueuedItem,
+    queue_count_label, queue_item_preview_text, send_up_to_tooltip, QueueActionKind, QueuedItem,
 };
 
 use super::root::RootView;
@@ -62,12 +62,8 @@ fn item_row(
 ) -> gpui::AnyElement {
     let t = theme.colors;
     let id = item.id;
-    let preview: String = item
-        .text
-        .chars()
-        .take(44)
-        .map(|ch| if ch.is_whitespace() { ' ' } else { ch })
-        .collect();
+    let preview = queue_item_preview_text(item, 44);
+    let item_chat_id = item.chat_id;
     let human_pos = position.saturating_add(1);
     let neutral = BtnStyle {
         bg: t.surface_raised,
@@ -116,6 +112,17 @@ fn item_row(
         this.queue_item_action(QueueActionKind::SendAll, id, cx);
     }));
 
+    let edit_btn = action_button(
+        format!("queue-edit-{id}"),
+        queue_action_selector(QueueActionKind::Edit, id),
+        "Edit",
+        queue_action_aria(QueueActionKind::Edit, human_pos),
+        BtnStyle { ..neutral },
+    )
+    .on_click(cx.listener(move |this, _ev, window, cx| {
+        this.open_queue_edit_modal(item_chat_id, id, window, cx);
+    }));
+
     let del_btn = action_button(
         format!("queue-del-{id}"),
         queue_action_selector(QueueActionKind::Delete, id),
@@ -153,6 +160,7 @@ fn item_row(
                 .child(now_btn)
                 .child(up_btn)
                 .child(all_btn)
+                .child(edit_btn)
                 .child(del_btn),
         )
         .into_any_element()

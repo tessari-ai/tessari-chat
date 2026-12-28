@@ -84,7 +84,9 @@ impl FakeCloudStore {
         };
         let preset = cloud_preset(&form.preset_id);
         let family: ProtocolFamily =
-            if form.preset_id == "kimi-subscription" || form.preset_id == "custom" {
+            if tessari_chat_types::preset_supports_protocol_override(&form.preset_id)
+                || form.preset_id == "custom"
+            {
                 form.protocol_family
             } else {
                 preset

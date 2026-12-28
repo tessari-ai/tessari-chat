@@ -277,6 +277,18 @@ impl StorageStore {
             .map_err(|error| error.to_string())
     }
 
+    pub(crate) async fn set_project_default_chat_mode_impl(
+        &self,
+        project_id: tessari_chat_types::ProjectId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> std::result::Result<tessari_chat_core::chats::ChatProject, String> {
+        self.services
+            .chats
+            .set_project_default_chat_mode(project_id, mode)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub(crate) async fn set_chat_working_dir_impl(
         &self,
         chat_id: ChatId,

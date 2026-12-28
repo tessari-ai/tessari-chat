@@ -77,7 +77,15 @@ impl RootView {
                         message
                             .attachments()
                             .iter()
-                            .map(|path| attachment_element(path, theme))
+                            .enumerate()
+                            .map(|(idx, path)| {
+                                self.attachment_preview(
+                                    &format!("msg-image-thumb-{message_id}-{idx}"),
+                                    path,
+                                    theme,
+                                    cx,
+                                )
+                            })
                             .collect::<Vec<_>>()
                     })
                     .into_iter()
@@ -254,7 +262,14 @@ impl RootView {
                             .h(px(4.0))
                             .rounded(px(2.0))
                             .bg(t.border)
-                            .child(div().h_full().w(px(fill_w)).rounded(px(2.0)).bg(t.accent)),
+                            .child(
+                                div()
+                                    .h_full()
+                                    .w(px(fill_w))
+                                    .debug_selector(|| "live-context-bar-fill".to_string())
+                                    .rounded(px(2.0))
+                                    .bg(t.accent),
+                            ),
                     ),
             );
         }
@@ -265,63 +280,70 @@ impl RootView {
         &self,
         theme: &crate::theme::Theme,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    ) -> Option<gpui::AnyElement> {
         let t = theme.colors;
-        let notice = self.state.context_notice;
-        h_flex().w_full().children(notice.map(|(used_pct, action)| {
-            let text = match action {
-                crate::app_settings::ContextFillAction::ExpandWindow => {
-                    if self.state.loaded_model_path.is_some() {
-                        format!("Context is {used_pct}% full — reload with a doubled window?")
-                    } else {
-                        format!("Context is {used_pct}% full")
-                    }
-                }
-                crate::app_settings::ContextFillAction::CompactHistory if used_pct == 0 => {
-                    "History compacted into a summary (/compact)".to_string()
-                }
-                crate::app_settings::ContextFillAction::CompactHistory => format!(
+        let notice = self.state.context_notice?;
+        Some(
+            h_flex()
+                .w_full()
+                .children(Some(notice).map(|(used_pct, action)| {
+                    let text = match action {
+                        crate::app_settings::ContextFillAction::ExpandWindow => {
+                            if self.state.loaded_model_path.is_some() {
+                                format!(
+                                    "Context is {used_pct}% full — reload with a doubled window?"
+                                )
+                            } else {
+                                format!("Context is {used_pct}% full")
+                            }
+                        }
+                        crate::app_settings::ContextFillAction::CompactHistory if used_pct == 0 => {
+                            "History compacted into a summary (/compact)".to_string()
+                        }
+                        crate::app_settings::ContextFillAction::CompactHistory => format!(
                     "Context is {used_pct}% full — older messages were compacted into a summary"
                 ),
-                crate::app_settings::ContextFillAction::NotifyOnly => {
-                    format!("Context is {used_pct}% full")
-                }
-            };
-            let row = h_flex()
-                .w_full()
-                .items_center()
-                .gap(px(theme.space_3))
-                .rounded(px(theme.radius_interactive))
-                .border_1()
-                .border_color(t.accent)
-                .px_3()
-                .py_2()
-                .bg(t.surface_raised)
-                .child(
-                    div()
-                        .flex_1()
-                        .text_xs()
-                        .text_color(t.text_primary)
-                        .debug_selector(|| "context-notice-text".to_string())
-                        .child(text),
-                );
-            let row = if action == crate::app_settings::ContextFillAction::ExpandWindow
-                && self.state.loaded_model_path.is_some()
-            {
-                row.child(
-                    Button::new("context-expand")
-                        .debug_selector(|| "context-expand".to_string())
-                        .primary()
-                        .child("Expand window")
-                        .on_click(cx.listener(|this, _event, _window, cx| {
-                            this.expand_context_window(cx);
-                        })),
-                )
-            } else {
-                row
-            };
-            row.into_any_element()
-        }))
+                        crate::app_settings::ContextFillAction::NotifyOnly => {
+                            format!("Context is {used_pct}% full")
+                        }
+                    };
+                    let row = h_flex()
+                        .w_full()
+                        .items_center()
+                        .gap(px(theme.space_3))
+                        .rounded(px(theme.radius_interactive))
+                        .border_1()
+                        .border_color(t.accent)
+                        .px_3()
+                        .py_2()
+                        .bg(t.surface_raised)
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_xs()
+                                .text_color(t.text_primary)
+                                .debug_selector(|| "context-notice-text".to_string())
+                                .child(text),
+                        );
+                    let row = if action == crate::app_settings::ContextFillAction::ExpandWindow
+                        && self.state.loaded_model_path.is_some()
+                    {
+                        row.child(
+                            Button::new("context-expand")
+                                .debug_selector(|| "context-expand".to_string())
+                                .primary()
+                                .child("Expand window")
+                                .on_click(cx.listener(|this, _event, _window, cx| {
+                                    this.expand_context_window(cx);
+                                })),
+                        )
+                    } else {
+                        row
+                    };
+                    row.into_any_element()
+                }))
+                .into_any_element(),
+        )
     }
 
     /// W-X5 ExpandWindow: reloads the loaded model with the saved launch

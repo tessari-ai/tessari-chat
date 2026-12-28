@@ -231,7 +231,7 @@ pub(super) fn cloud_manage_form(
     }
     col = col.child(url_wrap);
 
-    if form.preset_id == "kimi-subscription"
+    if tessari_chat_types::preset_supports_protocol_override(&form.preset_id)
         || form.preset_id == tessari_chat_types::CUSTOM_PRESET_ID
     {
         let open_sel = form.protocol_family == ProtocolFamily::OpenaiChatCompletions;

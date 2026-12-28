@@ -134,41 +134,6 @@ pub(crate) fn folder_bar(
     row
 }
 
-/// Attachment line for a message bubble: image preview or file chip.
-pub(crate) fn attachment_element(path: &str, theme: &crate::theme::Theme) -> gpui::AnyElement {
-    let t = theme.colors;
-    let file_name = std::path::Path::new(path)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.to_string());
-    let is_image = matches!(
-        std::path::Path::new(path)
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .map(str::to_lowercase)
-            .as_deref(),
-        Some("png" | "jpg" | "jpeg" | "gif" | "webp")
-    );
-    if is_image {
-        gpui::img(path.to_string())
-            .max_w(px(360.0))
-            .rounded(px(theme.radius_card))
-            .into_any_element()
-    } else {
-        h_flex()
-            .items_center()
-            .gap(px(theme.space_1))
-            .rounded(px(theme.radius_interactive))
-            .px_2p5()
-            .py_1()
-            .bg(t.surface_hover)
-            .text_color(t.text_secondary)
-            .text_xs()
-            .child(format!("\u{2261} {file_name}"))
-            .into_any_element()
-    }
-}
-
 /// The dropdown menu of a composer selector, rendered above the tools row.
 pub(crate) fn composer_menu(
     this: &RootView,

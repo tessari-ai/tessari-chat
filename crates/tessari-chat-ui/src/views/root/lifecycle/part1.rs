@@ -46,6 +46,14 @@ impl RootView {
         )
         .detach();
         let rename_input = cx.new(|cx| InputState::new(window, cx).placeholder("Name…"));
+        let queue_edit_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("/command args or message text"));
+        cx.subscribe(&queue_edit_input, |this, _input, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                this.save_queue_edit(cx);
+            }
+        })
+        .detach();
         let context_custom = cx.new(|cx| InputState::new(window, cx).placeholder("Custom"));
         let remote_url_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("http://127.0.0.1:11434/v1"));
@@ -241,6 +249,11 @@ impl RootView {
             send_queue: SendQueue::new(),
             worktree_strategy: crate::worktree_strategy::StrategyUiState::default(),
             pending_chat_mode: None,
+            project_settings_open: None,
+            enlarged_image: None,
+            queue_edit_target: None,
+            queue_edit_input,
+            queue_edit_error: None,
             tps_refresh_seq: 0,
             worktree_git: std::collections::HashMap::new(),
             ssh_ui: crate::ssh_state::SshUiState::default(),
@@ -251,9 +264,16 @@ impl RootView {
             turn_cancel_kind: TurnCancelKind::Normal,
             reply_gen: 0,
             download_tasks: std::collections::HashMap::new(),
+            download_errors: std::collections::HashMap::new(),
+            pack_pending_rev: 0,
+            history_write_rev: 0,
+            history_id_seq: 0,
+            models_root_cache: String::new(),
         };
         view.reload_chats(cx);
         view.reload_models(cx);
+        view.resume_pending_pack_downloads(cx);
+        view.reload_download_history(cx);
         view.reload_projects(cx);
         view.refresh_skills(cx);
         view.sync_plugins_startup(cx);

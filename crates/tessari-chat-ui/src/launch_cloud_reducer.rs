@@ -191,6 +191,11 @@ pub(crate) fn reduce_cloud(s: &mut LaunchCloudState, msg: CloudUiMsg) {
         }
         CloudUiMsg::SelectProtocolFamily(family) => {
             s.op_seq = s.op_seq.wrapping_add(1);
+            s.form.base_url = tessari_chat_types::normalize_preset_base_url(
+                &s.form.preset_id,
+                family,
+                &s.form.base_url,
+            );
             s.form.protocol_family = family;
             s.form.supports_model_listing = true;
         }

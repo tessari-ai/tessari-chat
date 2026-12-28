@@ -23,6 +23,8 @@ pub enum DeleteSubject {
     Project(ProjectId),
     /// A model file on disk (its absolute path).
     Model(String),
+    /// A download history record id (deletes history record only, never files).
+    DownloadHistory(String),
 }
 
 /// One model from the online catalog (Hugging Face search result).
@@ -142,6 +144,16 @@ pub struct AppState {
     pub strata_update_note: String,
     /// Available newer Strata version to offer installing (None when up to date or unchecked).
     pub strata_update_available_version: Option<String>,
+    /// Managed qwen4_fast runtime installed flag, version and latest note.
+    pub q4fast_installed: bool,
+    pub q4fast_version: String,
+    pub q4fast_note: String,
+    pub q4fast_update_available: Option<String>,
+    /// Managed Basalt runtime installed flag, version and note (platform note when unsupported).
+    pub basalt_installed: bool,
+    pub basalt_version: String,
+    pub basalt_note: String,
+    pub basalt_update_available: Option<String>,
     /// Recent app events for the Monitor log (oldest first).
     pub event_log: Vec<String>,
     /// Explicit open/closed overrides of tool groups keyed by group anchor
@@ -228,6 +240,8 @@ pub struct AppState {
     pub catalog_file_menu_open: bool,
     /// Downloads in flight or just finished.
     pub downloads: Vec<ActiveDownload>,
+    /// Persisted download history (newest first), mirrored from the app database.
+    pub download_history: Vec<crate::download_history::DownloadHistoryEntry>,
     /// Whether the downloads queue window is visible.
     pub show_downloads: bool,
     pub catalog_tab: crate::model_tabs::ModelTab,
@@ -477,6 +491,8 @@ pub enum SettingsScreen {
     Lsp,
     /// Models download folder and library target (never moves DB or skills).
     Models,
+    /// Download manager and persistent download history.
+    Downloads,
     /// SSH host registry and remote host settings.
     Ssh,
     /// Appearance preferences (chat text size).
@@ -779,6 +795,12 @@ pub enum Message {
     /// A download finished (the file is on disk).
     DownloadFinished {
         /// Key: `repo/file`.
+        key: String,
+    },
+    /// Replaces the in-memory download history list with loaded/updated records.
+    DownloadHistoryLoaded(Vec<crate::download_history::DownloadHistoryEntry>),
+    /// A failed download row leaves the active list (its record goes to history).
+    DownloadFailed {
         key: String,
     },
     /// A download was cancelled by the user (row + task are dropped).
@@ -1383,10 +1405,19 @@ impl AppState {
             }
             Message::DownloadFinished { key } => {
                 if let Some(download) = self.downloads.iter_mut().find(|d| d.key == key) {
+                    if let Some(total) = download.total {
+                        download.downloaded = total;
+                    }
                     download.done = true;
                 }
             }
             Message::DownloadCancelled { key } => {
+                self.downloads.retain(|download| download.key != key);
+            }
+            Message::DownloadHistoryLoaded(entries) => {
+                self.download_history = entries;
+            }
+            Message::DownloadFailed { key } => {
                 self.downloads.retain(|download| download.key != key);
             }
             Message::ToggleDownloadsWindow => {
@@ -1723,7 +1754,7 @@ impl AppState {
     }
 }
 
-fn now_millis() -> i64 {
+pub(crate) fn now_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| i64::try_from(duration.as_millis()).unwrap_or(i64::MAX))

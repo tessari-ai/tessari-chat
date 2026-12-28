@@ -20,16 +20,22 @@ type McpDisMap = std::collections::BTreeMap<String, std::collections::BTreeSet<S
 
 type GateSender = mpsc::UnboundedSender<std::result::Result<StreamEvent, String>>;
 type GateList = Arc<Mutex<Vec<Option<GateSender>>>>;
+type SkillArgLog = Arc<Mutex<Vec<Option<(String, String)>>>>;
 type ProjectDefaultDirCalls = Arc<Mutex<Vec<(ProjectId, Option<String>)>>>;
+type ProjectDefaultModeCalls = Arc<Mutex<Vec<(ProjectId, tessari_chat_core::chats::ChatMode)>>>;
 
 pub(crate) struct QueueWindowStore {
     pub(crate) inner: FakeStore,
     pub(crate) sent: Arc<Mutex<Vec<(ChatId, String)>>>,
+    pub(crate) skill_args_log: SkillArgLog,
+    pub(crate) plugin_render_calls: Arc<Mutex<Vec<(String, String)>>>,
+    pub(crate) plugin_render_error: Mutex<Option<String>>,
     pub(crate) senders: GateList,
     pub(crate) cancel_calls: Arc<Mutex<usize>>,
     pub(crate) close_on_cancel: AtomicBool,
     pub(crate) compact_error: Mutex<Option<String>>,
     pub(crate) project_default_dir_calls: ProjectDefaultDirCalls,
+    pub(crate) project_default_mode_calls: ProjectDefaultModeCalls,
     pub(crate) project_rows: Mutex<Vec<ChatProject>>,
 }
 
@@ -41,17 +47,35 @@ impl QueueWindowStore {
                 ..Default::default()
             },
             sent: Arc::new(Mutex::new(Vec::new())),
+            skill_args_log: Arc::new(Mutex::new(Vec::new())),
+            plugin_render_calls: Arc::new(Mutex::new(Vec::new())),
+            plugin_render_error: Mutex::new(None),
             senders: Arc::new(Mutex::new(Vec::new())),
             cancel_calls: Arc::new(Mutex::new(0)),
             close_on_cancel: AtomicBool::new(true),
             compact_error: Mutex::new(None),
             project_default_dir_calls: Arc::new(Mutex::new(Vec::new())),
+            project_default_mode_calls: Arc::new(Mutex::new(Vec::new())),
             project_rows: Mutex::new(Vec::new()),
         }
     }
 
     pub(crate) fn sent_log(&self) -> Vec<(ChatId, String)> {
         self.sent.lock().map(|s| s.clone()).unwrap_or_default()
+    }
+
+    pub(crate) fn skill_args_snapshot(&self) -> Vec<Option<(String, String)>> {
+        self.skill_args_log
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn plugin_render_log(&self) -> Vec<(String, String)> {
+        self.plugin_render_calls
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_default()
     }
 
     pub(crate) fn cancel_count(&self) -> usize {
@@ -99,7 +123,10 @@ impl ChatStore for QueueWindowStore {
         effort: ComposerEffort,
         skill: Option<(String, String)>,
     ) -> BoxStream<'static, std::result::Result<StreamEvent, String>> {
-        let _ = (attachments, mode, effort, skill);
+        let _ = (attachments, mode, effort);
+        if let Ok(mut l) = self.skill_args_log.lock() {
+            l.push(skill.clone());
+        }
         drop(
             self.inner
                 .stream_reply(chat_id, content.clone(), Vec::new(), mode, effort, None),
@@ -112,6 +139,18 @@ impl ChatStore for QueueWindowStore {
             list.push(Some(tx));
         }
         Box::pin(rx)
+    }
+
+    async fn render_plugin_command(&self, name: String, args: String) -> Result<String, String> {
+        if let Ok(mut l) = self.plugin_render_calls.lock() {
+            l.push((name, args.clone()));
+        }
+        if let Ok(err) = self.plugin_render_error.lock() {
+            if let Some(e) = err.clone() {
+                return Err(e);
+            }
+        }
+        Ok(format!("PLUGIN EXPANDED BODY [{args}]"))
     }
 
     fn cancel_reply(&self) {
@@ -328,6 +367,28 @@ impl ChatStore for QueueWindowStore {
             .find(|row| row.id() == project_id)
             .map(|slot| {
                 let updated = slot.clone().with_default_working_dir(dir.clone());
+                *slot = updated.clone();
+                updated
+            })
+            .ok_or_else(|| "project not found".to_string())
+    }
+
+    async fn set_project_default_chat_mode(
+        &self,
+        project_id: ProjectId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> Result<ChatProject, String> {
+        if let Ok(mut calls) = self.project_default_mode_calls.lock() {
+            calls.push((project_id, mode));
+        }
+        let mut rows = self
+            .project_rows
+            .lock()
+            .map_err(|_| "project rows lock poisoned".to_string())?;
+        rows.iter_mut()
+            .find(|row| row.id() == project_id)
+            .map(|slot| {
+                let updated = slot.clone().with_default_chat_mode(mode);
                 *slot = updated.clone();
                 updated
             })

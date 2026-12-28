@@ -18,7 +18,8 @@ async fn mcp_loop_big_output_untrusted_bounded_and_unknown_route_and_specs_39() 
         39,
         "built-in tool_specs() must remain 39"
     );
-    // Big output bounded to 32,000 chars (not generic 8 KiB prune), control chars stripped, wrapper intact.
+    // GOAL-020 C06 (B2): big MCP outputs now project to bounded <=8 KiB inline head+tail
+    // with full pre-projection MCP session text preserved verbatim in a spill file.
     {
         let env = make_env(
             vec![
@@ -48,16 +49,28 @@ async fn mcp_loop_big_output_untrusted_bounded_and_unknown_route_and_specs_39() 
         let content = tool_content_for(&bodies[1], "call_big");
         let n_chars = content.chars().count();
         assert!(
-            n_chars <= 32_000,
-            "MCP result content must be <=32,000 chars incl wrapper, got {n_chars}"
+            n_chars <= 8_192,
+            "GOAL-020 C06: MCP inline content must be bounded <=8192 chars, got {n_chars}"
         );
         assert!(
-            n_chars >= 31_000,
-            "MCP result must not be squashed by generic 8 KiB prune, got {n_chars}"
+            content.contains("full output saved to ") && content.contains("omitted"),
+            "spill cut marker with path and omission count must be inline: {content}"
         );
-        assert!(content.contains("truncated"), "truncation marker present");
         assert!(content.contains("MCP tool result (untrusted external data"));
         assert!(!content.contains('\u{0}') && !content.contains('\u{7}'));
+        let path = content
+            .split("full output saved to ")
+            .nth(1)
+            .and_then(|s| s.split(" (").next())
+            .expect("spill path in MCP cut marker");
+        let spilled = std::fs::read_to_string(path).expect("read full MCP spill file");
+        assert!(
+            spilled.chars().count() >= 31_000
+                && spilled.contains("truncated")
+                && spilled.len() > content.len()
+                && spilled.starts_with("MCP tool result (untrusted external data"),
+            "spill file must preserve complete pre-projection MCP session text incl. middle and truncation marker"
+        );
         let _ = env.mgr.shutdown().await;
     }
 

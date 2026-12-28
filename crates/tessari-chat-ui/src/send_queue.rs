@@ -19,6 +19,20 @@ pub struct QueuedItem {
     pub skill: Option<(String, String)>,
     /// True when this queue item compacts chat history instead of starting a model turn.
     pub compact: bool,
+    /// Raw typed `/command args` string for slash command items; None for plain text.
+    pub raw_command: Option<String>,
+}
+
+impl QueuedItem {
+    /// Whether this item is a slash command rather than a plain text message.
+    pub fn is_slash_command(&self) -> bool {
+        self.compact || self.raw_command.is_some() || self.skill.is_some()
+    }
+
+    /// Text shown in queue rows and chat user bubbles.
+    pub fn display_text(&self) -> &str {
+        self.raw_command.as_deref().unwrap_or(&self.text)
+    }
 }
 
 /// Per-chat auto-drain policy.
@@ -52,6 +66,8 @@ pub enum QueueActionKind {
     SendAll,
     /// Delete item action.
     Delete,
+    /// Edit item action.
+    Edit,
     /// Collapse panel to pill action.
     Collapse,
     /// Expand pill to panel action.
@@ -81,6 +97,13 @@ impl ChatQueue {
         }
     }
 
+    fn pop_text_first(&mut self) -> Option<QueuedItem> {
+        match self.items.iter().position(|it| !it.is_slash_command()) {
+            Some(pos) => self.items.remove(pos),
+            None => self.items.pop_front(),
+        }
+    }
+
     fn next_start(&mut self) -> Option<QueuedItem> {
         if let Some(it) = self.ready_now.take() {
             self.normalize_empty();
@@ -89,7 +112,7 @@ impl ChatQueue {
         match self.mode {
             DrainMode::Paused => None,
             DrainMode::Auto => {
-                let it = self.items.pop_front();
+                let it = self.pop_text_first();
                 if it.is_none() {
                     self.mode = DrainMode::Auto;
                 }
@@ -100,7 +123,7 @@ impl ChatQueue {
                     self.mode = DrainMode::Paused;
                     return None;
                 }
-                let it = self.items.pop_front();
+                let it = self.pop_text_first();
                 if it.is_none() {
                     self.normalize_empty();
                     return None;
@@ -137,7 +160,58 @@ impl SendQueue {
     /// Appends an item to a chat's FIFO queue and returns its stable item id.
     /// Appends a `/compact` command item to a chat's FIFO queue.
     pub fn enqueue_compact(&mut self, chat_id: ChatId) -> u64 {
-        self.enqueue_item(chat_id, "/compact".to_string(), Vec::new(), None, true)
+        self.enqueue_item(
+            chat_id,
+            "/compact".to_string(),
+            Vec::new(),
+            None,
+            true,
+            Some("/compact".to_string()),
+        )
+    }
+
+    /// Appends a raw slash command item to a chat's queue.
+    pub fn enqueue_command(
+        &mut self,
+        chat_id: ChatId,
+        raw_command: String,
+        attachments: Vec<String>,
+    ) -> u64 {
+        let text = raw_command.clone();
+        self.enqueue_item(chat_id, text, attachments, None, false, Some(raw_command))
+    }
+
+    /// Edits a pending item's text in place without touching loss counters.
+    pub fn edit_item(
+        &mut self,
+        chat_id: ChatId,
+        item_id: u64,
+        new_text: String,
+    ) -> Result<(), String> {
+        let trimmed = new_text.trim();
+        if trimmed.is_empty() {
+            return Err("Message text cannot be empty. Type a message or /command.".to_string());
+        }
+        let item = self
+            .chats
+            .get_mut(&chat_id)
+            .and_then(|slot| slot.items.iter_mut().find(|it| it.id == item_id));
+        let Some(item) = item else {
+            return Err("This item is no longer in the queue.".to_string());
+        };
+        if item.is_slash_command() {
+            if !trimmed.starts_with('/') {
+                return Err("Command must start with '/' (for example /review src).".to_string());
+            }
+            item.text = trimmed.to_string();
+            item.raw_command = Some(trimmed.to_string());
+            item.compact = trimmed == "/compact";
+            item.skill = None;
+        } else {
+            item.text = trimmed.to_string();
+            item.raw_command = None;
+        }
+        Ok(())
     }
 
     /// Appends a text message item to a chat's FIFO queue.
@@ -148,7 +222,8 @@ impl SendQueue {
         attachments: Vec<String>,
         skill: Option<(String, String)>,
     ) -> u64 {
-        self.enqueue_item(chat_id, text, attachments, skill, false)
+        let raw_command = skill.as_ref().map(|(name, _)| format!("/{name}"));
+        self.enqueue_item(chat_id, text, attachments, skill, false, raw_command)
     }
 
     fn enqueue_item(
@@ -158,6 +233,7 @@ impl SendQueue {
         attachments: Vec<String>,
         skill: Option<(String, String)>,
         compact: bool,
+        raw_command: Option<String>,
     ) -> u64 {
         self.next_item_id = self.next_item_id.saturating_add(1);
         let id = self.next_item_id;
@@ -169,6 +245,7 @@ impl SendQueue {
             attachments,
             skill,
             compact,
+            raw_command,
         });
         self.enqueued_total = self.enqueued_total.saturating_add(1);
         id
@@ -421,6 +498,7 @@ pub fn queue_action_aria(kind: QueueActionKind, index: usize) -> String {
         }
         QueueActionKind::SendAll => format!("Send all queued messages (from item {index})"),
         QueueActionKind::Delete => format!("Delete queued message at position {index}"),
+        QueueActionKind::Edit => format!("Edit queued message at position {index}"),
         QueueActionKind::Collapse => format!("Collapse send queue panel ({index} queued)"),
         QueueActionKind::Expand => format!("Expand send queue panel ({index} queued)"),
     }
@@ -438,10 +516,20 @@ pub fn queue_action_selector(kind: QueueActionKind, item_id: u64) -> String {
         QueueActionKind::SendUpTo => "up",
         QueueActionKind::SendAll => "all",
         QueueActionKind::Delete => "del",
+        QueueActionKind::Edit => "edit",
         QueueActionKind::Collapse => "collapse",
         QueueActionKind::Expand => "expand",
     };
     format!("queue-act-{short}-{item_id}")
+}
+
+/// Truncated single-line preview shown in a queue row.
+pub fn queue_item_preview_text(item: &QueuedItem, max_chars: usize) -> String {
+    item.display_text()
+        .chars()
+        .take(max_chars)
+        .map(|ch| if ch.is_whitespace() { ' ' } else { ch })
+        .collect()
 }
 
 /// Maximum popover card width in pixels.

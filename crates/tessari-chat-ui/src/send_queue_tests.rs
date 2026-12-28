@@ -4,8 +4,8 @@ use tessari_chat_types::ChatId;
 
 use crate::send_queue::{
     popover_max_height_px, popover_max_width_px, queue_action_aria, queue_action_selector,
-    queue_count_label, rect_intersection_area, send_up_to_tooltip, DrainMode, QueueActionKind,
-    QueueEffect, RectPx, SendQueue,
+    queue_count_label, queue_item_preview_text, rect_intersection_area, send_up_to_tooltip,
+    DrainMode, QueueActionKind, QueueEffect, RectPx, SendQueue,
 };
 
 fn texts(q: &SendQueue, chat: ChatId) -> Vec<String> {
@@ -437,7 +437,7 @@ fn on_turn_quiesced_false_alone_pauses_auto_queue_without_prior_pause_call() {
 }
 
 #[test]
-fn queue_enqueue_compact_preserves_fifo_order_and_compact_flag() {
+fn queue_compact_keeps_command_flag_and_drains_after_plain_text() {
     let mut q = SendQueue::new();
     let chat = ChatId::new();
 
@@ -453,6 +453,8 @@ fn queue_enqueue_compact_preserves_fifo_order_and_compact_flag() {
         "middle item must be marked as compact command: {items:?}"
     );
     assert_eq!(items[1].text, "/compact");
+    assert!(items[1].is_slash_command(), "/compact is a slash command");
+    assert_eq!(items[1].display_text(), "/compact");
     assert!(items[1].attachments.is_empty() && items[1].skill.is_none());
     assert!(!items[2].compact);
     assert_eq!(q.enqueued_total(), 3);
@@ -465,11 +467,181 @@ fn queue_enqueue_compact_preserves_fifo_order_and_compact_flag() {
             panic!("expected queued item to drain");
         }
     }
-    assert_eq!(flags, vec![false, true, false]);
+    // User rule: plain text items dispatch ahead of slash commands (including /compact).
+    assert_eq!(flags, vec![false, false, true]);
     assert_eq!(q.dispatched_total(), 3);
     assert_eq!(
         q.enqueued_total(),
         q.dispatched_total(),
         "loss accounting: none dropped"
     );
+}
+
+#[test]
+fn queue_command_raw_display_and_preview_and_edit_selector() {
+    let mut q = SendQueue::new();
+    let chat = ChatId::new();
+    q.enqueue_command(
+        chat,
+        "/plugin:ship release v2 --fast".to_string(),
+        vec!["/tmp/pic.png".to_string()],
+    );
+    q.enqueue(chat, "plain note".to_string(), Vec::new(), None);
+    q.enqueue_compact(chat);
+
+    let items = q.items(chat);
+    assert_eq!(
+        items[0].raw_command.as_deref(),
+        Some("/plugin:ship release v2 --fast")
+    );
+    assert_eq!(items[0].text, "/plugin:ship release v2 --fast");
+    assert_eq!(items[0].display_text(), "/plugin:ship release v2 --fast");
+    assert!(items[0].is_slash_command());
+    assert!(!items[0].compact);
+    assert!(items[0].skill.is_none());
+    assert_eq!(items[0].attachments, vec!["/tmp/pic.png".to_string()]);
+
+    assert!(!items[1].is_slash_command());
+    assert_eq!(items[1].display_text(), "plain note");
+    assert!(items[1].raw_command.is_none());
+
+    assert!(items[2].is_slash_command());
+    assert_eq!(items[2].display_text(), "/compact");
+
+    let preview = queue_item_preview_text(&items[0], 16);
+    assert_eq!(preview, "/plugin:ship rel");
+    let ws_preview = queue_item_preview_text(&items[0], 20);
+    assert!(!ws_preview.contains('\n'));
+
+    assert_eq!(
+        queue_action_selector(QueueActionKind::Edit, 7),
+        "queue-act-edit-7"
+    );
+    let aria = queue_action_aria(QueueActionKind::Edit, 2);
+    assert!(aria.contains("Edit"), "aria {aria}");
+    assert!(aria.contains('2'), "index in aria {aria}");
+}
+
+#[test]
+fn queue_plain_text_drains_before_slash_commands_fifo_within_classes() {
+    let mut q = SendQueue::new();
+    let chat = ChatId::new();
+    q.enqueue_command(chat, "/c one".to_string(), Vec::new());
+    q.enqueue(chat, "plain one".to_string(), Vec::new(), None);
+    q.enqueue_command(chat, "/c two".to_string(), Vec::new());
+    q.enqueue(chat, "plain two".to_string(), Vec::new(), None);
+    q.enqueue_compact(chat);
+    q.enqueue_command(chat, "/c three".to_string(), Vec::new());
+
+    let mut order = Vec::new();
+    while let Some(QueueEffect::Start(it)) = q.on_turn_quiesced(chat, true) {
+        order.push(it.display_text().to_string());
+    }
+    assert_eq!(
+        order,
+        vec![
+            "plain one",
+            "plain two",
+            "/c one",
+            "/c two",
+            "/compact",
+            "/c three",
+        ]
+    );
+    assert!(q.is_empty(chat));
+    assert!(q.loss_accounting_holds());
+}
+
+#[test]
+fn queue_send_now_explicit_override_still_precedes_text_priority() {
+    let mut q = SendQueue::new();
+    let chat = ChatId::new();
+    q.enqueue_command(chat, "/c first".to_string(), Vec::new());
+    q.enqueue(chat, "plain text".to_string(), Vec::new(), None);
+    let ids = q.items(chat).iter().map(|i| i.id).collect::<Vec<_>>();
+    let cmd2 = q.enqueue_command(chat, "/c second".to_string(), Vec::new());
+
+    // Busy Send now promotes the slash command into ready_now and runs it right after quiescence.
+    assert_eq!(
+        q.send_now(chat, cmd2, true),
+        vec![QueueEffect::CancelActive]
+    );
+    assert!(q.loss_accounting_holds());
+    let first = q.on_turn_quiesced(chat, true);
+    assert_eq!(
+        first.map(|e| start_texts(&[e])),
+        Some(vec!["/c second".to_string()])
+    );
+
+    // Idle Send now on a slash command also runs it directly ahead of pending plain text.
+    let mut q2 = SendQueue::new();
+    q2.enqueue_command(chat, "/c a".to_string(), Vec::new());
+    q2.enqueue(chat, "plain".to_string(), Vec::new(), None);
+    let cmd = q2.items(chat)[0].id;
+    let eff = q2.send_now(chat, cmd, false);
+    assert_eq!(start_texts(&eff), vec!["/c a"]);
+    assert_eq!(ids.len(), 2);
+}
+
+#[test]
+fn queue_edit_item_validates_preserves_input_on_error_and_keeps_loss_accounting() {
+    let mut q = SendQueue::new();
+    let chat = ChatId::new();
+    let text_id = q.enqueue(chat, "original text".to_string(), Vec::new(), None);
+    let cmd_id = q.enqueue_command(
+        chat,
+        "/skill old args".to_string(),
+        vec!["keep.png".to_string()],
+    );
+
+    assert!(q
+        .edit_item(chat, cmd_id, "not-a-slash".to_string())
+        .is_err());
+    assert_eq!(
+        q.items(chat)
+            .into_iter()
+            .find(|i| i.id == cmd_id)
+            .map(|i| i.text),
+        Some("/skill old args".to_string()),
+        "invalid edit leaves original command untouched"
+    );
+
+    assert!(q.edit_item(chat, text_id, "   ".to_string()).is_err());
+    assert!(q.edit_item(chat, 99_999, "anything".to_string()).is_err());
+
+    assert_eq!(
+        q.edit_item(chat, cmd_id, "  /skill new args  ".to_string()),
+        Ok(())
+    );
+    let after_cmd = q.items(chat).into_iter().find(|i| i.id == cmd_id);
+    assert_eq!(
+        after_cmd.as_ref().map(|i| i.display_text()),
+        Some("/skill new args")
+    );
+    assert_eq!(
+        after_cmd.as_ref().and_then(|i| i.raw_command.clone()),
+        Some("/skill new args".to_string())
+    );
+    assert_eq!(
+        after_cmd.as_ref().map(|i| i.attachments.clone()),
+        Some(vec!["keep.png".to_string()]),
+        "attachments preserved across edit"
+    );
+
+    assert_eq!(
+        q.edit_item(chat, text_id, "updated plain".to_string()),
+        Ok(())
+    );
+    assert_eq!(q.items(chat)[0].text, "updated plain");
+    assert!(q.items(chat)[0].raw_command.is_none());
+
+    assert_eq!(q.enqueued_total(), 2);
+    assert_eq!(q.dispatched_total(), 0);
+    assert_eq!(q.deleted_total(), 0);
+    assert!(q.loss_accounting_holds());
+
+    // Editing a command item into /compact marks it as compact.
+    assert_eq!(q.edit_item(chat, cmd_id, "/compact".to_string()), Ok(()));
+    let compact_it = q.items(chat).into_iter().find(|i| i.id == cmd_id);
+    assert!(compact_it.is_some_and(|i| i.compact));
 }

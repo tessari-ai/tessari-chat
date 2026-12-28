@@ -47,6 +47,8 @@ pub(crate) mod plugins_1;
 pub(crate) mod remote_1;
 #[path = "server/part1.rs"]
 pub(crate) mod server_1;
+#[path = "launch/sidecars/mod.rs"]
+pub(crate) mod sidecars;
 #[path = "skills/part1.rs"]
 pub(crate) mod skills_1;
 pub(crate) mod startup_restore;
@@ -131,6 +133,8 @@ pub struct StorageStore {
     mcp_oauth_opener: Arc<dyn Fn(&str) + Send + Sync>,
     discovery: tessari_chat_infrastructure::models_discovery::ModelDiscovery,
     models_dir_setting: std::sync::Arc<std::sync::RwLock<String>>,
+    pack_pending_write: tokio::sync::Mutex<u64>,
+    download_history_write: tokio::sync::Mutex<u64>,
     /// Set by `cancel_reply`: the in-flight stream worker sees it between
     /// engine events, drops the engine stream (cancelling the request) and
     /// persists whatever text already arrived.

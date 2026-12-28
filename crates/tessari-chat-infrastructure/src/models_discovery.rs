@@ -134,6 +134,20 @@ fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
+    if crate::engines::qwen4_fast::is_q4fast_pack_dir(dir) {
+        let name = dir
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| dir.display().to_string());
+        out.push(DiscoveredModel {
+            name,
+            path: dir.to_path_buf(),
+            source,
+            size_bytes: pack_dir_size_bytes(dir),
+            publisher: None,
+        });
+        return;
+    }
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -144,7 +158,14 @@ fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel
                 .map(|stem| stem.to_string_lossy().into_owned())
                 .unwrap_or_else(|| path.display().to_string());
             let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
-            let publisher = crate::gguf_meta::read_publisher(&path);
+            let is_gguf = path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"));
+            let publisher = if is_gguf {
+                crate::gguf_meta::read_publisher(&path)
+            } else {
+                None
+            };
             out.push(DiscoveredModel {
                 name,
                 path,
@@ -156,11 +177,27 @@ fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel
     }
 }
 
+fn pack_dir_size_bytes(pack_dir: &Path) -> u64 {
+    let mut sum: u64 = 0;
+    for sub in ["iq3_xxs", "tokenizer-compat"] {
+        if let Ok(rd) = std::fs::read_dir(pack_dir.join(sub)) {
+            for entry in rd.flatten() {
+                if let Ok(meta) = entry.metadata() {
+                    if meta.is_file() {
+                        sum = sum.saturating_add(meta.len());
+                    }
+                }
+            }
+        }
+    }
+    sum
+}
+
 fn is_model_file(path: &Path) -> bool {
     path.extension()
         .map(|ext| {
             let ext = ext.to_string_lossy().to_lowercase();
-            ext == "gguf" || ext == "safetensors" || ext == "strata"
+            ext == "gguf" || ext == "safetensors" || ext == "strata" || ext == "basalt"
         })
         .unwrap_or(false)
 }

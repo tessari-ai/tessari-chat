@@ -54,6 +54,7 @@ impl StrataInstallIo for RealStrataInstallIo {
                 .map_err(|e| format!("http client init: {e}"))?;
             let resp = client
                 .get(url)
+                .header(reqwest::header::USER_AGENT, "tessari-chat-engine-install")
                 .send()
                 .await
                 .map_err(|e| format!("download {url}: {e}"))?;

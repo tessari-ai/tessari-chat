@@ -15,12 +15,11 @@ pub(crate) fn now_millis() -> i64 {
         .unwrap_or_default()
 }
 
-/// Live header figures (strata-style top row): throughput and context occupancy.
+/// Live throughput figure for the global top bar (context meter lives above composer).
 pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
     let t = theme.colors;
     let now = now_millis();
-    let mut row = h_flex().gap(px(theme.space_3)).items_center();
-    row = row.child(
+    let row = h_flex().gap(px(theme.space_3)).items_center().child(
         div()
             .id("top-bar-tps")
             .debug_selector(|| "top-bar-tps".to_string())
@@ -31,46 +30,6 @@ pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
                 state, now,
             )),
     );
-    if let (Some(window), Some((used, _estimated))) = (
-        state.context_window.filter(|window| *window > 0),
-        state.context_occupancy(),
-    ) {
-        // Display-only ratio for the capacity bar: precision beyond f32 is meaningless here.
-        let fraction = (used as f32 / window as f32).clamp(0.0, 1.0);
-        row = row.child(
-            h_flex()
-                .id("top-bar-context-meter")
-                .debug_selector(|| "top-bar-context-meter".to_string())
-                .gap(px(theme.space_2))
-                .items_center()
-                .child(
-                    div()
-                        .id("status-bar-context-counter")
-                        .debug_selector(|| "status-bar-context-counter".to_string())
-                        .text_xs()
-                        .text_color(t.text_secondary)
-                        .child(context_pair_label(used, window)),
-                )
-                .child(
-                    div()
-                        .id("status-bar-context-bar")
-                        .debug_selector(|| "status-bar-context-bar".to_string())
-                        .w(px(60.0))
-                        .h(px(4.0))
-                        .rounded(px(2.0))
-                        .bg(t.border)
-                        .child(
-                            div()
-                                .id("top-bar-context-bar-fill")
-                                .debug_selector(|| "top-bar-context-bar-fill".to_string())
-                                .h(px(4.0))
-                                .w(px(fraction * 60.0))
-                                .rounded(px(2.0))
-                                .bg(t.accent),
-                        ),
-                ),
-        );
-    }
     row.into_any_element()
 }
 

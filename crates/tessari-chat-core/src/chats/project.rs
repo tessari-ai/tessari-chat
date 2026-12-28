@@ -4,6 +4,8 @@ use std::time::SystemTime;
 
 use tessari_chat_types::ProjectId;
 
+use super::ChatMode;
+
 /// A named group that chats can be organized into.
 #[derive(Debug, Clone)]
 pub struct ChatProject {
@@ -12,6 +14,7 @@ pub struct ChatProject {
     created_at: SystemTime,
     updated_at: SystemTime,
     default_working_dir: Option<String>,
+    default_chat_mode: ChatMode,
 }
 
 impl ChatProject {
@@ -23,6 +26,7 @@ impl ChatProject {
             created_at: now,
             updated_at: now,
             default_working_dir: None,
+            default_chat_mode: ChatMode::default(),
         }
     }
 
@@ -39,6 +43,7 @@ impl ChatProject {
             created_at,
             updated_at,
             default_working_dir: None,
+            default_chat_mode: ChatMode::default(),
         }
     }
 
@@ -50,6 +55,17 @@ impl ChatProject {
     /// Sets the default folder inherited by new chats (builder style).
     pub fn with_default_working_dir(mut self, dir: Option<String>) -> Self {
         self.default_working_dir = dir;
+        self
+    }
+
+    /// Default `Chat`/`Coding` mode assigned to NEW chats in this project.
+    pub fn default_chat_mode(&self) -> ChatMode {
+        self.default_chat_mode
+    }
+
+    /// Sets the default chat mode inherited by new chats (builder style).
+    pub fn with_default_chat_mode(mut self, mode: ChatMode) -> Self {
+        self.default_chat_mode = mode;
         self
     }
 

@@ -92,6 +92,8 @@ impl StorageStore {
             server_manager,
             discovery,
             models_dir_setting: std::sync::Arc::new(std::sync::RwLock::new(String::new())),
+            pack_pending_write: tokio::sync::Mutex::new(0),
+            download_history_write: tokio::sync::Mutex::new(0),
             reply_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             tool_approval: Arc::new(tokio::sync::Mutex::new(None)),
             user_question: Arc::new(tokio::sync::Mutex::new(None)),

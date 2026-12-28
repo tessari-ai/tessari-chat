@@ -9,6 +9,10 @@ pub(crate) enum LoadRoute {
     Mlx,
     /// `.strata` pack (or Strata-compatible GGUF) → Strata control CLI.
     Strata,
+    /// qwen4_fast `.q4iq` multi-file pack root directory.
+    Qwen4Fast,
+    /// Basalt `.basalt` pack file served by Basalt sidecar.
+    Basalt,
 }
 
 /// Streams one agent round, forwarding events live. Returns a typed

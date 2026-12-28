@@ -88,7 +88,7 @@ pub(super) fn mount_chat(
 }
 
 #[gpui::test]
-fn w3_global_top_bar_tech_info_model_link_and_status_gaps(cx: &mut TestAppContext) {
+fn w3_global_top_bar_model_and_tps_without_path_version_or_context(cx: &mut TestAppContext) {
     let mut chat = test_store::sample_chat(2);
     chat.set_title("UNIQUE CHAT TITLE 42").ok();
     let (view, vtc, _store) = mount_chat(cx, chat, None);
@@ -101,34 +101,37 @@ fn w3_global_top_bar_tech_info_model_link_and_status_gaps(cx: &mut TestAppContex
     draw_now(vtc);
 
     let bar = bounds_for(vtc, "global-top-bar");
-    let tech = bounds_for(vtc, "global-top-bar-tech");
     let model_link = bounds_for(vtc, "status-bar-model-link");
     let tps = bounds_for(vtc, "top-bar-tps");
-    let counter = bounds_for(vtc, "status-bar-context-counter");
-    let ctx_bar = bounds_for(vtc, "status-bar-context-bar");
     let conv_title = bounds_for(vtc, "chat-conversation-title");
 
     assert!(
-        f32::from(tech.origin.y) >= f32::from(bar.origin.y) - 0.5
-            && f32::from(tech.origin.y) < f32::from(bar.origin.y + bar.size.height),
-        "tech info cluster lives inside global top bar"
+        vtc.debug_bounds("global-top-bar-tech").is_none(),
+        "top bar no longer renders path + Tessari Chat version tech block"
+    );
+    assert!(
+        vtc.debug_bounds("top-bar-context-meter").is_none()
+            && vtc.debug_bounds("status-bar-context-counter").is_none(),
+        "top bar no longer renders context counter or meter (in-chat meter stays)"
+    );
+    assert!(
+        f32::from(model_link.origin.y) >= f32::from(bar.origin.y) - 0.5
+            && f32::from(tps.origin.y) < f32::from(bar.origin.y + bar.size.height),
+        "model and tok/s cluster lives inside global top bar"
     );
     assert!(
         f32::from(conv_title.origin.y) >= f32::from(bar.origin.y + bar.size.height) - 1.0,
-        "chat title renders in chat's own header below the global top bar (title y={:?}, bar bottom={:?})",
-        conv_title.origin.y,
-        bar.origin.y + bar.size.height
+        "chat title renders in chat's own header below the global top bar"
     );
     let model_right = f32::from(model_link.origin.x) + f32::from(model_link.size.width);
     assert!(
         f32::from(tps.origin.x) - model_right >= 8.0,
         "model label and throughput have >=8px gap"
     );
-    let counter_right = f32::from(counter.origin.x) + f32::from(counter.size.width);
+    let tps_right = f32::from(tps.origin.x) + f32::from(tps.size.width);
     assert!(
-        f32::from(ctx_bar.origin.x) - counter_right >= 8.0,
-        "context counter and bar must have >=8px gap (got {:.2}px)",
-        f32::from(ctx_bar.origin.x) - counter_right
+        tps_right <= f32::from(bar.origin.x + bar.size.width),
+        "throughput stays inside right side of top bar"
     );
 
     click_selector(vtc, "status-bar-model-link");
@@ -145,13 +148,59 @@ fn w3_global_top_bar_tech_info_model_link_and_status_gaps(cx: &mut TestAppContex
         vtc.run_until_parked();
     }
     draw_now(vtc);
-    assert!(vtc.debug_bounds("global-top-bar-tech").is_some());
+    assert!(vtc.debug_bounds("global-top-bar-tech").is_none());
     assert!(vtc.debug_bounds("status-bar-model-link").is_some());
     click_selector(vtc, "status-bar-model-link");
     assert_eq!(
         view.read_with(vtc, |v, _| v.state.nav),
         NavSection::ActiveModel,
         "model click navigates to ActiveModel from non-chat screen too"
+    );
+}
+
+#[gpui::test]
+fn context_plaque_gap_to_composer_halved_to_single_space4(cx: &mut TestAppContext) {
+    let chat = test_store::sample_chat(3);
+    let (view, vtc, _store) = mount_chat(cx, chat, None);
+    view.update(vtc, |v, cx| {
+        v.state.context_window = Some(1_048_576);
+        cx.notify();
+    });
+    draw_now(vtc);
+    draw_now(vtc);
+
+    let bar = bounds_for(vtc, "live-turn-status-bar");
+    let composer = bounds_for(vtc, "composer-card");
+    let bar_bottom = f32::from(bar.origin.y) + f32::from(bar.size.height);
+    let gap = f32::from(composer.origin.y) - bar_bottom;
+    assert!(
+        (gap - 16.0).abs() < 0.5,
+        "context plaque to composer gap must halve from 32px (double space_4 across empty notice row) to single space_4=16px, got {gap:.2}px"
+    );
+
+    view.update(vtc, |v, cx| {
+        v.dispatch(
+            Message::ContextFill {
+                used_pct: 88,
+                action: crate::app_settings::ContextFillAction::NotifyOnly,
+            },
+            cx,
+        );
+    });
+    vtc.run_until_parked();
+    draw_now(vtc);
+    draw_now(vtc);
+    assert!(
+        vtc.debug_bounds("live-context-meter").is_some(),
+        "context meter plaque still renders in chat window"
+    );
+    let bar2 = bounds_for(vtc, "live-turn-status-bar");
+    let composer2 = bounds_for(vtc, "composer-card");
+    let bottom2 = f32::from(bar2.origin.y) + f32::from(bar2.size.height);
+    let gap2 = f32::from(composer2.origin.y) - bottom2;
+    assert!(
+        gap2 >= 16.0 - 0.5,
+        "notice banner between plaque and composer does not overlap composer (gap {gap2:.2}px)"
     );
 }
 

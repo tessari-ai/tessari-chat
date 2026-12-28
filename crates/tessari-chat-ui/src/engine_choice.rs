@@ -6,6 +6,8 @@ pub enum EngineFamily {
     Gguf,
     Mlx,
     Strata,
+    Qwen4Fast,
+    Basalt,
 }
 
 /// One selectable installed engine option (`recommended` marks the auto-picked best default).
@@ -19,6 +21,12 @@ pub struct EngineChoice {
 /// Classifies model path/hint into its launch family.
 pub fn model_family_for(path: &str, engine_hint: &str) -> EngineFamily {
     let lower = path.to_ascii_lowercase();
+    if engine_hint.eq_ignore_ascii_case("qwen4_fast") || lower.contains("/qwen4-fast/") {
+        return EngineFamily::Qwen4Fast;
+    }
+    if lower.ends_with(".basalt") || engine_hint.eq_ignore_ascii_case("basalt") {
+        return EngineFamily::Basalt;
+    }
     if lower.starts_with("strata://")
         || lower.ends_with(".strata")
         || engine_hint.eq_ignore_ascii_case("strata")
@@ -44,6 +52,8 @@ pub fn engine_label(id: &str) -> String {
         "prism" => "Prism".to_string(),
         "mlx" => "MLX".to_string(),
         "strata" => "Strata".to_string(),
+        "qwen4_fast" => "qwen4_fast".to_string(),
+        "basalt" => "Basalt".to_string(),
         other => other.to_string(),
     }
 }
@@ -54,6 +64,8 @@ pub fn validate_engine_override(id: &str, family: EngineFamily) -> Result<(), St
         EngineFamily::Gguf => is_llama_provider_id(id),
         EngineFamily::Mlx => id == "mlx",
         EngineFamily::Strata => id == "strata",
+        EngineFamily::Qwen4Fast => id == "qwen4_fast",
+        EngineFamily::Basalt => id == "basalt",
     };
     if ok {
         Ok(())
@@ -89,6 +101,14 @@ pub fn engine_choices_for_family(
             .filter(|id| installed_ids.iter().any(|seen| seen == id))
             .collect(),
         EngineFamily::Strata => ["strata"]
+            .into_iter()
+            .filter(|id| installed_ids.iter().any(|seen| seen == id))
+            .collect(),
+        EngineFamily::Qwen4Fast => ["qwen4_fast"]
+            .into_iter()
+            .filter(|id| installed_ids.iter().any(|seen| seen == id))
+            .collect(),
+        EngineFamily::Basalt => ["basalt"]
             .into_iter()
             .filter(|id| installed_ids.iter().any(|seen| seen == id))
             .collect(),
@@ -208,6 +228,51 @@ mod tests {
             Some("llama.cpp")
         );
         assert_eq!(normalize_engine_selection(&[], None), None);
+    }
+
+    #[test]
+    fn test_qwen4_fast_and_basalt_families_detected_and_offered_only_when_installed() {
+        assert_eq!(
+            model_family_for("/m/qwen4-fast/Pack", "qwen4_fast"),
+            EngineFamily::Qwen4Fast
+        );
+        assert_eq!(
+            model_family_for("/m/Qwen4-35B-A3B-NVFP4.basalt", "Basalt"),
+            EngineFamily::Basalt
+        );
+        assert_eq!(
+            model_family_for("/m/Qwen4-35B-A3B-NVFP4.basalt", ""),
+            EngineFamily::Basalt
+        );
+        assert_eq!(
+            model_family_for("/m/qwen4_iq.q4iq", "qwen4_fast"),
+            EngineFamily::Qwen4Fast
+        );
+        let installed = vec![
+            "qwen4_fast".to_string(),
+            "basalt".to_string(),
+            "llama.cpp".to_string(),
+        ];
+        let qc = engine_choices_for_family(EngineFamily::Qwen4Fast, &installed, "llama.cpp");
+        assert_eq!(qc.len(), 1);
+        assert_eq!(qc[0].id, "qwen4_fast");
+        assert_eq!(qc[0].label, "qwen4_fast");
+        let bc = engine_choices_for_family(EngineFamily::Basalt, &installed, "llama.cpp");
+        assert_eq!(bc.len(), 1);
+        assert_eq!(bc[0].id, "basalt");
+        assert_eq!(bc[0].label, "Basalt");
+        assert!(engine_choices_for_family(
+            EngineFamily::Qwen4Fast,
+            &["llama.cpp".into()],
+            "llama.cpp"
+        )
+        .is_empty());
+        assert!(engine_choices_for_family(EngineFamily::Basalt, &[], "llama.cpp").is_empty());
+        assert!(validate_engine_override("qwen4_fast", EngineFamily::Qwen4Fast).is_ok());
+        assert!(validate_engine_override("basalt", EngineFamily::Basalt).is_ok());
+        assert!(validate_engine_override("llama.cpp", EngineFamily::Qwen4Fast).is_err());
+        assert!(validate_engine_override("qwen4_fast", EngineFamily::Gguf).is_err());
+        assert!(validate_engine_override("mlx", EngineFamily::Basalt).is_err());
     }
 
     #[test]

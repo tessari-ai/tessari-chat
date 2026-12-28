@@ -28,10 +28,16 @@ pub(crate) mod composer_1;
 pub(crate) mod composer_2;
 #[path = "composer/part3.rs"]
 pub(crate) mod composer_3;
+#[path = "download_history_ctrl.rs"]
+pub(crate) mod download_history_ctrl;
 #[path = "engines/part1.rs"]
 pub(crate) mod engines_1;
 #[path = "engines/part2.rs"]
 pub(crate) mod engines_2;
+#[path = "engines/pack_engines.rs"]
+pub(crate) mod engines_pack;
+#[path = "engines/pack_downloads.rs"]
+pub(crate) mod engines_pack_downloads;
 #[path = "lifecycle/part1.rs"]
 pub(crate) mod lifecycle_1;
 #[path = "lifecycle/part2.rs"]
@@ -54,7 +60,7 @@ pub(crate) mod stream_3;
 
 pub use self::chat_store_api::ChatStore;
 pub(crate) use self::composer_1::composer_bar;
-pub(crate) use self::composer_2::{attachment_element, composer_chip, composer_menu, folder_bar};
+pub(crate) use self::composer_2::{composer_chip, composer_menu, folder_bar};
 pub(crate) use self::composer_3::{
     composer_placeholder_text, effort_menu, mode_menu, scroll_to_bottom_button,
 };
@@ -295,6 +301,11 @@ pub struct RootView {
     pub(crate) send_queue: SendQueue,
     pub(crate) worktree_strategy: crate::worktree_strategy::StrategyUiState,
     pub(crate) pending_chat_mode: Option<tessari_chat_core::chats::ChatMode>,
+    pub(crate) project_settings_open: Option<ProjectId>,
+    pub(crate) enlarged_image: Option<String>,
+    pub(crate) queue_edit_target: Option<(ChatId, u64)>,
+    pub(crate) queue_edit_input: Entity<InputState>,
+    pub(crate) queue_edit_error: Option<String>,
     pub(crate) tps_refresh_seq: u64,
     pub(crate) worktree_git: std::collections::HashMap<ChatId, bool>,
     pub(crate) ssh_ui: crate::ssh_state::SshUiState,
@@ -310,6 +321,16 @@ pub struct RootView {
     /// In-flight download forwarding tasks, keyed by `repo/file`; dropping a
     /// task cancels the download (the store stream aborts on drop).
     download_tasks: std::collections::HashMap<String, gpui::Task<()>>,
+    /// Non-running interrupted pack downloads keyed by download key (shows Resume in modal).
+    download_errors: std::collections::HashMap<String, String>,
+    /// Monotonic revision of active-pack persistence snapshots.
+    pack_pending_rev: u64,
+    /// Monotonic write revision for DB download history snapshots.
+    history_write_rev: u64,
+    /// Per-process sequence for unique history entry ids.
+    history_id_seq: u64,
+    /// Effective models root display string cache for history destination labels.
+    models_root_cache: String,
 }
 
 impl Render for RootView {
@@ -417,3 +438,18 @@ mod w10_palette_grid_tests;
 #[cfg(test)]
 #[path = "../w8_scroll_freeze_window_tests.rs"]
 mod w8_scroll_freeze_window_tests;
+
+#[cfg(test)]
+mod download_history_record_tests;
+#[cfg(test)]
+mod pack_downloads_tests;
+#[cfg(test)]
+mod pack_resume_tests;
+#[cfg(test)]
+mod pack_test_store;
+#[cfg(test)]
+mod pack_test_store_logic;
+#[cfg(test)]
+mod pack_test_ui;
+#[cfg(test)]
+mod settings_downloads_tests;

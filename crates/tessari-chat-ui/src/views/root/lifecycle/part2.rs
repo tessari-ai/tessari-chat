@@ -22,6 +22,12 @@ impl RootView {
             Message::Nav(crate::app::NavSection::Engines) => {
                 self.refresh_ollama_status(cx);
                 self.refresh_strata_status(cx);
+                self.refresh_q4fast_status(cx);
+                self.refresh_basalt_status(cx);
+            }
+            Message::Nav(crate::app::NavSection::ActiveModel) => {
+                self.refresh_q4fast_status(cx);
+                self.refresh_basalt_status(cx);
             }
             Message::Nav(crate::app::NavSection::Monitor) => self.refresh_event_log(cx),
             Message::Nav(crate::app::NavSection::CloudProviders) => {
@@ -39,6 +45,16 @@ impl RootView {
                 if *screen == crate::app::SettingsScreen::Plugins =>
             {
                 self.refresh_plugins(cx);
+            }
+            Message::SetSettingsScreen(screen)
+                if *screen == crate::app::SettingsScreen::Downloads =>
+            {
+                self.reload_download_history(cx);
+            }
+            Message::Nav(crate::app::NavSection::Settings)
+                if self.state.settings_screen == crate::app::SettingsScreen::Downloads =>
+            {
+                self.reload_download_history(cx);
             }
             // Models arrived: restore the last selected model (and through
             // it the saved launch settings) so a restart doesn't reset the
@@ -166,6 +182,9 @@ impl RootView {
                     if !self.state.strata_catalog_loaded && !self.state.strata_catalog_loading {
                         self.load_strata_catalog(cx);
                     }
+                }
+                crate::model_tabs::ModelTab::Qwen4Fast | crate::model_tabs::ModelTab::Basalt => {
+                    self.run_catalog_search(cx)
                 }
                 _ => self.run_catalog_search(cx),
             }
@@ -362,6 +381,7 @@ impl RootView {
             DeleteSubject::Chat(id) => self.delete_chat(id, cx),
             DeleteSubject::Project(id) => self.delete_project(id, cx),
             DeleteSubject::Model(path) => self.delete_model(path, cx),
+            DeleteSubject::DownloadHistory(id) => self.delete_download_history_entry(&id, cx),
         }
     }
 

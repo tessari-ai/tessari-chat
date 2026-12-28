@@ -403,3 +403,32 @@ fn test_parse_models_top_level_input_modalities_and_capabilities() {
         "generic non-image capabilities alone do not override family resolver"
     );
 }
+
+#[test]
+fn test_parse_models_supports_image_in_official_kimi_flag() {
+    let body = br#"{"data":[
+        {"id":"k3.2-flash","context_length":1048576,"supports_image_in":true},
+        {"id":"kimi-k3-text","supports_image_in":false},
+        {"id":"or/modalities-win","input_modalities":["text","image"],"supports_image_in":false},
+        {"id":"or/absent-flag"}
+    ]}"#;
+    let models = super::cloud_models_parse::extract_models(body, "k")
+        .unwrap_or_else(|e| panic!("parse failed: {e}"));
+    assert_eq!(models.len(), 4);
+    assert_eq!(
+        models[0].supports_images,
+        Some(true),
+        "official supports_image_in=true parsed"
+    );
+    assert_eq!(
+        models[1].supports_images,
+        Some(false),
+        "official supports_image_in=false parsed"
+    );
+    assert_eq!(
+        models[2].supports_images,
+        Some(true),
+        "explicit input_modalities array still takes precedence over supports_image_in"
+    );
+    assert_eq!(models[3].supports_images, None);
+}

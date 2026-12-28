@@ -42,6 +42,12 @@ impl StorageStore {
             .parent()
             .map(|parent| parent.join("work"))
             .unwrap_or_else(|| PathBuf::from("/tmp/tessari-chat-work"));
+        let tool_spill_root = self
+            .engines_root
+            .parent()
+            .map(|p| p.join("tool-spill"))
+            .unwrap_or_else(|| std::env::temp_dir().join("tessari-chat-tool-spill"));
+        let _ = std::fs::create_dir_all(&tool_spill_root);
         // Our skill folders (`system-skills`, `skills`) are searchable by the skill tool itself.
         let skill_search_dirs: Vec<PathBuf> =
             self.skill_dirs.iter().map(|(_, dir)| dir.clone()).collect();
@@ -203,6 +209,8 @@ impl StorageStore {
             );
             offered_tools.extend(mcp_offer.specs.iter().cloned());
             let mut guard = LoopGuard::new();
+            let mut edit_recovery = crate::loop_guard::edit_recovery::EditRecoveryGuard::new();
+            let mut web_guard = crate::loop_guard::web_search_guard::WebSearchGuard::new();
             let mut pending_notices: Vec<String> = Vec::new();
             let mut lsp_notified_statuses = std::collections::HashSet::new();
             let mut step_seq: u64 = 0;
@@ -315,6 +323,7 @@ impl StorageStore {
                 .ensure_loaded(chat_id, &loaded_compactions)
                 .await;
 
+            let mut project_note_cache: Option<Option<String>> = None;
             loop {
                 if cancel.load(Ordering::Relaxed) {
                     break;
@@ -365,6 +374,17 @@ impl StorageStore {
                         working_dir.as_deref(),
                         &app_settings.system_prompt,
                     );
+                let project_note = project_note_cache
+                    .get_or_insert_with(|| {
+                        crate::loop_guard::project_instructions::load_project_instructions(
+                            turn_chat_mode,
+                            working_dir.as_deref(),
+                        )
+                    })
+                    .clone();
+                if let Some(note) = project_note {
+                    standing_texts.push(note);
+                }
                 if let Some(note) = &skills_note {
                     standing_texts.push(note.clone());
                 }
@@ -761,28 +781,43 @@ impl StorageStore {
                         );
                         let added_names: Vec<String> = added.iter().map(|s| s.name.clone()).collect();
                         let n_added = added.len();
-                        for spec in added {
-                            offered_tools.push(spec);
-                        }
                         let visible_native = offered_tools
                             .iter()
                             .filter(|s| s.name != crate::loop_guard::TOOL_SEARCH_NAME)
                             .count();
+                        // Top-level offered_tools stay frozen for the whole turn so the
+                        // prompt prefix (and KV cache) never shifts mid-turn (GOAL-020 B1).
                         let result_text = if n_added == 0 {
                             format!(
-                                "Matching tools are already visible ({visible_native} native tools currently offered). Call one of the offered tools or pass a broader query / load_all: true."
+                                "No additional tools matched ({visible_native} native tools currently offered). Call an offered tool or pass a broader query / load_all: true."
                             )
                         } else {
+                            let mut blocks = String::new();
+                            for spec in added.iter().take(8) {
+                                let short_desc = spec.description.lines().next().unwrap_or("");
+                                blocks.push_str(&format!(
+                                    "Tool: {}\nDescription: {}\nParameters (JSON schema): {}\n\n",
+                                    spec.name, short_desc, spec.parameters_json
+                                ));
+                            }
+                            let more_note = if n_added > 8 {
+                                format!(
+                                    "\nShowing 8 of {n_added} matches; call tool_search with a more specific query to load other schemas."
+                                )
+                            } else {
+                                String::new()
+                            };
                             format!(
-                                "Loaded {n_added} additional tools; now {visible_native} native tools visible. Newly loaded: {}",
-                                added_names.join(", ")
+                                "Loaded {shown} of {n_added} matching tools - call by exact name on your next step using these schemas (top-level tools list kept unchanged).\nMatching tool names: {names}\n\n{blocks}{more_note}",
+                                shown = n_added.min(8),
+                                names = added_names.join(", ")
                             )
                         };
                         record_event(
                             &event_log,
                             &log_file,
                             "tool",
-                            &format!("tool {name} -> loaded {n_added} tools ({visible_native} visible)"),
+                            &format!("tool {name} -> matched {n_added} tools ({visible_native} offered)"),
                         );
                         send(Ok(StreamEvent::ToolFinished {
                             name: name.to_string(),
@@ -836,6 +871,14 @@ impl StorageStore {
                             }
                         }
                     };
+                    if gate_denial.is_none() && !is_mcp_call && turn_remote_target.is_none() {
+                        if let Some(reason) = web_guard
+                            .check_call(name)
+                            .or_else(|| edit_recovery.pre_block(name, arguments, working_dir.as_deref()))
+                        {
+                            gate_denial = Some(reason);
+                        }
+                    }
                     if gate_denial.is_none() && !hook_handle.is_empty() {
                         let mut pre_in = crate::hook_runtime::HookEventInput::base(
                             tessari_chat_infrastructure::plugins::hooks::HookEvent::PreToolUse,
@@ -1033,6 +1076,7 @@ impl StorageStore {
                         let arguments_for_call = arguments.to_string();
                         let working_dir_for_call = working_dir.clone();
                         let skill_roots = skill_roots.clone();
+                        let tool_spill_for_call = tool_spill_root.clone();
                         let skill_entries = skill_entries.clone();
                         let search_dirs_for_skill = search_dirs.clone();
                         let custom_folders_for_skill = custom_skill_folders.clone();
@@ -1073,11 +1117,13 @@ impl StorageStore {
                                 goal_store,
                                 cancel: Some(cancel_for_tool),
                             };
+                            let mut extra_roots_for_call = skill_roots;
+                            extra_roots_for_call.push(tool_spill_for_call);
                             tessari_chat_infrastructure::tools::execute_tool_session(
                                 &name_for_call,
                                 &arguments_for_call,
                                 working_dir_for_call.as_deref(),
-                                &skill_roots,
+                                &extra_roots_for_call,
                                 &ctx,
                             )
                         });
@@ -1119,11 +1165,18 @@ impl StorageStore {
                         }
                     };
                     let failed = crate::loop_guard::is_tool_error_result(name, &output);
-                    let pruned = if is_mcp_call {
-                        output.clone()
-                    } else {
-                        tessari_chat_infrastructure::tools::prune_tool_output_for(name, &output)
-                    };
+                    web_guard.observe_result(name, failed);
+                    if !is_mcp_call && turn_remote_target.is_none() {
+                        edit_recovery.observe_result(name, arguments, &output, failed, working_dir.as_deref());
+                    }
+                    let mut pruned =
+                        crate::tool_spill::project_tool_output(name, &output, &tool_spill_root);
+                    if name == "edit" && !is_mcp_call {
+                        if let Some(hint) = crate::loop_guard::edit_recovery::recovery_hint_for_miss(&pruned) {
+                            pruned.push_str("\n\n");
+                            pruned.push_str(hint);
+                        }
+                    }
                     let detail = if failed {
                         let cut = pruned
                             .char_indices()

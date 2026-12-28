@@ -123,43 +123,32 @@ impl RootView {
                     );
                     return;
                 }
+                let raw_command = draft.clone();
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
                 self.dispatch(Message::DraftChanged(String::new()), cx);
+                self.close_palette_popup();
+                if !args.trim().is_empty() {
+                    self.enqueue_command_or_launch(chat_id, raw_command, Vec::new(), cx);
+                    return;
+                }
                 let store = self.store.clone();
                 cx.spawn(async move |this, cx| {
-                    let message = match store.skill_markdown(name).await {
-                        Ok((canonical, text)) => {
-                            if args.trim().is_empty() {
-                                // Load only: persist the skill into the chat
-                                // so it applies to the whole conversation.
-                                let outcome = async {
-                                    let id = match chat_id {
-                                        Some(id) => id,
-                                        None => store.create_chat(None).await?.id(),
-                                    };
-                                    store.inject_skill(id, canonical, text).await
-                                };
-                                match outcome.await {
-                                    Ok(chat) => Message::ChatUpserted(chat),
-                                    Err(error) => Message::Error(error),
-                                }
-                            } else {
-                                // Load for this request: instructions ride the
-                                // stream, args go as the user message.
-                                let _ = this.update(&mut *cx, |this, cx| {
-                                    this.dispatch(Message::DraftChanged(args.clone()), cx);
-                                    this.enqueue_or_begin(
-                                        chat_id,
-                                        args.clone(),
-                                        Vec::new(),
-                                        Some((canonical, text)),
-                                        cx,
-                                    );
-                                });
-                                return;
-                            }
-                        }
+                    // Load only: persist the skill into the chat so it
+                    // applies to the whole conversation.
+                    let outcome = async {
+                        let id = match chat_id {
+                            Some(id) => id,
+                            None => store.create_chat(None).await?.id(),
+                        };
+                        let (canonical, text) = store.skill_markdown(name).await?;
+                        store
+                            .inject_skill(id, canonical, text)
+                            .await
+                            .map_err(|e| e.to_string())
+                    };
+                    let message = match outcome.await {
+                        Ok(chat) => Message::ChatUpserted(chat),
                         Err(error) => Message::Error(error),
                     };
                     let _ = this.update(&mut *cx, |this, cx| this.dispatch(message, cx));
@@ -167,27 +156,13 @@ impl RootView {
                 .detach();
                 return;
             }
-            Ok(Some(crate::commands::ComposerCommand::PluginCommand { name, args })) => {
+            Ok(Some(crate::commands::ComposerCommand::PluginCommand { .. })) => {
+                let raw_command = draft.clone();
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
-                let store = self.store.clone();
-                cx.spawn(async move |this, cx| {
-                    match store.render_plugin_command(name, args).await {
-                        Ok(expanded) => {
-                            let _ = this.update(&mut *cx, |this, cx| {
-                                this.enqueue_or_begin(chat_id, expanded, Vec::new(), None, cx);
-                            });
-                        }
-                        Err(error) => {
-                            let _ = this.update(&mut *cx, |this, cx| {
-                                this.dispatch(Message::Error(error), cx)
-                            });
-                        }
-                    }
-                })
-                .detach();
+                self.enqueue_command_or_launch(chat_id, raw_command, Vec::new(), cx);
                 return;
             }
             Ok(Some(crate::commands::ComposerCommand::Mcp(action))) => {
@@ -223,6 +198,34 @@ impl RootView {
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.dispatch(Message::DraftChanged(String::new()), cx);
         self.enqueue_or_begin(chat_id, draft, attachments, None, cx);
+    }
+
+    /// Queues a slash command when a turn is busy, or runs it through the queue now.
+    pub(crate) fn enqueue_command_or_launch(
+        &mut self,
+        chat_id: Option<ChatId>,
+        raw_command: String,
+        attachments: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let busy = self.state.streaming.is_some()
+            || self.active_turn_chat.is_some()
+            || self.compact_in_flight;
+        let target = chat_id.or(self.active_turn_chat);
+        if let Some(target_id) = target {
+            self.send_queue
+                .enqueue_command(target_id, raw_command, attachments);
+            if !busy {
+                for eff in self.send_queue.kick_if_idle(target_id, false) {
+                    if let QueueEffect::Start(item) = eff {
+                        self.launch_queued(item, cx);
+                    }
+                }
+            }
+            cx.notify();
+        } else {
+            self.resolve_and_launch_command(None, raw_command, attachments, cx);
+        }
     }
 
     /// Runs `/compact` outside a model turn, holding the turn slot so queued prompts wait for it.

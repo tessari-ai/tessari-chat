@@ -67,6 +67,12 @@ pub(crate) struct ProjectEntity {
     /// Optional default folder for new chats (`None` on legacy rows).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_working_dir: Option<String>,
+    /// Default `Chat`/`Coding` mode for new chats (`chat` default, omitted for `chat`).
+    #[serde(
+        default = "default_chat_mode_str",
+        skip_serializing_if = "is_chat_mode_str"
+    )]
+    pub default_chat_mode: String,
     /// Creation time (unix millis).
     pub created_at_millis: i64,
     /// Last update time (unix millis).

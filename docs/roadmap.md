@@ -1,6 +1,6 @@
 # Roadmap and planning notes
 
-Forward-looking notes on branch `dev` as of 2026-12-26. Roadmap tracks big product directions only, not button, label or menu tweaks. Capabilities already shipped (MCP client with `Market` and OAuth, per-chat `Local`/`Worktree` strategy, SSH host registry and remote folders, standalone Cloud providers page and 25 presets, local HTTP `Server` page, compact centered sidebar) are described in the [project README](../README.md) and linked topic docs rather than repeated here as pending work.
+Forward-looking notes on branch `dev` as of 2026-12-26. Roadmap tracks big product directions only, not button, label or menu tweaks. Capabilities already shipped (MCP client with `Market` and OAuth, per-chat `Local`/`Worktree` strategy, SSH host registry and remote folders, standalone Cloud providers page and 29 presets, local HTTP `Server` page, compact centered sidebar) are described in the [project README](../README.md) and linked topic docs rather than repeated here as pending work.
 
 ## Big product directions (not yet shipped)
 

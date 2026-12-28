@@ -1,4 +1,4 @@
-//! Static source-verified featured cloud provider presets (25 featured units).
+//! Static source-verified featured cloud provider presets (29 featured units).
 //!
 //! Every base URL traces to the C1 fidelity matrix (Atomic registry or official
 //! vendor docs pinned 2026-12-25). Kimi subscription and Kimi pay-per-token
@@ -51,7 +51,68 @@ const QWEN_HINT: &str = "International default https://dashscope-intl.aliyuncs.c
 const MINIMAX_HINT: &str = "Global default https://api.minimax.io/v1; China alternative https://api.minimaxi.com/v1 (note the minimaxi domain for China accounts).";
 const STANDARD_HINT: &str = "API key is sent in the provider auth headers only to your configured Base URL. You can override Base URL for a compatible gateway or proxy.";
 
-/// Featured 12 presets in explicit C1 Table D order (mandatory three first).
+const MINIMAX_SUB_CURATED: &[CuratedModelSeed] = &[
+    CuratedModelSeed {
+        id: "MiniMax-M4",
+        label: "MiniMax-M4 (Subscription)",
+        context_length: Some(524_288),
+    },
+    CuratedModelSeed {
+        id: "MiniMax-M3.1-Flash",
+        label: "MiniMax-M3.1-Flash (Subscription)",
+        context_length: None,
+    },
+];
+const MINIMAX_SUB_HINT: &str = "MiniMax M Plan Subscription. Use an M Plan subscription key (sk-cp-...) from the M Plan console: global https://platform.minimax.io/console/plan or China https://platform.minimax.cn/console/plan. Keys are region-bound and never interchangeable with pay-as-you-go keys. Official OpenAI alternatives https://api.minimax.io/v1 and https://api.minimax.cn/v1 also accept M Plan keys when OpenAI protocol is selected.";
+const QWEN_SUB_CURATED: &[CuratedModelSeed] = &[
+    CuratedModelSeed {
+        id: "qwen3.7-plus",
+        label: "qwen3.7-plus (Coding Plan)",
+        context_length: None,
+    },
+    CuratedModelSeed {
+        id: "qwen3.6-plus",
+        label: "qwen3.6-plus (Coding Plan)",
+        context_length: None,
+    },
+    CuratedModelSeed {
+        id: "qwen3.5-plus",
+        label: "qwen3.5-plus (Coding Plan)",
+        context_length: None,
+    },
+];
+const QWEN_SUB_HINT: &str = "Alibaba Model Studio Coding Plan Subscription. Use a dedicated Coding Plan key (sk-sp-...) from the Coding Plan console page, never a regular sk- pay-as-you-go key (not interchangeable; mixing causes 401/403 or metered billing). China base: https://coding.dashscope.aliyuncs.com/v1. ToS: interactive AI coding tools only - do not use this key for automated scripts, custom app backends or non-interactive batch calls (violates ToS, risks subscription suspension).";
+const ARK_SUB_CURATED: &[CuratedModelSeed] = &[
+    CuratedModelSeed {
+        id: "ark-code-latest",
+        label: "ark-code-latest (Auto via console)",
+        context_length: None,
+    },
+    CuratedModelSeed {
+        id: "doubao-seed-2.2-turbo",
+        label: "doubao-seed-2.2-turbo",
+        context_length: None,
+    },
+    CuratedModelSeed {
+        id: "glm-5.4",
+        label: "glm-5.4",
+        context_length: None,
+    },
+    CuratedModelSeed {
+        id: "deepseek-v4-pro",
+        label: "deepseek-v4-pro",
+        context_length: None,
+    },
+];
+const ARK_SUB_HINT: &str = "Volcengine Ark Coding Plan Subscription. Use your Coding Plan API key on https://ark.cn-beijing.volces.com/api/coding/v3 - never use pay-as-you-go https://ark.cn-beijing.volces.com/api/v3, which bypasses Coding Plan quota and bills extra per token. ToS: plan quota works only in supported interactive AI Coding tools - never use in non-AI tools or automated scripts (risk of abuse suspension).";
+const MIMO_SUB_CURATED: &[CuratedModelSeed] = &[CuratedModelSeed {
+    id: "mimo-v2.6-pro",
+    label: "mimo-v2.6-pro (Token Plan)",
+    context_length: None,
+}];
+const MIMO_SUB_HINT: &str = "Xiaomi MiMo Token Plan Subscription. Use a Token Plan key (tp-... or Team ttp-...) from your Token Plan console page on a token-plan-* host matching your console region (sgp Singapore, cn China, ams Europe). Never mix with sk- pay-as-you-go keys. Official rule: the exact Base URL shown on your Token Plan console page prevails; paste it here if different.";
+
+/// Featured presets (C1 Table D order then GOAL-019 subscription presets appended).
 pub static CLOUD_FEATURED_PRESETS: &[CloudPreset] = &[
     CloudPreset {
         id: "openrouter",
@@ -353,9 +414,64 @@ pub static CLOUD_FEATURED_PRESETS: &[CloudPreset] = &[
         key_check: None,
         curated_models: &[],
     },
+    CloudPreset {
+        id: "minimax-subscription",
+        display_name: "MiniMax M Plan (Subscription)",
+        short_label: "MiniMax (Sub)",
+        default_base_url: "https://api.minimax.io/anthropic/v1",
+        alt_base_urls: &[
+            "https://api.minimax.cn/anthropic/v1",
+            "https://api.minimax.io/v1",
+            "https://api.minimax.cn/v1",
+        ],
+        region_hint: MINIMAX_SUB_HINT,
+        protocol_family: ProtocolFamily::AnthropicMessages,
+        supports_model_listing: true,
+        key_check: None,
+        curated_models: MINIMAX_SUB_CURATED,
+    },
+    CloudPreset {
+        id: "qwen-subscription",
+        display_name: "Qwen Coding Plan (Subscription)",
+        short_label: "Qwen (Coding Sub)",
+        default_base_url: "https://coding-intl.dashscope.aliyuncs.com/v1",
+        alt_base_urls: &["https://coding.dashscope.aliyuncs.com/v1"],
+        region_hint: QWEN_SUB_HINT,
+        protocol_family: ProtocolFamily::OpenaiChatCompletions,
+        supports_model_listing: false,
+        key_check: None,
+        curated_models: QWEN_SUB_CURATED,
+    },
+    CloudPreset {
+        id: "volcengine-coding-subscription",
+        display_name: "Volcengine Ark Coding Plan (Subscription)",
+        short_label: "Ark (Coding Sub)",
+        default_base_url: "https://ark.cn-beijing.volces.com/api/coding/v3",
+        alt_base_urls: &[],
+        region_hint: ARK_SUB_HINT,
+        protocol_family: ProtocolFamily::OpenaiChatCompletions,
+        supports_model_listing: false,
+        key_check: None,
+        curated_models: ARK_SUB_CURATED,
+    },
+    CloudPreset {
+        id: "mimo-subscription",
+        display_name: "Xiaomi MiMo Token Plan (Subscription)",
+        short_label: "MiMo (Sub)",
+        default_base_url: "https://token-plan-sgp.xiaomimimo.com/v1",
+        alt_base_urls: &[
+            "https://token-plan-cn.xiaomimimo.com/v1",
+            "https://token-plan-ams.xiaomimimo.com/v1",
+        ],
+        region_hint: MIMO_SUB_HINT,
+        protocol_family: ProtocolFamily::OpenaiChatCompletions,
+        supports_model_listing: false,
+        key_check: None,
+        curated_models: MIMO_SUB_CURATED,
+    },
 ];
 
-/// Returns the 25 featured presets in fixed deterministic order.
+/// Returns the 29 featured presets in fixed deterministic order.
 pub fn cloud_preset_catalog() -> &'static [CloudPreset] {
     CLOUD_FEATURED_PRESETS
 }

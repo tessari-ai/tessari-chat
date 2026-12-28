@@ -6,6 +6,12 @@ pub fn provider_icon_bytes(preset_id: &str) -> &'static [u8] {
     match preset_id {
         "openrouter" => include_bytes!("../assets/providers/openrouter.svg"),
         "kimi-subscription" => include_bytes!("../assets/providers/kimi.svg"),
+        "minimax-subscription" => include_bytes!("../assets/providers/minimax-subscription.svg"),
+        "qwen-subscription" => include_bytes!("../assets/providers/qwen-subscription.svg"),
+        "volcengine-coding-subscription" => {
+            include_bytes!("../assets/providers/volcengine-coding-subscription.svg")
+        }
+        "mimo-subscription" => include_bytes!("../assets/providers/mimo-subscription.svg"),
         "moonshot" => include_bytes!("../assets/providers/moonshot.svg"),
         "openai" => include_bytes!("../assets/providers/openai.svg"),
         "anthropic" => include_bytes!("../assets/providers/anthropic.svg"),
@@ -61,7 +67,11 @@ mod tests {
             );
         }
         assert!(seen.len() >= 25, "at least 25 distinct brand marks");
-        assert_eq!(seen.len(), 25);
+        assert_eq!(
+            seen.len(),
+            29,
+            "GOAL-019 adds 4 distinct monochrome subscription icons"
+        );
         assert_eq!(super::provider_logo_px(), 14.0);
     }
 }

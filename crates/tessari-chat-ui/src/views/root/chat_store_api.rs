@@ -77,6 +77,91 @@ pub trait ChatStore: Send + Sync {
         self.download_model(repo_id, file)
     }
 
+    /// Status of managed qwen4_fast runtime: `(installed, version_or_empty)`.
+    async fn q4fast_engine_status(&self) -> std::result::Result<(bool, String), String> {
+        Ok((false, String::new()))
+    }
+
+    /// Installs or updates managed qwen4_fast binary + serve.py + Python deps.
+    async fn install_q4fast_engine(&self) -> std::result::Result<String, String> {
+        Err("qwen4_fast install is unavailable in this store".to_string())
+    }
+
+    /// Checks GitHub for a newer qwen4_fast release: `(update_available, current, available)`.
+    async fn check_q4fast_engine_update(
+        &self,
+    ) -> std::result::Result<(bool, String, String), String> {
+        Err("qwen4_fast update check is unavailable in this store".to_string())
+    }
+
+    /// Status of managed Basalt runtime: `(installed, version_or_empty, note_or_platform_reason)`.
+    async fn basalt_engine_status(&self) -> std::result::Result<(bool, String, String), String> {
+        Ok((false, String::new(), String::new()))
+    }
+
+    /// Installs Basalt prebuilt bundle into managed engines folder on Windows/Linux.
+    async fn install_basalt_engine(&self) -> std::result::Result<String, String> {
+        Err("Basalt install is unavailable in this store".to_string())
+    }
+
+    /// Checks GitHub for a newer Basalt release: `(update_available, current, available)`.
+    async fn check_basalt_engine_update(
+        &self,
+    ) -> std::result::Result<(bool, String, String), String> {
+        Err("Basalt update check is unavailable in this store".to_string())
+    }
+
+    /// Downloads a whole multi-file pack as ONE managed stream through our downloader
+    /// (skips complete files, resumes partials, reports aggregate pack bytes).
+    fn download_engine_pack(
+        &self,
+        repo_id: &str,
+        files: Vec<(String, u64)>,
+        dest_subdir: String,
+    ) -> futures::stream::BoxStream<'static, std::result::Result<DownloadEvent, String>> {
+        let _ = (repo_id, files, dest_subdir);
+        use futures::StreamExt;
+        futures::stream::once(async {
+            Err("engine pack downloads are unavailable in this store".to_string())
+        })
+        .boxed()
+    }
+
+    /// Persisted download history from the app database (newest first).
+    async fn load_download_history(&self) -> Vec<crate::download_history::DownloadHistoryEntry> {
+        Vec::new()
+    }
+
+    /// Saves full newest-first history list to the app database (monotonic revision).
+    async fn save_download_history(
+        &self,
+        entries: Vec<crate::download_history::DownloadHistoryEntry>,
+        revision: u64,
+    ) -> std::result::Result<(), String> {
+        let _ = (entries, revision);
+        Ok(())
+    }
+
+    /// Effective models root directory as a human-readable display path.
+    async fn models_root_display(&self) -> String {
+        "Models folder".to_string()
+    }
+
+    /// Active pack ids persisted for automatic resume on app restart (empty when none).
+    async fn load_pending_pack_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Persists active pack ids with monotonic UI revision (stale revisions ignored).
+    async fn save_pending_pack_ids(
+        &self,
+        pack_ids: Vec<String>,
+        revision: u64,
+    ) -> std::result::Result<(), String> {
+        let _ = (pack_ids, revision);
+        Ok(())
+    }
+
     /// Lists the GGUF files (quant variants) of a catalog repo.
     async fn catalog_files(
         &self,
@@ -558,6 +643,15 @@ pub trait ChatStore: Send + Sync {
         _dir: Option<String>,
     ) -> std::result::Result<ChatProject, String> {
         Err("project default folder is unavailable".to_string())
+    }
+
+    /// Sets the default `Chat`/`Coding` mode inherited by NEW chats in a project.
+    async fn set_project_default_chat_mode(
+        &self,
+        _project_id: ProjectId,
+        _mode: tessari_chat_core::chats::ChatMode,
+    ) -> std::result::Result<ChatProject, String> {
+        Err("project default chat mode is unavailable".to_string())
     }
 
     /// Persists per-rule declarative hook enable flag for a plugin.

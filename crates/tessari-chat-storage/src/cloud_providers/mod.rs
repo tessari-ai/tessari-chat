@@ -6,6 +6,8 @@ mod entity;
 mod reopen_tests;
 mod repository;
 mod service;
+#[cfg(test)]
+mod subscription_tests;
 mod tessarikv;
 #[cfg(test)]
 mod tests;

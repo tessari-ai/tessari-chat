@@ -70,11 +70,11 @@ fn url_suffix(base: &str) -> String {
 }
 
 #[test]
-fn expanded_catalog_has_25_unique_presets_all_listing_openai_family() {
+fn expanded_catalog_has_29_unique_presets_with_explicit_listing_contract() {
     assert_eq!(
         cloud_preset_catalog().len(),
-        25,
-        "catalog expanded to 25 presets"
+        29,
+        "GOAL-019 C02 adds 4 subscription presets to the 25 base presets"
     );
     let mut ids = BTreeSet::new();
     let mut short_labels = BTreeSet::new();
@@ -85,7 +85,17 @@ fn expanded_catalog_has_25_unique_presets_all_listing_openai_family() {
             "duplicate short label {}",
             p.short_label
         );
-        assert!(p.supports_model_listing, "{} lists models live", p.id);
+        // GOAL-019: pre-existing 25 presets keep listing=true; new subscription presets
+        // pin their own documented listing flag (`minimax-subscription` true, others false).
+        if !matches!(
+            p.id,
+            "minimax-subscription"
+                | "qwen-subscription"
+                | "volcengine-coding-subscription"
+                | "mimo-subscription"
+        ) {
+            assert!(p.supports_model_listing, "{} lists models live", p.id);
+        }
         assert!(
             p.default_base_url.starts_with("https://"),
             "{} uses https",
@@ -93,7 +103,7 @@ fn expanded_catalog_has_25_unique_presets_all_listing_openai_family() {
         );
         assert!(!p.region_hint.is_empty(), "{} has region hint", p.id);
     }
-    assert_eq!(ids.len(), 25);
+    assert_eq!(ids.len(), 29);
     for (id, base) in NEW_PRESETS {
         let p = cloud_preset(id).unwrap_or_else(|| panic!("preset {id} exists"));
         assert_eq!(p.default_base_url, base, "{id} default base URL");
@@ -462,7 +472,11 @@ fn featured_25_presets_exact_default_base_urls_and_protocol_families_match_sourc
         ),
     ];
     assert_eq!(expected.len(), 25);
-    assert_eq!(cloud_preset_catalog().len(), expected.len());
+    assert_eq!(
+        cloud_preset_catalog().len(),
+        expected.len() + 4,
+        "GOAL-019 appends 4 subscription presets without changing the 25 original literals"
+    );
     for (id, base, fam) in expected {
         let p = cloud_preset(id).unwrap_or_else(|| panic!("preset {id}"));
         assert_eq!(p.default_base_url, base, "{id} base");

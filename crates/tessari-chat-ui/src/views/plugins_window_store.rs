@@ -257,6 +257,10 @@ impl ChatStore for PluginsWindowStore {
         skill: Option<(String, String)>,
     ) -> futures::stream::BoxStream<'static, std::result::Result<StreamEvent, String>> {
         self.calls_lock().push(format!("sent_prompt:{content}"));
+        if let Some((label, body)) = &skill {
+            self.calls_lock()
+                .push(format!("sent_skill:{label}\n{body}"));
+        }
         self.inner
             .stream_reply(chat_id, content, attachments, mode, effort, skill)
     }

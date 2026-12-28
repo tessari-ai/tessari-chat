@@ -163,6 +163,23 @@ fn project_group(
             )
             .child(
                 div()
+                    .id(SharedString::from(format!(
+                        "project-settings-btn-{project_id}"
+                    )))
+                    .debug_selector(move || format!("project-settings-{project_id}"))
+                    .role(Role::Button)
+                    .aria_label("Project settings")
+                    .cursor_pointer()
+                    .text_xs()
+                    .text_color(t.text_secondary)
+                    .child("\u{2699}")
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        cx.stop_propagation();
+                        this.open_project_settings(project_id, cx);
+                    })),
+            )
+            .child(
+                div()
                     .id(SharedString::from(format!("project-del-{project_id}")))
                     .role(Role::Button)
                     .cursor_pointer()
@@ -180,52 +197,6 @@ fn project_group(
                 this.dispatch(Message::ToggleProject(project_id), cx);
             })),
     );
-    let folder_text = format!(
-        "Folder: {}",
-        project.default_working_dir().unwrap_or("set default")
-    );
-    let has_default_dir = project.default_working_dir().is_some();
-    let pick_selector = format!("project-default-dir-{project_id}");
-    let clear_selector = format!("project-default-dir-clear-{project_id}");
-    let mut folder_row = h_flex().px_3().gap(px(theme.space_2)).items_center().child(
-        div()
-            .id(SharedString::from(format!(
-                "project-folder-pick-{project_id}"
-            )))
-            .debug_selector(move || pick_selector.clone())
-            .role(Role::Button)
-            .aria_label("Set project default folder for new chats")
-            .flex_1()
-            .min_w_0()
-            .overflow_hidden()
-            .cursor_pointer()
-            .text_xs()
-            .text_color(t.text_secondary)
-            .child(folder_text)
-            .on_click(cx.listener(move |this, _event, window, cx| {
-                this.pick_project_default_dir(project_id, window, cx);
-            })),
-    );
-    if has_default_dir {
-        folder_row = folder_row.child(
-            div()
-                .id(SharedString::from(format!(
-                    "project-folder-clear-{project_id}"
-                )))
-                .debug_selector(move || clear_selector.clone())
-                .role(Role::Button)
-                .aria_label("Clear project default folder")
-                .flex_shrink_0()
-                .cursor_pointer()
-                .text_xs()
-                .text_color(t.text_secondary)
-                .child("Clear")
-                .on_click(cx.listener(move |this, _event, _window, cx| {
-                    this.apply_project_folder_choice(project_id, None, cx);
-                })),
-        );
-    }
-    group = group.child(folder_row);
     if !collapsed {
         group = group.children(
             this.state

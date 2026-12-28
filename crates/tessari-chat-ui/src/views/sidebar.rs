@@ -41,12 +41,24 @@ pub(super) fn sidebar(
                         .items_center()
                         .gap(px(theme.space_2))
                         .child(
-                            gpui::svg()
-                                .data(include_bytes!("../../assets/logo-mark-light.svg"))
-                                .size(px(22.0)),
+                            div()
+                                .id("sidebar-brand-logo")
+                                .debug_selector(|| "sidebar-brand-logo".to_string())
+                                .size(px(26.0))
+                                .flex_none()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(
+                                    gpui::svg()
+                                        .data(include_bytes!("../../assets/logo-mark-light.svg"))
+                                        .size(px(26.0)),
+                                ),
                         )
                         .child(
                             div()
+                                .id("sidebar-brand-name")
+                                .debug_selector(|| "sidebar-brand-name".to_string())
                                 .text_lg()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(t.text_primary)
@@ -412,4 +424,24 @@ fn loaded_model_block(
     block.on_click(cx.listener(|this, _event, _window, cx| {
         this.dispatch(Message::Nav(crate::app::NavSection::ActiveModel), cx);
     }))
+}
+
+#[cfg(test)]
+mod logo_tests {
+    #[test]
+    fn sidebar_logo_svg_is_dark_with_white_center_block_and_outlines() {
+        let svg = include_str!("../../assets/logo-mark-light.svg");
+        assert!(
+            svg.contains("fill=\"#1B1D27\""),
+            "dark outer format tile: {svg}"
+        );
+        assert!(
+            svg.contains("fill=\"#FFFFFF\""),
+            "white center block: {svg}"
+        );
+        assert!(
+            svg.matches("stroke=").count() >= 2,
+            "both dark tile and white center block carry outline strokes: {svg}"
+        );
+    }
 }

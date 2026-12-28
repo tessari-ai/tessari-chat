@@ -26,6 +26,7 @@ pub(crate) fn settings_nav_items() -> Vec<(SettingsScreen, &'static str)> {
         (SettingsScreen::Models, "Models"),
         (SettingsScreen::Mcp, "MCP"),
         (SettingsScreen::Lsp, "LSP"),
+        (SettingsScreen::Downloads, "Downloads"),
         (SettingsScreen::Ssh, "SSH"),
         (SettingsScreen::Appearance, "Appearance"),
         (SettingsScreen::Plugins, "Plugins"),
@@ -45,6 +46,9 @@ pub(crate) fn settings_screen_description(screen: SettingsScreen) -> &'static st
             "Pick default reasoning effort, access mode and model load preset for new sessions."
         }
         SettingsScreen::Models => "Choose the folder used to download and store local models.",
+        SettingsScreen::Downloads => {
+            "Manage active model downloads and review or remove download history stored in the app database."
+        }
         SettingsScreen::Mcp => {
             "Add, test, enable and organize MCP servers and marketplace connectors."
         }
@@ -78,6 +82,9 @@ pub(super) fn settings_panel(
         SettingsScreen::Models => {
             super::settings_models_dir::models_dir_screen(this, window, theme, cx)
                 .into_any_element()
+        }
+        SettingsScreen::Downloads => {
+            super::settings_downloads::downloads_screen(this, theme, cx).into_any_element()
         }
         SettingsScreen::Ssh => super::settings_ssh::ssh_screen(this, window, theme, cx),
         SettingsScreen::Appearance => {

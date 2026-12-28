@@ -277,15 +277,17 @@ fn run_tool_search_probe(
     })
 }
 
+// GOAL-020 B1 user directive + KV cache prefix stability: top-level tools stay
+// frozen across all rounds of a turn; loaded schemas arrive in tool_search result.
 #[test]
-fn w1ux_tool_search_query_loads_missing_tools_next_round() {
+fn w1ux_tool_search_query_keeps_tools_frozen_and_returns_schema() {
     let prompt = "Prepare utility work";
     let initial_focused = focus_tools_for_turn(ComposerMode::Auto, prompt);
-    let target = tessari_chat_infrastructure::tools::tool_specs()
+    let target_spec = tessari_chat_infrastructure::tools::tool_specs()
         .into_iter()
-        .map(|s| s.name)
-        .find(|n| !initial_focused.iter().any(|s| &s.name == n))
+        .find(|s| !initial_focused.iter().any(|o| o.name == s.name))
         .expect("at least one non-focused catalog tool exists");
+    let target = target_spec.name.clone();
     let query_args = serde_json::json!({ "query": target }).to_string();
     let (seen, persisted) = run_tool_search_probe(query_args);
     assert!(seen.len() >= 2, "expected 2 model rounds, saw {seen:?}");
@@ -300,37 +302,59 @@ fn w1ux_tool_search_query_loads_missing_tools_next_round() {
         "precondition: {target} not in initial focused tools {r1:?}"
     );
     let r2 = &seen[1];
+    assert_eq!(
+        r1, r2,
+        "top-level offered tools must stay byte-identical after tool_search (KV cache prefix)"
+    );
     assert!(
-        r2.iter().any(|n| n == &target),
-        "{target} must be loaded into request.tools on next round after tool_search, r2={r2:?}"
+        r2.len() <= 14,
+        "Auto native offer stays bounded at <=14 incl. tool_search: {}",
+        r2.len()
     );
     assert!(
         persisted
             .iter()
             .any(|m| m.content().contains("[tool tool_search")
+                && m.content().contains(&target_spec.parameters_json)
                 && !m.content().contains("no such tool")),
-        "tool_search must execute locally and persist a real result, not refusal: {:?}",
+        "tool_search result must carry target parameters_json schema: {:?}",
         persisted.iter().map(|m| m.content()).collect::<Vec<_>>()
     );
 }
 
 #[test]
-fn w1ux_tool_search_load_all_exposes_all_39_next_round() {
-    let (seen, _persisted) = run_tool_search_probe(
+fn w1ux_tool_search_load_all_keeps_tools_frozen_with_bounded_schemas() {
+    let (seen, persisted) = run_tool_search_probe(
         "{\"query\":\"zzzz-no-such-tool-qqq\",\"load_all\":true}".to_string(),
     );
     assert!(seen.len() >= 2, "expected 2 model rounds");
     let expected_total = tessari_chat_infrastructure::tools::tool_specs().len();
     assert_eq!(expected_total, 39);
+    let r1 = &seen[0];
     let r2 = &seen[1];
-    for spec in tessari_chat_infrastructure::tools::tool_specs() {
-        assert!(
-            r2.iter().any(|n| n == &spec.name),
-            "load_all must expose full catalog on next round, missing {} in r2 ({} tools)",
-            spec.name,
-            r2.len()
-        );
-    }
+    assert_eq!(
+        r1, r2,
+        "load_all must not mutate top-level tools offered to engine"
+    );
+    assert!(
+        r2.len() <= 14,
+        "offered tools stay bounded <=14: {}",
+        r2.len()
+    );
+    let ts_result = persisted
+        .iter()
+        .map(|m| m.content())
+        .find(|c| c.contains("[tool tool_search"))
+        .expect("persisted tool_search result");
+    assert_eq!(
+        ts_result.matches("Parameters (JSON schema):").count(),
+        8,
+        "load_all result must cap inline schemas at 8 with more-matches note: {ts_result}"
+    );
+    assert!(
+        ts_result.contains("Showing 8 of"),
+        "truncated load_all schema list must note remaining matches: {ts_result}"
+    );
 }
 
 #[test]

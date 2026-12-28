@@ -1,6 +1,8 @@
 //! Engine adapters: remote OpenAI-compatible clients and managed sidecars.
 
 pub mod attachments;
+pub mod basalt;
+pub(crate) mod child_group;
 mod cloud_anthropic;
 mod cloud_anthropic_sse;
 mod cloud_anthropic_wire;
@@ -11,7 +13,10 @@ mod cloud_models_parse;
 mod cloud_openai;
 mod echo;
 mod install;
+#[cfg(test)]
+pub(crate) mod install_test_io;
 mod llamacpp;
+pub(crate) mod managed_paths;
 pub mod manifest;
 mod manifest_turboquant;
 mod mlx;
@@ -20,7 +25,9 @@ pub mod mlx_runtime;
 pub mod mlx_runtime_io;
 mod openai;
 pub mod paths;
+pub mod qwen4_fast;
 mod registry;
+pub(crate) mod safe_unpack;
 pub mod sidecar;
 mod sse;
 mod strata;
@@ -60,7 +67,13 @@ mod cloud_openai_loopback_tests;
 #[cfg(test)]
 mod cloud_openai_tests;
 #[cfg(test)]
+mod cloud_subscription_loopback_tests;
+#[cfg(test)]
 pub(crate) mod loopback_testkit;
+#[cfg(test)]
+mod openai_stream_timeout_tests;
+#[cfg(test)]
+mod sse_serve_toolcalls_tests;
 
 pub use cloud_anthropic::CloudAnthropicEngine;
 pub use cloud_http::{

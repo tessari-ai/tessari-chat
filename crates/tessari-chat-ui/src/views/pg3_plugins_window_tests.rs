@@ -111,7 +111,9 @@ fn skill_row(id: &str, name: &str, source: &str) -> SkillItem {
 }
 
 #[gpui::test]
-fn pg3_palette_lists_plugin_command_and_enter_sends_expanded_prompt(cx: &mut TestAppContext) {
+fn pg3_palette_lists_plugin_command_and_enter_sends_raw_with_expanded_instruction(
+    cx: &mut TestAppContext,
+) {
     let ov = PluginOverviewData {
         plugins: vec![sample_detail_plugin()],
         commands: vec![PluginCommandItem {
@@ -184,8 +186,21 @@ fn pg3_palette_lists_plugin_command_and_enter_sends_expanded_prompt(cx: &mut Tes
     assert!(
         calls
             .iter()
+            .any(|c| c == "sent_prompt:/pack:deploy prod east"),
+        "raw typed command is shown/stored as the user message, got {calls:?}"
+    );
+    assert!(
+        !calls
+            .iter()
             .any(|c| c == "sent_prompt:EXPANDED FOR prod east"),
-        "expanded command body is sent as user prompt, got {calls:?}"
+        "expanded command body is NOT sent as the user prompt bubble, got {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|c| c.starts_with("sent_skill:command /pack:deploy\n")
+                && c.contains("EXPANDED FOR prod east")),
+        "expanded plugin command body rides the model instruction channel, got {calls:?}"
     );
 
     view.update(vtc, |v, cx| {

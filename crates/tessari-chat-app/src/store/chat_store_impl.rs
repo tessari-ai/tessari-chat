@@ -392,6 +392,57 @@ impl ChatStore for StorageStore {
     ) -> futures::stream::BoxStream<'static, Result<DownloadEvent, String>> {
         StorageStore::download_tessari_ai_model_impl(self, repo_id, file)
     }
+    async fn q4fast_engine_status(&self) -> Result<(bool, String), String> {
+        StorageStore::q4fast_status_impl(self).await
+    }
+    async fn install_q4fast_engine(&self) -> Result<String, String> {
+        StorageStore::install_q4fast_engine_impl(self).await
+    }
+    async fn check_q4fast_engine_update(&self) -> Result<(bool, String, String), String> {
+        StorageStore::check_q4fast_engine_update_impl(self).await
+    }
+    async fn basalt_engine_status(&self) -> Result<(bool, String, String), String> {
+        StorageStore::basalt_status_impl(self).await
+    }
+    async fn install_basalt_engine(&self) -> Result<String, String> {
+        StorageStore::install_basalt_engine_impl(self).await
+    }
+    async fn check_basalt_engine_update(&self) -> Result<(bool, String, String), String> {
+        StorageStore::check_basalt_engine_update_impl(self).await
+    }
+    fn download_engine_pack(
+        &self,
+        repo_id: &str,
+        files: Vec<(String, u64)>,
+        dest_subdir: String,
+    ) -> futures::stream::BoxStream<'static, std::result::Result<DownloadEvent, String>> {
+        StorageStore::download_engine_pack_impl(self, repo_id, files, dest_subdir)
+    }
+    async fn load_download_history(
+        &self,
+    ) -> Vec<tessari_chat_ui::download_history::DownloadHistoryEntry> {
+        StorageStore::load_download_history_impl(self).await
+    }
+    async fn save_download_history(
+        &self,
+        entries: Vec<tessari_chat_ui::download_history::DownloadHistoryEntry>,
+        revision: u64,
+    ) -> Result<(), String> {
+        StorageStore::save_download_history_impl(self, entries, revision).await
+    }
+    async fn models_root_display(&self) -> String {
+        StorageStore::models_root_display_impl(self).await
+    }
+    async fn load_pending_pack_ids(&self) -> Vec<String> {
+        StorageStore::load_pending_pack_ids_impl(self).await
+    }
+    async fn save_pending_pack_ids(
+        &self,
+        pack_ids: Vec<String>,
+        revision: u64,
+    ) -> Result<(), String> {
+        StorageStore::save_pending_pack_ids_impl(self, pack_ids, revision).await
+    }
     async fn append_user_message(
         &self,
         chat_id: ChatId,
@@ -406,6 +457,14 @@ impl ChatStore for StorageStore {
         dir: Option<String>,
     ) -> Result<tessari_chat_core::chats::ChatProject, String> {
         StorageStore::set_project_default_dir_impl(self, project_id, dir).await
+    }
+
+    async fn set_project_default_chat_mode(
+        &self,
+        project_id: ProjectId,
+        mode: tessari_chat_core::chats::ChatMode,
+    ) -> Result<tessari_chat_core::chats::ChatProject, String> {
+        StorageStore::set_project_default_chat_mode_impl(self, project_id, mode).await
     }
 
     async fn set_chat_working_dir(&self, chat_id: ChatId, wdir: String) -> Result<Chat, String> {

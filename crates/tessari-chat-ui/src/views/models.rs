@@ -396,13 +396,15 @@ pub(super) fn library_panel(
                 })
                 .collect();
             if matching.is_empty() {
-                let hint = match tab {
-                    crate::model_tabs::ModelTab::TessariAi => {
-                        "No Tessari.AI models yet. Download them from Model Search -> Tessari.AI (saved under tessari.ai/ in your Models folder; see Settings -> Models)."
-                    }
-                    _ => "No Strata models found yet. Download them from Model Search -> Strata.",
-                };
-                panel = panel.child(div().text_sm().text_color(t.text_secondary).child(hint));
+                let hint = crate::model_tabs::library_empty_hint(tab);
+                panel = panel.child(
+                    div()
+                        .id("library-empty-hint")
+                        .debug_selector(|| "library-empty-hint".to_string())
+                        .text_sm()
+                        .text_color(t.text_secondary)
+                        .child(hint),
+                );
             } else {
                 panel = panel
                     .child(model_section_label(tab.label(), matching.len(), theme))
@@ -555,6 +557,12 @@ pub(crate) fn resolved_local_engine_selection(
         && !installed_ids.iter().any(|id| id == "strata")
     {
         installed_ids.push("strata".to_string());
+    }
+    if this.state.q4fast_installed && !installed_ids.iter().any(|id| id == "qwen4_fast") {
+        installed_ids.push("qwen4_fast".to_string());
+    }
+    if this.state.basalt_installed && !installed_ids.iter().any(|id| id == "basalt") {
+        installed_ids.push("basalt".to_string());
     }
     let choices =
         engine_choices_for_family(family, &installed_ids, &this.state.app_settings.gguf_engine);

@@ -40,14 +40,6 @@ pub(crate) fn ms_until_tps_idle_refresh(last_activity_ms: i64, now_ms: i64) -> O
     u64::try_from(rem_ms).ok().map(|v| v.max(1))
 }
 
-/// Technical/app info for the global top bar (never receives or includes chat title).
-pub(crate) fn global_top_bar_tech_text(working_dir: Option<&str>) -> String {
-    let dir = working_dir
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or("no working folder");
-    format!("Tessari Chat v{} \u{b7} {dir}", env!("CARGO_PKG_VERSION"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,18 +123,5 @@ mod tests {
         assert_eq!(ms_until_tps_idle_refresh(1_000, 2_499), Some(1));
         assert_eq!(ms_until_tps_idle_refresh(1_000, 2_500), None);
         assert_eq!(ms_until_tps_idle_refresh(1_000, 5_000), None);
-    }
-
-    #[test]
-    fn global_top_bar_tech_text_shows_app_and_folder_never_chat_title() {
-        let s = global_top_bar_tech_text(Some("/work/project"));
-        assert!(s.contains("Tessari Chat"), "app info present: {s}");
-        assert!(s.contains("/work/project"), "working dir present: {s}");
-        assert!(
-            !s.contains("New conversation"),
-            "not a placeholder chat label: {s}"
-        );
-        let none_s = global_top_bar_tech_text(None);
-        assert!(none_s.contains("Tessari Chat") && !none_s.trim().is_empty());
     }
 }

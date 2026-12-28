@@ -50,13 +50,15 @@ use crate::app::{Message, NavSection, SettingsScreen};
 use crate::app_settings::{AppSettings, ChatFontSize};
 use crate::views::test_store::{self, FakeStore};
 
-const ALL_SCREENS: [(SettingsScreen, &str); 9] = [
+// Explicit user directive 2026-12-28 adds Settings -> Downloads screen (10 screens total).
+const ALL_SCREENS: [(SettingsScreen, &str); 10] = [
     (SettingsScreen::Context, "Context"),
     (SettingsScreen::SystemPrompt, "System prompt"),
     (SettingsScreen::Defaults, "Defaults"),
     (SettingsScreen::Models, "Models"),
     (SettingsScreen::Mcp, "MCP"),
     (SettingsScreen::Lsp, "LSP"),
+    (SettingsScreen::Downloads, "Downloads"),
     (SettingsScreen::Ssh, "SSH"),
     (SettingsScreen::Appearance, "Appearance"),
     (SettingsScreen::Plugins, "Plugins"),
@@ -65,9 +67,9 @@ const ALL_SCREENS: [(SettingsScreen, &str); 9] = [
 #[test]
 fn pg1_settings_nav_items_and_descriptions_unique() {
     let items = settings_nav_items();
-    assert_eq!(items.len(), 9, "left rail has all 9 settings screens");
+    assert_eq!(items.len(), 10, "left rail has all 10 settings screens");
     let labels: BTreeSet<&str> = items.iter().map(|(_, label)| *label).collect();
-    assert_eq!(labels.len(), 9, "rail labels are unique");
+    assert_eq!(labels.len(), 10, "rail labels are unique");
     for (screen, label) in ALL_SCREENS {
         assert!(labels.contains(label), "rail contains label {label}");
         assert!(

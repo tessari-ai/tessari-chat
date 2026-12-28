@@ -119,10 +119,16 @@ impl RootView {
                                         .text_size(px(self.state.app_settings.chat_font_size.px()))
                                         .child(content.clone())
                                         .children(
-                                            self.state
-                                                .pending_attachments
-                                                .iter()
-                                                .map(|path| attachment_element(path, &theme)),
+                                            self.state.pending_attachments.iter().enumerate().map(
+                                                |(idx, path)| {
+                                                    self.attachment_preview(
+                                                        &format!("pending-user-image-thumb-{idx}"),
+                                                        path,
+                                                        &theme,
+                                                        cx,
+                                                    )
+                                                },
+                                            ),
                                         )
                                         .into_any_element()
                                 }))
@@ -338,7 +344,7 @@ impl RootView {
                         .flatten(),
                 )
                 .children(self.live_turn_status_bar(&theme))
-                .child(self.context_notice_bar(&theme, cx))
+                .children(self.context_notice_bar(&theme, cx))
                 .children(crate::views::user_question_card::render_user_question_card(
                     self, &theme, cx,
                 ))
@@ -528,6 +534,16 @@ impl RootView {
                         "Its chats will be moved out of the group.".to_string(),
                     )
                 }
+                crate::app::DeleteSubject::DownloadHistory(id) => {
+                    let title = self
+                        .state
+                        .download_history
+                        .iter()
+                        .find(|entry| entry.id == id)
+                        .map(|entry| entry.title.clone())
+                        .unwrap_or_else(|| "this history entry".to_string());
+                    crate::download_history::history_delete_copy(&title)
+                }
                 crate::app::DeleteSubject::Model(path) => {
                     let name = self
                         .state
@@ -551,6 +567,10 @@ impl RootView {
                 .bg(t.surface_base.opacity(0.6))
                 .child(
                     v_flex()
+                        .id("confirm-delete-dialog")
+                        .debug_selector(|| "confirm-delete-dialog".to_string())
+                        .role(gpui::Role::Dialog)
+                        .aria_label("Confirm deletion")
                         .w(px(360.0))
                         .rounded(px(theme.radius_card))
                         .border_1()
@@ -572,6 +592,7 @@ impl RootView {
                                 .gap(px(theme.space_2))
                                 .child(
                                     Button::new("cancel-delete")
+                                        .debug_selector(|| "cancel-delete".to_string())
                                         .ghost()
                                         .label("Cancel")
                                         .on_click(cx.listener(|this, _event, _window, cx| {
@@ -580,6 +601,7 @@ impl RootView {
                                 )
                                 .child(
                                     Button::new("confirm-delete")
+                                        .debug_selector(|| "confirm-delete".to_string())
                                         .primary()
                                         .label("Delete")
                                         .on_click(cx.listener(|this, _event, _window, cx| {
@@ -620,6 +642,11 @@ impl RootView {
             .state
             .show_downloads
             .then(|| downloads_window(self, &theme, _window, cx));
+        let project_settings_el = self.project_settings_open.and_then(|project_id| {
+            crate::views::project_folder::project_settings_modal(
+                self, project_id, &theme, _window, cx,
+            )
+        });
 
         // First visit to Model Search preloads the popular list (empty query
         // sorts by downloads on the API side).
@@ -687,24 +714,9 @@ impl RootView {
                                     .w_full()
                                     .p_3()
                                     .items_center()
-                                    .justify_between()
+                                    .justify_end()
                                     .border_b_1()
                                     .border_color(t.border)
-                                    .child(
-                                        div()
-                                            .debug_selector(|| "global-top-bar-tech".to_string())
-                                            .min_w_0()
-                                            .overflow_hidden()
-                                            .text_ellipsis()
-                                            .whitespace_nowrap()
-                                            .text_xs()
-                                            .text_color(t.text_secondary)
-                                            .child(
-                                                crate::views::chat_chrome::model::global_top_bar_tech_text(
-                                                    current.as_ref().and_then(|c| c.working_dir()),
-                                                ),
-                                            ),
-                                    )
                                     .child(
                                         h_flex()
                                             .flex_none()
@@ -713,7 +725,9 @@ impl RootView {
                                             .child(
                                                 div()
                                                     .id("status-bar-model-link")
-                                                    .debug_selector(|| "status-bar-model-link".to_string())
+                                                    .debug_selector(|| {
+                                                        "status-bar-model-link".to_string()
+                                                    })
                                                     .role(gpui::Role::Button)
                                                     .aria_label("Open active model")
                                                     .cursor_pointer()
@@ -722,7 +736,9 @@ impl RootView {
                                                     .child(engine_label.clone())
                                                     .on_click(cx.listener(|this, _e, _w, cx| {
                                                         this.dispatch(
-                                                            Message::Nav(crate::app::NavSection::ActiveModel),
+                                                            Message::Nav(
+                                                                crate::app::NavSection::ActiveModel,
+                                                            ),
                                                             cx,
                                                         );
                                                     })),
@@ -740,6 +756,13 @@ impl RootView {
                     )
                     .children(confirm_dialog)
                     .children(downloads_window_el)
+                    .children(project_settings_el)
+                    .children(crate::views::queue_edit::queue_edit_modal(
+                        self, &theme, _window, cx,
+                    ))
+                    .children(crate::views::image_preview::image_preview_modal(
+                        self, &theme, _window, cx,
+                    ))
                     .children(copy_toast),
             )
     }

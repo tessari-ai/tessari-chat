@@ -114,17 +114,15 @@ fn issue3_top_bar_occupancy_matches_latest_prompt_and_cloud_meter_shows() {
         "bottom live-context-meter renders for cloud context window while streaming"
     );
     assert!(
-        vtc.debug_bounds("top-bar-context-meter").is_some(),
-        "top-bar context meter selector rendered"
+        vtc.debug_bounds("top-bar-context-meter").is_none(),
+        "top-bar context meter removed per operator directive (context lives above composer)"
     );
-    let fill = vtc
-        .debug_bounds("top-bar-context-bar-fill")
-        .unwrap_or_else(|| panic!("top-bar context fill bar selector present"));
-    let width_px = f32::from(fill.size.width);
-    // Latest prompt = 100K of 1.0M -> fraction 0.1 -> 6.0px of 60px bar.
-    // Buggy prompt + cumulative tokens would be 145K -> 8.7px.
-    assert!(
-        (width_px - 6.0).abs() < 0.5,
-        "top bar occupancy bar width must reflect latest prompt 100K/1M (6.0px), got {width_px:.3}px"
+    let fill_w = vtc
+        .debug_bounds("live-context-bar-fill")
+        .map(|fill| f32::from(fill.size.width));
+    assert_eq!(
+        fill_w.map(|w| (w - 9.6).abs() < 1.0),
+        Some(true),
+        "in-chat occupancy bar fill must reflect latest prompt 100K/1M (~9.6px within GPUI pixel-snap tolerance; buggy cumulative 145K would be ~13.9px), got {fill_w:?}"
     );
 }

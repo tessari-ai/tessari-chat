@@ -57,6 +57,7 @@ struct RawModelRow {
     architecture: Option<RawArchitecture>,
     input_modalities: Option<Vec<String>>,
     capabilities: Option<Vec<String>>,
+    supports_image_in: Option<bool>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -67,9 +68,13 @@ struct RawArchitecture {
 fn modality_supports_images(
     mods: Option<&Vec<String>>,
     capabilities: Option<&Vec<String>>,
+    supports_image_in: Option<bool>,
 ) -> Option<bool> {
     if let Some(list) = mods {
         return Some(list.iter().any(|s| s.eq_ignore_ascii_case("image")));
+    }
+    if let Some(flag) = supports_image_in {
+        return Some(flag);
     }
     if let Some(caps) = capabilities {
         if caps
@@ -128,7 +133,8 @@ fn map_items(items: Vec<RawModelItem>) -> Vec<CloudModelOption> {
                     .as_ref()
                     .and_then(|a| a.input_modalities.as_ref())
                     .or(r.input_modalities.as_ref());
-                let supports_images = modality_supports_images(mods, r.capabilities.as_ref());
+                let supports_images =
+                    modality_supports_images(mods, r.capabilities.as_ref(), r.supports_image_in);
                 let limit_ctx = r.limit.and_then(|l| l.context);
                 let meta_ctx = r.meta.and_then(|m| m.n_ctx);
                 let cands = vec![

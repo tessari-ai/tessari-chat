@@ -1,4 +1,4 @@
-//! Model Search view: tabs (`All`, `Tessari.AI`, `Strata`), HF repo search and
+//! Model Search view: tabs (`All`, `Tessari.AI`, `Strata`, `qwen4_fast`, `Basalt`), HF repo search and
 //! official Strata catalog with quant download options.
 
 use gpui::{
@@ -26,7 +26,9 @@ pub(super) fn search_panel(
     let hint = match tab {
         ModelTab::All => "Popular models by default; press Enter to search Hugging Face. Click a model for download options.",
         ModelTab::TessariAi => "Models from huggingface.co/tessari-ai; press Enter to refresh. Downloads save into the configured Models folder under tessari.ai/ (Settings -> Models).",
-        ModelTab::Strata => "Official Strata models grouped by family. Click a model family to choose its size/quantization variant and download it."
+        ModelTab::Strata => "Official Strata models grouped by family. Click a model family to choose its size/quantization variant and download it.",
+                ModelTab::Qwen4Fast => "Official qwen4_fast specialized model pack (q4iq + n-gram + DFlash2 + tokenizer). Use the filter box to narrow cards; downloads save under qwen4-fast/ in your Models folder.",
+        ModelTab::Basalt => "Official Basalt .basalt model packs for NVIDIA Blackwell GPUs on Windows or Linux. Downloads save under basalt/ in your Models folder.",
     };
     v_flex()
         .flex_1()
@@ -70,11 +72,16 @@ pub(super) fn search_panel(
                         .text_xs()
                         .bg(t.surface_hover)
                         .text_color(t.text_primary)
-                        .child(if tab == ModelTab::Strata {
-                            "Filter"
-                        } else {
-                            "Search"
-                        })
+                        .child(
+                            if matches!(
+                                tab,
+                                ModelTab::Strata | ModelTab::Qwen4Fast | ModelTab::Basalt
+                            ) {
+                                "Filter"
+                            } else {
+                                "Search"
+                            },
+                        )
                         .on_click(cx.listener(|this, _event, _window, cx| {
                             this.run_catalog_search(cx);
                         })),
@@ -97,6 +104,24 @@ pub(super) fn search_panel(
                 .overflow_y_scroll();
             if tab == ModelTab::Strata {
                 list = list.children(strata_catalog_rows(this, &query, theme, cx));
+            } else if tab == ModelTab::Qwen4Fast {
+                list = list.children(super::pack_catalog::engine_pack_rows(
+                    this,
+                    &crate::model_packs::qwen4_fast_packs(),
+                    false,
+                    &query,
+                    theme,
+                    cx,
+                ));
+            } else if tab == ModelTab::Basalt {
+                list = list.children(super::pack_catalog::engine_pack_rows(
+                    this,
+                    &crate::model_packs::basalt_packs(),
+                    true,
+                    &query,
+                    theme,
+                    cx,
+                ));
             } else {
                 if tab == ModelTab::TessariAi
                     && this.state.catalog_results.is_empty()

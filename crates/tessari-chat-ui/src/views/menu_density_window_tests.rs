@@ -327,3 +327,22 @@ fn mc3_window_compact_trigger_dismissal_paths_and_narrow_viewport(cx: &mut TestA
         );
     }
 }
+
+#[gpui::test]
+fn sidebar_brand_logo_sits_left_of_tessari_chat_label(cx: &mut TestAppContext) {
+    let (_view, vtc) = mount(cx);
+    let logo = bounds_for(vtc, "sidebar-brand-logo");
+    let name = bounds_for(vtc, "sidebar-brand-name");
+    let logo_right = f32::from(logo.origin.x) + f32::from(logo.size.width);
+    let logo_cy = f32::from(logo.origin.y) + f32::from(logo.size.height) / 2.0;
+    let name_cy = f32::from(name.origin.y) + f32::from(name.size.height) / 2.0;
+    assert!(
+        logo_right <= f32::from(name.origin.x) + 0.5,
+        "logo sits to the left of Tessari Chat label (logo right {logo_right}, label left {})",
+        f32::from(name.origin.x)
+    );
+    assert!(
+        (logo_cy - name_cy).abs() < 4.0,
+        "logo vertically aligned with brand label (logo cy {logo_cy}, label cy {name_cy})"
+    );
+}

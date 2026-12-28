@@ -335,7 +335,22 @@ pub async fn test_connection(input: &CloudFetchInput) -> Result<CloudTestOutcome
         )));
     }
 
+    let preset_listing_disabled = cloud_preset(&input.preset_id)
+        .map(|p| !p.supports_model_listing)
+        .unwrap_or(false);
+    if !input.supports_model_listing && preset_listing_disabled {
+        // Presets whose catalog disables /models never probe a public/nonexistent catalog to
+        // fake "key accepted" or fail a valid key with a misleading 404 (GOAL-019 C03).
+        return Ok(CloudTestOutcome {
+            status: CloudTestCategory::Unverified,
+            status_text: "Not verified: model listing not supported by this preset".to_string(),
+            detail: "Live model listing is disabled for this preset. Curated models are loaded; confirm your API key with a short chat or in the provider console."
+                .to_string(),
+        });
+    }
+
     if !input.supports_model_listing {
+        // Manual per-form opt-out on a listing-capable or custom endpoint keeps its probe.
         let probe_url = format!("{base}/models");
         let headers =
             build_fetch_headers(input.protocol_family, &input.api_key, &input.custom_headers);
