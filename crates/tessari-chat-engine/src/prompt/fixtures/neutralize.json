@@ -1,0 +1,62 @@
+[
+  {
+    "text": "subject centered",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "Centered Subject",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "CENTERED IN THE FRAME",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "centered in the middle",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "subject  centered",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "subject\ncentered",
+    "expected_text": "subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "text": "centered composition!",
+    "expected_text": "subject positioned off-center!",
+    "expected_removed": true
+  },
+  {
+    "text": "subject_centered",
+    "expected_text": "subject_centered",
+    "expected_removed": false
+  },
+  {
+    "text": "asubject centered",
+    "expected_text": "asubject centered",
+    "expected_removed": false
+  },
+  {
+    "text": "subject centeredness",
+    "expected_text": "subject centeredness",
+    "expected_removed": false
+  },
+  {
+    "text": "нормальный текст без изменений",
+    "expected_text": "нормальный текст без изменений",
+    "expected_removed": false
+  },
+  {
+    "text": "Subject Centered, her gaze left",
+    "expected_text": "subject positioned off-center, her gaze left",
+    "expected_removed": true
+  }
+]

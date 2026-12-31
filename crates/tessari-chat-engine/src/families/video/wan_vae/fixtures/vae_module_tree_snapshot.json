@@ -1,0 +1,1721 @@
+[
+  {
+    "name": "encoder.conv1",
+    "class": "CausalConv3d",
+    "in": 3,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.0.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.0.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.0.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.0.residual.6",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.1.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.1.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.1.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.1.residual.6",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.2",
+    "class": "Resample",
+    "mode": "downsample2d",
+    "has_time_conv": false,
+    "has_conv1": false
+  },
+  {
+    "name": "encoder.downsamples.2.resample.1",
+    "class": "Conv2d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.3.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.3.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.3.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.3.residual.6",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.3.shortcut",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 192,
+    "kernel": [
+      1,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.4.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.4.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.4.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.4.residual.6",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.5",
+    "class": "Resample",
+    "mode": "downsample3d",
+    "has_time_conv": true,
+    "has_conv1": false
+  },
+  {
+    "name": "encoder.downsamples.5.resample.1",
+    "class": "Conv2d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.5.time_conv",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      1,
+      1
+    ],
+    "stride": [
+      2,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.6.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.6.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.6.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.6.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.6.shortcut",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 384,
+    "kernel": [
+      1,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.7.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.7.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.7.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.7.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.8",
+    "class": "Resample",
+    "mode": "downsample3d",
+    "has_time_conv": true,
+    "has_conv1": false
+  },
+  {
+    "name": "encoder.downsamples.8.resample.1",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.8.time_conv",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      1,
+      1
+    ],
+    "stride": [
+      2,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.downsamples.9.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.9.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.9.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.9.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.10.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.10.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.downsamples.10.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.downsamples.10.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.middle.0.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.middle.0.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.middle.0.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.middle.0.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.middle.1",
+    "class": "AttentionBlock"
+  },
+  {
+    "name": "encoder.middle.1.norm",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.middle.1.to_qkv",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 1152,
+    "kernel": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.middle.1.proj",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "encoder.middle.2.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.middle.2.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.middle.2.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.middle.2.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "encoder.head.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "encoder.head.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 32,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "conv1",
+    "class": "CausalConv3d",
+    "in": 32,
+    "out": 32,
+    "kernel": [
+      1,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "conv2",
+    "class": "CausalConv3d",
+    "in": 16,
+    "out": 16,
+    "kernel": [
+      1,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.conv1",
+    "class": "CausalConv3d",
+    "in": 16,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.middle.0.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.middle.0.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.middle.0.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.middle.0.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.middle.1",
+    "class": "AttentionBlock"
+  },
+  {
+    "name": "decoder.middle.1.norm",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.middle.1.to_qkv",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 1152,
+    "kernel": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.middle.1.proj",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.middle.2.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.middle.2.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.middle.2.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.middle.2.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.0.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.0.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.0.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.0.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.1.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.1.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.1.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.1.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.2.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.2.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.2.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.2.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.3",
+    "class": "Resample",
+    "mode": "upsample3d",
+    "has_time_conv": true,
+    "has_conv1": false
+  },
+  {
+    "name": "decoder.upsamples.3.resample.1",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 192,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.3.time_conv",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 768,
+    "kernel": [
+      3,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.upsamples.4.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.4.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.4.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.4.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.4.shortcut",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 384,
+    "kernel": [
+      1,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.upsamples.5.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.5.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.5.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.5.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.6.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.6.residual.2",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.6.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.6.residual.6",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 384,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.7",
+    "class": "Resample",
+    "mode": "upsample3d",
+    "has_time_conv": true,
+    "has_conv1": false
+  },
+  {
+    "name": "decoder.upsamples.7.resample.1",
+    "class": "Conv2d",
+    "in": 384,
+    "out": 192,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.7.time_conv",
+    "class": "CausalConv3d",
+    "in": 384,
+    "out": 768,
+    "kernel": [
+      3,
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "name": "decoder.upsamples.8.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.8.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.8.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.8.residual.6",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.9.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.9.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.9.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.9.residual.6",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.10.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.10.residual.2",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.10.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.10.residual.6",
+    "class": "CausalConv3d",
+    "in": 192,
+    "out": 192,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.11",
+    "class": "Resample",
+    "mode": "upsample2d",
+    "has_time_conv": false,
+    "has_conv1": false
+  },
+  {
+    "name": "decoder.upsamples.11.resample.1",
+    "class": "Conv2d",
+    "in": 192,
+    "out": 96,
+    "kernel": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.12.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.12.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.12.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.12.residual.6",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.13.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.13.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.13.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.13.residual.6",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.14.residual.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.14.residual.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.upsamples.14.residual.3",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.upsamples.14.residual.6",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 96,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "decoder.head.0",
+    "class": "RMS_norm"
+  },
+  {
+    "name": "decoder.head.2",
+    "class": "CausalConv3d",
+    "in": 96,
+    "out": 3,
+    "kernel": [
+      3,
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      1,
+      1
+    ]
+  }
+]

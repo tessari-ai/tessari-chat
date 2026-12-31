@@ -1,0 +1,36 @@
+{
+  "retrieved_at_utc": "2026-12-30T06:13:12.351884+00:00",
+  "source": "https://huggingface.co/api/models/<repo>",
+  "model_attribution": "Wan 2.1 T2V and Wan 2.1 VACE video models and UMT5/Wan VAE components (Apache-2.0, Wan Team / Alibaba Cloud); quantization/repack sources verified per weight file; FastWan LoRA adapter attribution recorded per source card",
+  "local_filename_matches": {
+    "wan2.1-t2v-14b-Q4_K_M.gguf": {
+      "repo": "city96/Wan2.1-T2V-14B-gguf",
+      "url": "https://huggingface.co/api/models/city96/Wan2.1-T2V-14B-gguf",
+      "license": "apache-2.0"
+    },
+    "Wan2.1_14B_VACE-Q4_K_M.gguf": {
+      "repo": "QuantStack/Wan2.1-VACE-14B-GGUF",
+      "url": "https://huggingface.co/api/models/QuantStack/Wan2.1-VACE-14B-GGUF",
+      "license": "apache-2.0"
+    },
+    "umt5_xxl_fp8_e4m3fn_scaled.safetensors": {
+      "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "url": "https://huggingface.co/api/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "license": "apache-2.0",
+      "repo_path": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+    },
+    "wan_2.1_vae.safetensors": {
+      "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "url": "https://huggingface.co/api/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "license": "apache-2.0",
+      "repo_path": "split_files/vae/wan_2.1_vae.safetensors"
+    },
+    "FastWan_T2V_14B_480p_lora_rank_64_bf16.safetensors": {
+      "repo": "Kijai/WanVideo_comfy",
+      "url": "https://huggingface.co/api/models/Kijai/WanVideo_comfy",
+      "license": "not_declared_in_cardData (base Wan2.1 model Apache-2.0; card license field absent on Kijai/WanVideo_comfy)",
+      "repo_path": "FastWan/FastWan_T2V_14B_480p_lora_rank_64_bf16.safetensors",
+      "http_status": 200
+    }
+  }
+}

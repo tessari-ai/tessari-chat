@@ -1,0 +1,109 @@
+{
+  "binary_file": "vae_encode_decode_ref.bin",
+  "binary_bytes": 190464,
+  "binary_sha256": "cd47627237faa7d93cf8774f1f08d0405a0e8de1b02ee19b843e89695d55e67c",
+  "dtype": "f32_le",
+  "tensors": {
+    "pixels01_input": {
+      "shape": [
+        1,
+        3,
+        5,
+        32,
+        32
+      ],
+      "float_offset": 0,
+      "float_count": 15360,
+      "byte_offset": 0,
+      "byte_length": 61440
+    },
+    "expected_mu_raw": {
+      "shape": [
+        1,
+        16,
+        2,
+        4,
+        4
+      ],
+      "float_offset": 15360,
+      "float_count": 512,
+      "byte_offset": 61440,
+      "byte_length": 2048
+    },
+    "expected_mu_norm": {
+      "shape": [
+        1,
+        16,
+        2,
+        4,
+        4
+      ],
+      "float_offset": 15872,
+      "float_count": 512,
+      "byte_offset": 63488,
+      "byte_length": 2048
+    },
+    "expected_decode_mu_pixels01": {
+      "shape": [
+        1,
+        3,
+        5,
+        32,
+        32
+      ],
+      "float_offset": 16384,
+      "float_count": 15360,
+      "byte_offset": 65536,
+      "byte_length": 61440
+    },
+    "z_indep_norm_input": {
+      "shape": [
+        1,
+        16,
+        2,
+        4,
+        4
+      ],
+      "float_offset": 31744,
+      "float_count": 512,
+      "byte_offset": 126976,
+      "byte_length": 2048
+    },
+    "expected_decode_indep_pixels01": {
+      "shape": [
+        1,
+        3,
+        5,
+        32,
+        32
+      ],
+      "float_offset": 32256,
+      "float_count": 15360,
+      "byte_offset": 129024,
+      "byte_length": 61440
+    }
+  },
+  "model": "wan_2.1_vae.safetensors",
+  "input_shape": [
+    1,
+    3,
+    5,
+    32,
+    32
+  ],
+  "latent_shape": [
+    1,
+    16,
+    2,
+    4,
+    4
+  ],
+  "pixel_pre_scale": "pixels01 * 2 - 1 (process_input in reference VAE wrapper)",
+  "pixel_post_scale": "clamp((raw_decoder_out + 1) / 2, 0, 1) (process_output in reference VAE wrapper)",
+  "latent_normalization": "process_in(z_mu) = (z_mu - latents_mean) / latents_std; process_out(z_norm) = z_norm * latents_std + latents_mean (applied OUTSIDE raw VAE encode/decode)",
+  "temporal_frames_formula": "latent_T = (T - 1) // 4 + 1 for T = 4k+1 (5 -> 2, 33 -> 9, 49 -> 13, 81 -> 21)",
+  "thresholds": {
+    "encode_mu_max_abs": 0.01,
+    "decode_pixels01_max_abs": 0.02
+  }
+}

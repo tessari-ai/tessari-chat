@@ -1,0 +1,248 @@
+[
+  {
+    "id": "video-0",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "",
+      "composition_variety": true,
+      "rule_idx": null
+    },
+    "expected_prompt": "STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the left vertical third of the frame, facing and moving toward the right into open lead room on the right two-thirds, steady camera\n\nwoman walking in rain, subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "id": "video-1",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": true,
+      "rule_idx": 0
+    },
+    "expected_prompt": "STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the left vertical third of the frame, facing and moving toward the right into open lead room on the right two-thirds, steady camera\n\nпрогулка по парку\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-2",
+    "input": {
+      "prompt": "portrait",
+      "style": "",
+      "composition_variety": true,
+      "rule_idx": 2
+    },
+    "expected_prompt": "STRICT COMPOSITION: golden ratio phi-grid composition, the focal point placed near the lower-right golden intersection (about 62% from the left, 62% from the top), open space in the upper-left, steady camera\n\nportrait",
+    "expected_removed": false
+  },
+  {
+    "id": "video-3",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": true,
+      "rule_idx": 8
+    },
+    "expected_prompt": "STRICT COMPOSITION: layered depth composition with a softly blurred foreground element on the right third, the subject sharp on the left third looking into open space, steady camera\n\nwoman walking in rain, subject positioned off-center\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": true
+  },
+  {
+    "id": "video-4",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "",
+      "composition_variety": true,
+      "rule_idx": 9
+    },
+    "expected_prompt": "STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the left vertical third of the frame, facing and moving toward the right into open lead room on the right two-thirds, steady camera\n\nпрогулка по парку",
+    "expected_removed": false
+  },
+  {
+    "id": "video-5",
+    "input": {
+      "prompt": "portrait",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": true,
+      "rule_idx": -1
+    },
+    "expected_prompt": "STRICT COMPOSITION: layered depth composition with a softly blurred foreground element on the right third, the subject sharp on the left third looking into open space, steady camera\n\nportrait\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-6",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "",
+      "composition_variety": true,
+      "rule_idx": []
+    },
+    "expected_prompt": "STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the left vertical third of the frame, facing and moving toward the right into open lead room on the right two-thirds, steady camera\n\nwoman walking in rain, subject positioned off-center",
+    "expected_removed": true
+  },
+  {
+    "id": "video-7",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": true,
+      "rule_idx": [
+        0,
+        2,
+        0
+      ]
+    },
+    "expected_prompt": "STRICT COMPOSITION (combine these framing rules across the shot):\n- STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the left vertical third of the frame, facing and moving toward the right into open lead room on the right two-thirds, steady camera\n- STRICT COMPOSITION: golden ratio phi-grid composition, the focal point placed near the lower-right golden intersection (about 62% from the left, 62% from the top), open space in the upper-left, steady camera\n\nпрогулка по парку\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-8",
+    "input": {
+      "prompt": "portrait",
+      "style": "",
+      "composition_variety": true,
+      "rule_idx": [
+        5,
+        2,
+        5
+      ]
+    },
+    "expected_prompt": "STRICT COMPOSITION (combine these framing rules across the shot):\n- STRICT COMPOSITION: low-angle shot from knee or hip height looking slightly up, the subject placed on the left third with vertical lines filling the right third, steady camera\n- STRICT COMPOSITION: golden ratio phi-grid composition, the focal point placed near the lower-right golden intersection (about 62% from the left, 62% from the top), open space in the upper-left, steady camera\n\nportrait",
+    "expected_removed": false
+  },
+  {
+    "id": "video-9",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": true,
+      "rule_idx": [
+        1,
+        4,
+        7,
+        3
+      ]
+    },
+    "expected_prompt": "STRICT COMPOSITION (combine these framing rules across the shot):\n- STRICT COMPOSITION: rule-of-thirds composition, the subject positioned on the right vertical third of the frame, facing and moving toward the left into open lead room on the left two-thirds, steady camera\n- STRICT COMPOSITION: high-angle shot looking down from a 30-degree tilt, the subject placed on the lower-left third with the environment filling the right two-thirds, steady camera\n- STRICT COMPOSITION: generous negative space composition, the subject occupying the left third with atmospheric bokeh filling the right two-thirds, steady camera\n- STRICT COMPOSITION: golden ratio composition, the face and eyes placed near the upper-left golden intersection (about 38% from the left, 38% from the top), looking toward open space on the right, steady camera\n\nwoman walking in rain, subject positioned off-center\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": true
+  },
+  {
+    "id": "video-10",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "",
+      "composition_variety": false,
+      "rule_idx": null
+    },
+    "expected_prompt": "прогулка по парку",
+    "expected_removed": false
+  },
+  {
+    "id": "video-11",
+    "input": {
+      "prompt": "portrait",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": false,
+      "rule_idx": 0
+    },
+    "expected_prompt": "portrait\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-12",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "",
+      "composition_variety": false,
+      "rule_idx": 2
+    },
+    "expected_prompt": "woman walking in rain, subject centered",
+    "expected_removed": false
+  },
+  {
+    "id": "video-13",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": false,
+      "rule_idx": 8
+    },
+    "expected_prompt": "прогулка по парку\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-14",
+    "input": {
+      "prompt": "portrait",
+      "style": "",
+      "composition_variety": false,
+      "rule_idx": 9
+    },
+    "expected_prompt": "portrait",
+    "expected_removed": false
+  },
+  {
+    "id": "video-15",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": false,
+      "rule_idx": -1
+    },
+    "expected_prompt": "woman walking in rain, subject centered\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-16",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "",
+      "composition_variety": false,
+      "rule_idx": []
+    },
+    "expected_prompt": "прогулка по парку",
+    "expected_removed": false
+  },
+  {
+    "id": "video-17",
+    "input": {
+      "prompt": "portrait",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": false,
+      "rule_idx": [
+        0,
+        2,
+        0
+      ]
+    },
+    "expected_prompt": "portrait\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  },
+  {
+    "id": "video-18",
+    "input": {
+      "prompt": "woman walking in rain, subject centered",
+      "style": "",
+      "composition_variety": false,
+      "rule_idx": [
+        5,
+        2,
+        5
+      ]
+    },
+    "expected_prompt": "woman walking in rain, subject centered",
+    "expected_removed": false
+  },
+  {
+    "id": "video-19",
+    "input": {
+      "prompt": "прогулка по парку",
+      "style": "cinematic, anamorphic lens",
+      "composition_variety": false,
+      "rule_idx": [
+        1,
+        4,
+        7,
+        3
+      ]
+    },
+    "expected_prompt": "прогулка по парку\n\nStyle: cinematic, anamorphic lens",
+    "expected_removed": false
+  }
+]

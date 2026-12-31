@@ -1,0 +1,712 @@
+[
+  {
+    "id": "genp-0",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-1",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-2",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-3",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-4",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-5",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-6",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-7",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-8",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-9",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-10",
+    "mode": "Серия сцен",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-11",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-12",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-13",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSTRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-14",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-15",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): STRICT COMPOSITION: rule-of-thirds ...\nother base only\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-16",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): STRICT COMPOSITION: rule-of-thirds ...\nother base only\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-17",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): STRICT COMPOSITION: rule-of-thirds ...\nother base only\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-18",
+    "mode": "Серия сцен",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): STRICT COMPOSITION: rule-of-thirds ...\nother base only\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-19",
+    "mode": "Серия сцен",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): sitting cross-legged on floor looking up\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-20",
+    "mode": "Серия сцен",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): sitting cross-legged on floor looking up\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-21",
+    "mode": "Серия сцен",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): sitting cross-legged on floor looking up\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-22",
+    "mode": "Серия сцен",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "SHOT POSE AND ACTION (highest priority — overrides any default pose, hand placement or standing posture in the general description): sitting cross-legged on floor looking up\n\nCharacter and scene context (ignore any default pose or hand placement from this context if a shot pose is given above):\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-23",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-24",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-25",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-26",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-27",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-28",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-29",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-30",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-31",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-32",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-33",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-34",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-35",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-36",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-37",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSTRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-38",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-39",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-40",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-41",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSTRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-42",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-43",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-44",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-45",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nsitting cross-legged on floor looking up",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-46",
+    "mode": "Фотосессия (разные планы)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-47",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-48",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-49",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-50",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-51",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-52",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-53",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-54",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nStyle: Kodak Portra 400",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-55",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-56",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-57",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nBASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-58",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "BASE CONTEXT outfit and hair\nComposition: note",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-59",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-60",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-61",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSTRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-62",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nBASE CONTEXT outfit and hair",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-63",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-64",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-65",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nSTRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-66",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "STRICT COMPOSITION: rule-of-thirds ...\nother base only",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-67",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": null,
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": null
+  },
+  {
+    "id": "genp-68",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": null,
+    "sel_name": "selected.png",
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": "selected.png"
+  },
+  {
+    "id": "genp-69",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "anchor.png",
+    "sel_name": null,
+    "expected_full_prompt": "Take ONLY the woman's identity (face, hair, body proportions), outfit and overall photographic color style from the reference image. Do NOT copy the reference pose, camera angle or composition — create a clearly different pose, framing and background as described below.\nsitting cross-legged on floor looking up",
+    "expected_ref": "anchor.png"
+  },
+  {
+    "id": "genp-70",
+    "mode": "Коллаж 2×2 (один кадр)",
+    "job_prompt": "sitting cross-legged on floor looking up",
+    "base_prompt": "BASE CONTEXT outfit and hair",
+    "anchor": "",
+    "sel_name": null,
+    "expected_full_prompt": "sitting cross-legged on floor looking up",
+    "expected_ref": null
+  }
+]

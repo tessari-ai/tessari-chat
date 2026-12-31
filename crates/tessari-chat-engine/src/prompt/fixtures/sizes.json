@@ -1,0 +1,398 @@
+[
+  {
+    "size": "Instagram 4:5 (1024×1280)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      1024,
+      1280
+    ]
+  },
+  {
+    "size": "Instagram 1:1 (1024×1024)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "Instagram Story 9:16 (864×1536)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      864,
+      1536
+    ]
+  },
+  {
+    "size": "1024×1024 (1:1)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "1344×768 (16:9)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      1344,
+      768
+    ]
+  },
+  {
+    "size": "768×1344 (9:16)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      768,
+      1344
+    ]
+  },
+  {
+    "size": "1184×864 (4:3)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      1184,
+      864
+    ]
+  },
+  {
+    "size": "864×1184 (3:4)",
+    "orig_w": 111,
+    "orig_h": 222,
+    "expected": [
+      864,
+      1184
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 1,
+    "orig_h": 1,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 1,
+    "orig_h": 1,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 1,
+    "orig_h": 1,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 63,
+    "orig_h": 64,
+    "expected": [
+      992,
+      1024
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 63,
+    "orig_h": 64,
+    "expected": [
+      992,
+      1024
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 63,
+    "orig_h": 64,
+    "expected": [
+      992,
+      1024
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 64,
+    "orig_h": 64,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 64,
+    "orig_h": 64,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 64,
+    "orig_h": 64,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 65,
+    "orig_h": 65,
+    "expected": [
+      992,
+      992
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 65,
+    "orig_h": 65,
+    "expected": [
+      992,
+      992
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 65,
+    "orig_h": 65,
+    "expected": [
+      992,
+      992
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 1200,
+    "orig_h": 777,
+    "expected": [
+      1248,
+      800
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 1200,
+    "orig_h": 777,
+    "expected": [
+      1248,
+      800
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 1200,
+    "orig_h": 777,
+    "expected": [
+      1248,
+      800
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 3000,
+    "orig_h": 100,
+    "expected": [
+      5600,
+      160
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 3000,
+    "orig_h": 100,
+    "expected": [
+      5600,
+      160
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 3000,
+    "orig_h": 100,
+    "expected": [
+      5600,
+      160
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 100,
+    "orig_h": 3000,
+    "expected": [
+      160,
+      5600
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 100,
+    "orig_h": 3000,
+    "expected": [
+      160,
+      5600
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 100,
+    "orig_h": 3000,
+    "expected": [
+      160,
+      5600
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 1920,
+    "orig_h": 1080,
+    "expected": [
+      1344,
+      768
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 1920,
+    "orig_h": 1080,
+    "expected": [
+      1344,
+      768
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 1920,
+    "orig_h": 1080,
+    "expected": [
+      1344,
+      768
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 1080,
+    "orig_h": 1920,
+    "expected": [
+      768,
+      1344
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 1080,
+    "orig_h": 1920,
+    "expected": [
+      768,
+      1344
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 1080,
+    "orig_h": 1920,
+    "expected": [
+      768,
+      1344
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 2048,
+    "orig_h": 2048,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 2048,
+    "orig_h": 2048,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 2048,
+    "orig_h": 2048,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 777,
+    "orig_h": 777,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 777,
+    "orig_h": 777,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 777,
+    "orig_h": 777,
+    "expected": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "size": "auto",
+    "orig_w": 31,
+    "orig_h": 5000,
+    "expected": [
+      64,
+      12992
+    ]
+  },
+  {
+    "size": "Авто",
+    "orig_w": 31,
+    "orig_h": 5000,
+    "expected": [
+      64,
+      12992
+    ]
+  },
+  {
+    "size": "auto-custom",
+    "orig_w": 31,
+    "orig_h": 5000,
+    "expected": [
+      64,
+      12992
+    ]
+  }
+]

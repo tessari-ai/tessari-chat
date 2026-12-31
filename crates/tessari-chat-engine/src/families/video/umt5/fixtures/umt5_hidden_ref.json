@@ -1,0 +1,53 @@
+{
+  "binary_file": "umt5_hidden_ref.bin",
+  "binary_bytes": 528384,
+  "binary_sha256": "449f4c92c31b7ceb8089b9ed5fdae6c660c858981dffbf41b72a11ec130c50d7",
+  "dtype": "f32_le",
+  "tensors": {
+    "input_ids": {
+      "shape": [
+        1,
+        512
+      ],
+      "float_offset": 0,
+      "float_count": 512,
+      "byte_offset": 0,
+      "byte_length": 2048
+    },
+    "attention_mask": {
+      "shape": [
+        1,
+        512
+      ],
+      "float_offset": 512,
+      "float_count": 512,
+      "byte_offset": 2048,
+      "byte_length": 2048
+    },
+    "expected_z_slice_32x4096": {
+      "shape": [
+        32,
+        4096
+      ],
+      "float_offset": 1024,
+      "float_count": 131072,
+      "byte_offset": 4096,
+      "byte_length": 524288
+    }
+  },
+  "model": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+  "prompt_golden_id": "G3",
+  "seq_len": 512,
+  "slice_positions": [
+    0,
+    32
+  ],
+  "nonzero_mask_tokens": 29,
+  "masked_positions_zero_exact": true,
+  "thresholds": {
+    "cosine_min": 0.999,
+    "rel_l2_max": 0.05,
+    "masked_zero_abs_max": 1e-05
+  },
+  "reference_runtime_sec": 7.492995023727417
+}

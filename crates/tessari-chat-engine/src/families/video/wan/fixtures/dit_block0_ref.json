@@ -1,0 +1,154 @@
+{
+  "binary_file": "dit_block0_ref.bin",
+  "binary_bytes": 1073156,
+  "binary_sha256": "c41ad6c6eafa509da5f00ed607063ba57c922d18c2ea4e879d1f5670a9495772",
+  "dtype": "f32_le",
+  "tensors": {
+    "x_lat_input": {
+      "shape": [
+        1,
+        16,
+        2,
+        4,
+        4
+      ],
+      "float_offset": 0,
+      "float_count": 512,
+      "byte_offset": 0,
+      "byte_length": 2048
+    },
+    "context_raw_input": {
+      "shape": [
+        1,
+        16,
+        4096
+      ],
+      "float_offset": 512,
+      "float_count": 65536,
+      "byte_offset": 2048,
+      "byte_length": 262144
+    },
+    "timestep_input": {
+      "shape": [
+        1
+      ],
+      "float_offset": 66048,
+      "float_count": 1,
+      "byte_offset": 264192,
+      "byte_length": 4
+    },
+    "patch_tokens": {
+      "shape": [
+        1,
+        8,
+        5120
+      ],
+      "float_offset": 66049,
+      "float_count": 40960,
+      "byte_offset": 264196,
+      "byte_length": 163840
+    },
+    "e_time_emb": {
+      "shape": [
+        1,
+        1,
+        5120
+      ],
+      "float_offset": 107009,
+      "float_count": 5120,
+      "byte_offset": 428036,
+      "byte_length": 20480
+    },
+    "e0_proj": {
+      "shape": [
+        1,
+        1,
+        6,
+        5120
+      ],
+      "float_offset": 112129,
+      "float_count": 30720,
+      "byte_offset": 448516,
+      "byte_length": 122880
+    },
+    "context_emb": {
+      "shape": [
+        1,
+        16,
+        5120
+      ],
+      "float_offset": 142849,
+      "float_count": 81920,
+      "byte_offset": 571396,
+      "byte_length": 327680
+    },
+    "freqs_2x2": {
+      "shape": [
+        1,
+        8,
+        1,
+        64,
+        2,
+        2
+      ],
+      "float_offset": 224769,
+      "float_count": 2048,
+      "byte_offset": 899076,
+      "byte_length": 8192
+    },
+    "expected_block0_out": {
+      "shape": [
+        1,
+        8,
+        5120
+      ],
+      "float_offset": 226817,
+      "float_count": 40960,
+      "byte_offset": 907268,
+      "byte_length": 163840
+    },
+    "expected_head_out": {
+      "shape": [
+        1,
+        8,
+        64
+      ],
+      "float_offset": 267777,
+      "float_count": 512,
+      "byte_offset": 1071108,
+      "byte_length": 2048
+    }
+  },
+  "model": "wan2.1-t2v-14b-Q4_K_M.gguf",
+  "grid_sizes": [
+    2,
+    2,
+    2
+  ],
+  "num_tokens": 8,
+  "sigma": 0.5,
+  "timestep": 500.0,
+  "axes_dim": [
+    44,
+    42,
+    42
+  ],
+  "theta": 10000.0,
+  "modulation_order": [
+    "shift_msa",
+    "scale_msa",
+    "gate_msa",
+    "shift_mlp",
+    "scale_mlp",
+    "gate_mlp"
+  ],
+  "block_order": "modulate norm1 self_attn -> residual (e[2]) -> cross_attn(norm3(x), context) -> modulate norm2 ffn(gelu_tanh) -> residual (e[5])",
+  "head_input": "e (time_embedding output BEFORE time_projection), 2-way modulation on head.modulation",
+  "thresholds": {
+    "block0_max_abs": 0.002,
+    "block0_mean_abs": 0.0005,
+    "head_max_abs": 0.002,
+    "patch_tokens_max_abs": 0.0005,
+    "context_emb_max_abs": 0.001
+  }
+}

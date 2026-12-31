@@ -1,0 +1,1094 @@
+[
+  {
+    "id": "photo-0",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Серия сцен",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-1",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Серия сцен",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\nCharacter with subject centered in the frame and Centered Subject pose.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-2",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "ugly,",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Серия сцен",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\nlooking over shoulder with wind in hair\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-3",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Серия сцен",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": "centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-4",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Серия сцен",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\nSUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-5",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "ugly,",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Серия сцен",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\nlooking over shoulder with wind in hair\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-6",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Серия сцен",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-7",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Серия сцен",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-8",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "ugly,",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Серия сцен",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "looking over shoulder with wind in hair\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-9",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Серия сцен",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-10",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Серия сцен",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-11",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "ugly,",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Серия сцен",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "looking over shoulder with wind in hair\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-12",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Фотосессия (разные планы)",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-13",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nCharacter with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-14",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Фотосессия (разные планы)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": "ugly,, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-15",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nCharacter, outfit and location context:\nCyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": "centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-16",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [],
+      "mode": "Фотосессия (разные планы)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-17",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "ugly,",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "wide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: moody low-key chiaroscuro, 85mm\n\nCharacter, outfit and location context:\nCharacter with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-18",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "",
+      "scenes": [],
+      "mode": "Фотосессия (разные планы)",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-19",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "wide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nCyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-20",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-21",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Character with subject centered in the frame and Centered Subject pose.\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-22",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-23",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-24",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat."
+    ],
+    "expected_negative": "centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-25",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-26",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-27",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-28",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-29",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Character with subject centered in the frame and Centered Subject pose.\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-30",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-31",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж 2×2 (один кадр)",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-32",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Фотосессия",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-33",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nCharacter, outfit and location context:\nCharacter with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-34",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Фотосессия",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nlooking over shoulder with wind in hair\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nHero with subject\ncentered pose, centered in the middle, centered composition."
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-35",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Фотосессия",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": "ugly,, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-36",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nCharacter, outfit and location context:\nSUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat."
+    ],
+    "expected_negative": "centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-37",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Фотосессия",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nlooking over shoulder with wind in hair\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nCharacter with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": "blurry, extra fingers, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-38",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Фотосессия",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-39",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "wide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nCharacter, outfit and location context:\nCyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-40",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Фотосессия",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "looking over shoulder with wind in hair\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nSUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat."
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-41",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Фотосессия",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-42",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "wide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nCharacter, outfit and location context:\nHero with subject\ncentered pose, centered in the middle, centered composition."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-43",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Фотосессия",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "looking over shoulder with wind in hair\n\nStyle: Kodak Portra 400, 50mm f/1.8\n\nCharacter, outfit and location context:\nCyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-44",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-45",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Character with subject centered in the frame and Centered Subject pose.\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-46",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-47",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-48",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж",
+      "style": "",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat."
+    ],
+    "expected_negative": "centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-49",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": true,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers, centered subject, symmetrical centered composition, subject looking out of frame"
+  },
+  {
+    "id": "photo-50",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-51",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-52",
+    "input": {
+      "base_prompt": "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-left: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nBottom-right: SUBJECT: 25-year-old adult woman. OUTFIT & ACCESSORIES: wool coat.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-53",
+    "input": {
+      "base_prompt": "Character with subject centered in the frame and Centered Subject pose.",
+      "negative_text": "ugly,",
+      "scenes": [],
+      "mode": "Коллаж",
+      "style": "moody low-key chiaroscuro, 85mm",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Character with subject centered in the frame and Centered Subject pose.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Character with subject centered in the frame and Centered Subject pose.\nTop-right: Character with subject centered in the frame and Centered Subject pose.\nBottom-left: Character with subject centered in the frame and Centered Subject pose.\nBottom-right: Character with subject centered in the frame and Centered Subject pose.\nStyle: moody low-key chiaroscuro, 85mm"
+    ],
+    "expected_negative": "ugly,"
+  },
+  {
+    "id": "photo-54",
+    "input": {
+      "base_prompt": "Hero with subject\ncentered pose, centered in the middle, centered composition.",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Коллаж",
+      "style": "",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Hero with subject\ncentered pose, centered in the middle, centered composition.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nTop-right: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-left: Hero with subject\ncentered pose, centered in the middle, centered composition.\nBottom-right: Hero with subject\ncentered pose, centered in the middle, centered composition."
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-55",
+    "input": {
+      "base_prompt": "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.",
+      "negative_text": "blurry, extra fingers",
+      "scenes": [
+        "looking over shoulder with wind in hair"
+      ],
+      "mode": "Коллаж",
+      "style": "Kodak Portra 400, 50mm f/1.8",
+      "composition_variety": false,
+      "cfg": 3.5
+    },
+    "expected_jobs": [
+      "Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nA 2x2 grid photo collage, 4 panels separated by thin white borders, same character and consistent lighting across all panels:\nTop-left: looking over shoulder with wind in hair\nTop-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-left: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nBottom-right: Cyrillic рядом subject centered рядом, _subject centered_, xsubject centered.\nStyle: Kodak Portra 400, 50mm f/1.8"
+    ],
+    "expected_negative": "blurry, extra fingers"
+  },
+  {
+    "id": "photo-n1",
+    "input": {
+      "base_prompt": "BASE PROMPT TEXT",
+      "negative_text": "",
+      "scenes": [
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "StyleX",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT"
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-n10",
+    "input": {
+      "base_prompt": "BASE PROMPT TEXT",
+      "negative_text": "",
+      "scenes": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "StyleX",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far right vertical third of the frame, her body and gaze turned toward the left, looking into the open room on the left two-thirds of the frame (lead room on the left)\n\nmedium waist-up shot, seated at a desk, table or console in the same location, body angled three-quarters to camera, looking off-camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio phi-grid composition, her eyes and face placed on the lower-right golden intersection (about 62% from the left, 62% from the top), body angled diagonally toward the open upper-left space\n\nclose-up portrait leaning against a wall or headboard, natural relaxed shoulders, soft background bokeh\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio composition, her face and eyes placed on the upper-left golden intersection (about 38% from the left, 38% from the top), looking toward the right into the open space on the right, soft blurred foreground at the bottom\n\nside profile tracking shot, walking slowly through the space, natural candid mid-step movement\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: high-angle shot looking down from above at a 30-degree tilt, the woman placed on the lower-left third and looking up toward camera, floor texture and props filling the right two-thirds\n\nseated on a bed, sofa or bench, leaning back on one arm, legs comfortably angled, relaxed candid expression\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: low-angle shot from knee or hip height looking slightly up, the woman placed on the left third and looking toward the right, tall vertical lines of the background filling the right third\n\nsitting or reclining on a rug, cushion or lounge spot, looking up toward camera with a soft smile\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: leading lines from a path, boards or architecture converging toward the woman on the right third, her body and gaze directed toward the left along the lines\n\nfull-body shot in a different corner of the same location, adjusting hair or outfit collar, natural unposed stance\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: natural foreground framing with softly blurred leaves, flowers or fabric at the edges, the woman off-center on the left third and looking toward the right into the open space\n\nchest-up close-up in soft directional light, looking down or to the side thoughtfully, shallow depth of field\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: generous negative space composition, the woman occupying only the left third of the frame and looking toward the right, rich atmospheric bokeh filling the entire right two-thirds\n\ncandid mid-turn shot as if just called by name, dynamic posture, natural smile or focused gaze\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: layered depth composition with a softly blurred foreground object on the right third, the woman sharp on the left third looking toward the right past the foreground into open space\n\nover-the-shoulder shot from behind-left, looking back toward camera, environmental context in the foreground\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT"
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-n11",
+    "input": {
+      "base_prompt": "BASE PROMPT TEXT",
+      "negative_text": "",
+      "scenes": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "StyleX",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far right vertical third of the frame, her body and gaze turned toward the left, looking into the open room on the left two-thirds of the frame (lead room on the left)\n\nmedium waist-up shot, seated at a desk, table or console in the same location, body angled three-quarters to camera, looking off-camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio phi-grid composition, her eyes and face placed on the lower-right golden intersection (about 62% from the left, 62% from the top), body angled diagonally toward the open upper-left space\n\nclose-up portrait leaning against a wall or headboard, natural relaxed shoulders, soft background bokeh\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio composition, her face and eyes placed on the upper-left golden intersection (about 38% from the left, 38% from the top), looking toward the right into the open space on the right, soft blurred foreground at the bottom\n\nside profile tracking shot, walking slowly through the space, natural candid mid-step movement\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: high-angle shot looking down from above at a 30-degree tilt, the woman placed on the lower-left third and looking up toward camera, floor texture and props filling the right two-thirds\n\nseated on a bed, sofa or bench, leaning back on one arm, legs comfortably angled, relaxed candid expression\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: low-angle shot from knee or hip height looking slightly up, the woman placed on the left third and looking toward the right, tall vertical lines of the background filling the right third\n\nsitting or reclining on a rug, cushion or lounge spot, looking up toward camera with a soft smile\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: leading lines from a path, boards or architecture converging toward the woman on the right third, her body and gaze directed toward the left along the lines\n\nfull-body shot in a different corner of the same location, adjusting hair or outfit collar, natural unposed stance\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: natural foreground framing with softly blurred leaves, flowers or fabric at the edges, the woman off-center on the left third and looking toward the right into the open space\n\nchest-up close-up in soft directional light, looking down or to the side thoughtfully, shallow depth of field\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: generous negative space composition, the woman occupying only the left third of the frame and looking toward the right, rich atmospheric bokeh filling the entire right two-thirds\n\ncandid mid-turn shot as if just called by name, dynamic posture, natural smile or focused gaze\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: layered depth composition with a softly blurred foreground object on the right third, the woman sharp on the left third looking toward the right past the foreground into open space\n\nover-the-shoulder shot from behind-left, looking back toward camera, environmental context in the foreground\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nthree-quarter back view looking over the shoulder, hands relaxed at sides, soft rim light on hair\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT"
+    ],
+    "expected_negative": ""
+  },
+  {
+    "id": "photo-n20",
+    "input": {
+      "base_prompt": "BASE PROMPT TEXT",
+      "negative_text": "",
+      "scenes": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "mode": "Фотосессия (разные планы)",
+      "style": "StyleX",
+      "composition_variety": true,
+      "cfg": 1.0
+    },
+    "expected_jobs": [
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nwide establishing shot, standing near the main window or key light source of the location, relaxed posture\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far right vertical third of the frame, her body and gaze turned toward the left, looking into the open room on the left two-thirds of the frame (lead room on the left)\n\nmedium waist-up shot, seated at a desk, table or console in the same location, body angled three-quarters to camera, looking off-camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio phi-grid composition, her eyes and face placed on the lower-right golden intersection (about 62% from the left, 62% from the top), body angled diagonally toward the open upper-left space\n\nclose-up portrait leaning against a wall or headboard, natural relaxed shoulders, soft background bokeh\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio composition, her face and eyes placed on the upper-left golden intersection (about 38% from the left, 38% from the top), looking toward the right into the open space on the right, soft blurred foreground at the bottom\n\nside profile tracking shot, walking slowly through the space, natural candid mid-step movement\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: high-angle shot looking down from above at a 30-degree tilt, the woman placed on the lower-left third and looking up toward camera, floor texture and props filling the right two-thirds\n\nseated on a bed, sofa or bench, leaning back on one arm, legs comfortably angled, relaxed candid expression\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: low-angle shot from knee or hip height looking slightly up, the woman placed on the left third and looking toward the right, tall vertical lines of the background filling the right third\n\nsitting or reclining on a rug, cushion or lounge spot, looking up toward camera with a soft smile\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: leading lines from a path, boards or architecture converging toward the woman on the right third, her body and gaze directed toward the left along the lines\n\nfull-body shot in a different corner of the same location, adjusting hair or outfit collar, natural unposed stance\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: natural foreground framing with softly blurred leaves, flowers or fabric at the edges, the woman off-center on the left third and looking toward the right into the open space\n\nchest-up close-up in soft directional light, looking down or to the side thoughtfully, shallow depth of field\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: generous negative space composition, the woman occupying only the left third of the frame and looking toward the right, rich atmospheric bokeh filling the entire right two-thirds\n\ncandid mid-turn shot as if just called by name, dynamic posture, natural smile or focused gaze\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: layered depth composition with a softly blurred foreground object on the right third, the woman sharp on the left third looking toward the right past the foreground into open space\n\nover-the-shoulder shot from behind-left, looking back toward camera, environmental context in the foreground\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far left vertical third of the frame, her body and gaze turned toward the right, looking into the open room on the right two-thirds of the frame (lead room on the right)\n\nthree-quarter back view looking over the shoulder, hands relaxed at sides, soft rim light on hair\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: rule-of-thirds composition, the woman positioned on the far right vertical third of the frame, her body and gaze turned toward the left, looking into the open room on the left two-thirds of the frame (lead room on the left)\n\ncandid seated at a window sill or low ledge, knees drawn up or legs crossed, gazing out into soft light\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio phi-grid composition, her eyes and face placed on the lower-right golden intersection (about 62% from the left, 62% from the top), body angled diagonally toward the open upper-left space\n\nwalking away from camera down a hallway or path, glancing back naturally mid-stride\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: golden ratio composition, her face and eyes placed on the upper-left golden intersection (about 38% from the left, 38% from the top), looking toward the right into the open space on the right, soft blurred foreground at the bottom\n\nmedium shot leaning forward on a table or railing with both forearms, engaged eye contact with camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: high-angle shot looking down from above at a 30-degree tilt, the woman placed on the lower-left third and looking up toward camera, floor texture and props filling the right two-thirds\n\nclose-up detail portrait from a high side angle, head slightly tilted, natural relaxed expression\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: low-angle shot from knee or hip height looking slightly up, the woman placed on the left third and looking toward the right, tall vertical lines of the background filling the right third\n\nfull-body seated on a chair turned sideways, one arm resting on the chair back, legs angled to the side\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: leading lines from a path, boards or architecture converging toward the woman on the right third, her body and gaze directed toward the left along the lines\n\ndynamic candid adjusting sleeve or hair with one hand, weight shifted onto one hip, looking off-camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: natural foreground framing with softly blurred leaves, flowers or fabric at the edges, the woman off-center on the left third and looking toward the right into the open space\n\nwide shot with subject small in the environment against an open architectural background, atmospheric depth and bokeh\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: generous negative space composition, the woman occupying only the left third of the frame and looking toward the right, rich atmospheric bokeh filling the entire right two-thirds\n\nintimate close-up lying back on a bed or sofa with hair spread naturally, looking toward camera\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT",
+      "STRICT COMPOSITION: layered depth composition with a softly blurred foreground object on the right third, the woman sharp on the left third looking toward the right past the foreground into open space\n\ncandid mid-laugh reaction turning slightly away from camera, hand brushing a loose strand of hair back\n\nStyle: StyleX\n\nCharacter, outfit and location context:\nBASE PROMPT TEXT"
+    ],
+    "expected_negative": ""
+  }
+]

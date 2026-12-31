@@ -1,0 +1,266 @@
+{
+  "cases": [
+    {
+      "file": "ve.pt",
+      "path_segments": [
+        "similarity_weight"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "b5d72debba559730058424f45eeca759a635cf723375587555714aa19dbf3b31"
+    },
+    {
+      "file": "ve.pt",
+      "path_segments": [
+        "similarity_bias"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "fa9358478c8b05c25e9fab23b42e78c1baafa89ce08f8107fa46ffd0668ae0bc"
+    },
+    {
+      "file": "ve.pt",
+      "path_segments": [
+        "lstm.bias_ih_l0"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1024
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1024,
+      "numel": 1024,
+      "sha256": "d7721f5229889d7a076042702fdcc783db3aac9e8efa700b7e533556d12da0c1"
+    },
+    {
+      "file": "ve.pt",
+      "path_segments": [
+        "lstm.bias_hh_l0"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1024
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1024,
+      "numel": 1024,
+      "sha256": "cd3083e499ef2de0eb11906c226d34450a70ae4c65eda0aa132c73fbcd71a5db"
+    },
+    {
+      "file": "ve.pt",
+      "path_segments": [
+        "lstm.bias_ih_l1"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1024
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1024,
+      "numel": 1024,
+      "sha256": "0b0fa3d3c0394c012cdee8a65ec8907e978cd9bae10405827dd9279306824745"
+    },
+    {
+      "file": "s3gen.pt",
+      "path_segments": [
+        "speaker_encoder.head.bn1.num_batches_tracked"
+      ],
+      "dtype": "I64",
+      "shape": [],
+      "stride": [],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "da0ca3120c8329f237380ad8a09df5de0d0f107a7150dde977625453b2f00a87"
+    },
+    {
+      "file": "s3gen.pt",
+      "path_segments": [
+        "speaker_encoder.head.layer1.0.bn1.num_batches_tracked"
+      ],
+      "dtype": "I64",
+      "shape": [],
+      "stride": [],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "da0ca3120c8329f237380ad8a09df5de0d0f107a7150dde977625453b2f00a87"
+    },
+    {
+      "file": "s3gen.pt",
+      "path_segments": [
+        "tokenizer.window"
+      ],
+      "dtype": "F32",
+      "shape": [
+        400
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 401,
+      "numel": 400,
+      "sha256": "a63f972e9f978eede31f05b3ffbde1c1931207e94bdfe2d0ca0611ac58b873be"
+    },
+    {
+      "file": "s3gen.pt",
+      "path_segments": [
+        "tokenizer.encoder.conv1.bias"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1280,
+      "numel": 1280,
+      "sha256": "682c57932a8320142a27cc5b70f48d1700e0944d10388dab4c505a5728267b40"
+    },
+    {
+      "file": "s3gen.pt",
+      "path_segments": [
+        "tokenizer.encoder.conv2.bias"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1280,
+      "numel": 1280,
+      "sha256": "d3dcaebf43aac56cf930b2f2eda9c6a6507dea0e07ef7e043bcad931bdaca4c2"
+    },
+    {
+      "file": "conds.pt",
+      "path_segments": [
+        "t3",
+        "cond_prompt_speech_tokens"
+      ],
+      "dtype": "I64",
+      "shape": [
+        1,
+        150
+      ],
+      "stride": [
+        150,
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 150,
+      "numel": 150,
+      "sha256": "5d9407031963459fe050d6c2b718782e744898c1da4184cf7d8af92038363c32"
+    },
+    {
+      "file": "conds.pt",
+      "path_segments": [
+        "gen",
+        "prompt_token"
+      ],
+      "dtype": "I64",
+      "shape": [
+        1,
+        157
+      ],
+      "stride": [
+        158,
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 158,
+      "numel": 157,
+      "sha256": "da57961fe5353cadbf842be30c0d9ab26c6a01b5736106831009a2f871bf92a7"
+    },
+    {
+      "file": "conds.pt",
+      "path_segments": [
+        "t3",
+        "speaker_emb"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1,
+        256
+      ],
+      "stride": [
+        256,
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 256,
+      "numel": 256,
+      "sha256": "e7557a2e0b48b76704ae48d2d3f21417161d932089789ff8fc474acd2d040541"
+    },
+    {
+      "file": "conds.pt",
+      "path_segments": [
+        "t3",
+        "emotion_adv"
+      ],
+      "dtype": "F32",
+      "shape": [
+        1,
+        1,
+        1
+      ],
+      "stride": [
+        1,
+        1,
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57"
+    },
+    {
+      "file": "conds.pt",
+      "path_segments": [
+        "gen",
+        "prompt_token_len"
+      ],
+      "dtype": "I64",
+      "shape": [
+        1
+      ],
+      "stride": [
+        1
+      ],
+      "storage_offset": 0,
+      "storage_numel": 1,
+      "numel": 1,
+      "sha256": "855936197ef9b8c66636cedc258c06fb9c1f7aa9cd56cd93a8aa022e1f950b2f"
+    }
+  ]
+}

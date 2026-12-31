@@ -1,0 +1,69 @@
+{
+  "binary_file": "vae_t9_ref.bin",
+  "binary_bytes": 224256,
+  "binary_sha256": "9048d7cfb09a51d3f025c0feafb40e38ba69c5f4c09f6cf82f660a036dc15ad1",
+  "dtype": "f32_le",
+  "tensors": {
+    "pixels01_input": {
+      "shape": [
+        1,
+        3,
+        9,
+        32,
+        32
+      ],
+      "float_offset": 0,
+      "float_count": 27648,
+      "byte_offset": 0,
+      "byte_length": 110592
+    },
+    "expected_mu_raw": {
+      "shape": [
+        1,
+        16,
+        3,
+        4,
+        4
+      ],
+      "float_offset": 27648,
+      "float_count": 768,
+      "byte_offset": 110592,
+      "byte_length": 3072
+    },
+    "expected_decode_mu_pixels01": {
+      "shape": [
+        1,
+        3,
+        9,
+        32,
+        32
+      ],
+      "float_offset": 28416,
+      "float_count": 27648,
+      "byte_offset": 113664,
+      "byte_length": 110592
+    }
+  },
+  "model": "wan_2.1_vae.safetensors",
+  "input_shape": [
+    1,
+    3,
+    9,
+    32,
+    32
+  ],
+  "latent_shape": [
+    1,
+    16,
+    3,
+    4,
+    4
+  ],
+  "pixel_pre_scale": "pixels01 * 2 - 1",
+  "pixel_post_scale": "clamp((raw_decoder_out + 1) / 2, 0, 1)",
+  "purpose": "Second temporal parity fixture T=9 (T_lat=3, odd feat_cache chunk length) complementing T=5 (T_lat=2)",
+  "thresholds": {
+    "encode_mu_max_abs": 0.01,
+    "decode_pixels01_max_abs": 0.02
+  }
+}

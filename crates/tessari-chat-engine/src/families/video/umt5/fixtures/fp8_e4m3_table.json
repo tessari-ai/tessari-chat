@@ -1,0 +1,1546 @@
+{
+  "source": "PyTorch float8_e4m3fn bit-exact view of all 256 uint8 values (OCP E4M3FN: no inf, NaN at 0x7F/0xFF)",
+  "expected_nan_bytes_hex": [
+    "0x7f",
+    "0xff"
+  ],
+  "threshold": "exact f32 bits for non-NaN (all E4M3FN values are exact binary fractions), isnan() for NaN patterns",
+  "entries": [
+    {
+      "byte": 0,
+      "is_nan": false,
+      "value_f32": 0.0,
+      "bits_hex": "0x00000000"
+    },
+    {
+      "byte": 1,
+      "is_nan": false,
+      "value_f32": 0.001953125,
+      "bits_hex": "0x3b000000"
+    },
+    {
+      "byte": 2,
+      "is_nan": false,
+      "value_f32": 0.00390625,
+      "bits_hex": "0x3b800000"
+    },
+    {
+      "byte": 3,
+      "is_nan": false,
+      "value_f32": 0.005859375,
+      "bits_hex": "0x3bc00000"
+    },
+    {
+      "byte": 4,
+      "is_nan": false,
+      "value_f32": 0.0078125,
+      "bits_hex": "0x3c000000"
+    },
+    {
+      "byte": 5,
+      "is_nan": false,
+      "value_f32": 0.009765625,
+      "bits_hex": "0x3c200000"
+    },
+    {
+      "byte": 6,
+      "is_nan": false,
+      "value_f32": 0.01171875,
+      "bits_hex": "0x3c400000"
+    },
+    {
+      "byte": 7,
+      "is_nan": false,
+      "value_f32": 0.013671875,
+      "bits_hex": "0x3c600000"
+    },
+    {
+      "byte": 8,
+      "is_nan": false,
+      "value_f32": 0.015625,
+      "bits_hex": "0x3c800000"
+    },
+    {
+      "byte": 9,
+      "is_nan": false,
+      "value_f32": 0.017578125,
+      "bits_hex": "0x3c900000"
+    },
+    {
+      "byte": 10,
+      "is_nan": false,
+      "value_f32": 0.01953125,
+      "bits_hex": "0x3ca00000"
+    },
+    {
+      "byte": 11,
+      "is_nan": false,
+      "value_f32": 0.021484375,
+      "bits_hex": "0x3cb00000"
+    },
+    {
+      "byte": 12,
+      "is_nan": false,
+      "value_f32": 0.0234375,
+      "bits_hex": "0x3cc00000"
+    },
+    {
+      "byte": 13,
+      "is_nan": false,
+      "value_f32": 0.025390625,
+      "bits_hex": "0x3cd00000"
+    },
+    {
+      "byte": 14,
+      "is_nan": false,
+      "value_f32": 0.02734375,
+      "bits_hex": "0x3ce00000"
+    },
+    {
+      "byte": 15,
+      "is_nan": false,
+      "value_f32": 0.029296875,
+      "bits_hex": "0x3cf00000"
+    },
+    {
+      "byte": 16,
+      "is_nan": false,
+      "value_f32": 0.03125,
+      "bits_hex": "0x3d000000"
+    },
+    {
+      "byte": 17,
+      "is_nan": false,
+      "value_f32": 0.03515625,
+      "bits_hex": "0x3d100000"
+    },
+    {
+      "byte": 18,
+      "is_nan": false,
+      "value_f32": 0.0390625,
+      "bits_hex": "0x3d200000"
+    },
+    {
+      "byte": 19,
+      "is_nan": false,
+      "value_f32": 0.04296875,
+      "bits_hex": "0x3d300000"
+    },
+    {
+      "byte": 20,
+      "is_nan": false,
+      "value_f32": 0.046875,
+      "bits_hex": "0x3d400000"
+    },
+    {
+      "byte": 21,
+      "is_nan": false,
+      "value_f32": 0.05078125,
+      "bits_hex": "0x3d500000"
+    },
+    {
+      "byte": 22,
+      "is_nan": false,
+      "value_f32": 0.0546875,
+      "bits_hex": "0x3d600000"
+    },
+    {
+      "byte": 23,
+      "is_nan": false,
+      "value_f32": 0.05859375,
+      "bits_hex": "0x3d700000"
+    },
+    {
+      "byte": 24,
+      "is_nan": false,
+      "value_f32": 0.0625,
+      "bits_hex": "0x3d800000"
+    },
+    {
+      "byte": 25,
+      "is_nan": false,
+      "value_f32": 0.0703125,
+      "bits_hex": "0x3d900000"
+    },
+    {
+      "byte": 26,
+      "is_nan": false,
+      "value_f32": 0.078125,
+      "bits_hex": "0x3da00000"
+    },
+    {
+      "byte": 27,
+      "is_nan": false,
+      "value_f32": 0.0859375,
+      "bits_hex": "0x3db00000"
+    },
+    {
+      "byte": 28,
+      "is_nan": false,
+      "value_f32": 0.09375,
+      "bits_hex": "0x3dc00000"
+    },
+    {
+      "byte": 29,
+      "is_nan": false,
+      "value_f32": 0.1015625,
+      "bits_hex": "0x3dd00000"
+    },
+    {
+      "byte": 30,
+      "is_nan": false,
+      "value_f32": 0.109375,
+      "bits_hex": "0x3de00000"
+    },
+    {
+      "byte": 31,
+      "is_nan": false,
+      "value_f32": 0.1171875,
+      "bits_hex": "0x3df00000"
+    },
+    {
+      "byte": 32,
+      "is_nan": false,
+      "value_f32": 0.125,
+      "bits_hex": "0x3e000000"
+    },
+    {
+      "byte": 33,
+      "is_nan": false,
+      "value_f32": 0.140625,
+      "bits_hex": "0x3e100000"
+    },
+    {
+      "byte": 34,
+      "is_nan": false,
+      "value_f32": 0.15625,
+      "bits_hex": "0x3e200000"
+    },
+    {
+      "byte": 35,
+      "is_nan": false,
+      "value_f32": 0.171875,
+      "bits_hex": "0x3e300000"
+    },
+    {
+      "byte": 36,
+      "is_nan": false,
+      "value_f32": 0.1875,
+      "bits_hex": "0x3e400000"
+    },
+    {
+      "byte": 37,
+      "is_nan": false,
+      "value_f32": 0.203125,
+      "bits_hex": "0x3e500000"
+    },
+    {
+      "byte": 38,
+      "is_nan": false,
+      "value_f32": 0.21875,
+      "bits_hex": "0x3e600000"
+    },
+    {
+      "byte": 39,
+      "is_nan": false,
+      "value_f32": 0.234375,
+      "bits_hex": "0x3e700000"
+    },
+    {
+      "byte": 40,
+      "is_nan": false,
+      "value_f32": 0.25,
+      "bits_hex": "0x3e800000"
+    },
+    {
+      "byte": 41,
+      "is_nan": false,
+      "value_f32": 0.28125,
+      "bits_hex": "0x3e900000"
+    },
+    {
+      "byte": 42,
+      "is_nan": false,
+      "value_f32": 0.3125,
+      "bits_hex": "0x3ea00000"
+    },
+    {
+      "byte": 43,
+      "is_nan": false,
+      "value_f32": 0.34375,
+      "bits_hex": "0x3eb00000"
+    },
+    {
+      "byte": 44,
+      "is_nan": false,
+      "value_f32": 0.375,
+      "bits_hex": "0x3ec00000"
+    },
+    {
+      "byte": 45,
+      "is_nan": false,
+      "value_f32": 0.40625,
+      "bits_hex": "0x3ed00000"
+    },
+    {
+      "byte": 46,
+      "is_nan": false,
+      "value_f32": 0.4375,
+      "bits_hex": "0x3ee00000"
+    },
+    {
+      "byte": 47,
+      "is_nan": false,
+      "value_f32": 0.46875,
+      "bits_hex": "0x3ef00000"
+    },
+    {
+      "byte": 48,
+      "is_nan": false,
+      "value_f32": 0.5,
+      "bits_hex": "0x3f000000"
+    },
+    {
+      "byte": 49,
+      "is_nan": false,
+      "value_f32": 0.5625,
+      "bits_hex": "0x3f100000"
+    },
+    {
+      "byte": 50,
+      "is_nan": false,
+      "value_f32": 0.625,
+      "bits_hex": "0x3f200000"
+    },
+    {
+      "byte": 51,
+      "is_nan": false,
+      "value_f32": 0.6875,
+      "bits_hex": "0x3f300000"
+    },
+    {
+      "byte": 52,
+      "is_nan": false,
+      "value_f32": 0.75,
+      "bits_hex": "0x3f400000"
+    },
+    {
+      "byte": 53,
+      "is_nan": false,
+      "value_f32": 0.8125,
+      "bits_hex": "0x3f500000"
+    },
+    {
+      "byte": 54,
+      "is_nan": false,
+      "value_f32": 0.875,
+      "bits_hex": "0x3f600000"
+    },
+    {
+      "byte": 55,
+      "is_nan": false,
+      "value_f32": 0.9375,
+      "bits_hex": "0x3f700000"
+    },
+    {
+      "byte": 56,
+      "is_nan": false,
+      "value_f32": 1.0,
+      "bits_hex": "0x3f800000"
+    },
+    {
+      "byte": 57,
+      "is_nan": false,
+      "value_f32": 1.125,
+      "bits_hex": "0x3f900000"
+    },
+    {
+      "byte": 58,
+      "is_nan": false,
+      "value_f32": 1.25,
+      "bits_hex": "0x3fa00000"
+    },
+    {
+      "byte": 59,
+      "is_nan": false,
+      "value_f32": 1.375,
+      "bits_hex": "0x3fb00000"
+    },
+    {
+      "byte": 60,
+      "is_nan": false,
+      "value_f32": 1.5,
+      "bits_hex": "0x3fc00000"
+    },
+    {
+      "byte": 61,
+      "is_nan": false,
+      "value_f32": 1.625,
+      "bits_hex": "0x3fd00000"
+    },
+    {
+      "byte": 62,
+      "is_nan": false,
+      "value_f32": 1.75,
+      "bits_hex": "0x3fe00000"
+    },
+    {
+      "byte": 63,
+      "is_nan": false,
+      "value_f32": 1.875,
+      "bits_hex": "0x3ff00000"
+    },
+    {
+      "byte": 64,
+      "is_nan": false,
+      "value_f32": 2.0,
+      "bits_hex": "0x40000000"
+    },
+    {
+      "byte": 65,
+      "is_nan": false,
+      "value_f32": 2.25,
+      "bits_hex": "0x40100000"
+    },
+    {
+      "byte": 66,
+      "is_nan": false,
+      "value_f32": 2.5,
+      "bits_hex": "0x40200000"
+    },
+    {
+      "byte": 67,
+      "is_nan": false,
+      "value_f32": 2.75,
+      "bits_hex": "0x40300000"
+    },
+    {
+      "byte": 68,
+      "is_nan": false,
+      "value_f32": 3.0,
+      "bits_hex": "0x40400000"
+    },
+    {
+      "byte": 69,
+      "is_nan": false,
+      "value_f32": 3.25,
+      "bits_hex": "0x40500000"
+    },
+    {
+      "byte": 70,
+      "is_nan": false,
+      "value_f32": 3.5,
+      "bits_hex": "0x40600000"
+    },
+    {
+      "byte": 71,
+      "is_nan": false,
+      "value_f32": 3.75,
+      "bits_hex": "0x40700000"
+    },
+    {
+      "byte": 72,
+      "is_nan": false,
+      "value_f32": 4.0,
+      "bits_hex": "0x40800000"
+    },
+    {
+      "byte": 73,
+      "is_nan": false,
+      "value_f32": 4.5,
+      "bits_hex": "0x40900000"
+    },
+    {
+      "byte": 74,
+      "is_nan": false,
+      "value_f32": 5.0,
+      "bits_hex": "0x40a00000"
+    },
+    {
+      "byte": 75,
+      "is_nan": false,
+      "value_f32": 5.5,
+      "bits_hex": "0x40b00000"
+    },
+    {
+      "byte": 76,
+      "is_nan": false,
+      "value_f32": 6.0,
+      "bits_hex": "0x40c00000"
+    },
+    {
+      "byte": 77,
+      "is_nan": false,
+      "value_f32": 6.5,
+      "bits_hex": "0x40d00000"
+    },
+    {
+      "byte": 78,
+      "is_nan": false,
+      "value_f32": 7.0,
+      "bits_hex": "0x40e00000"
+    },
+    {
+      "byte": 79,
+      "is_nan": false,
+      "value_f32": 7.5,
+      "bits_hex": "0x40f00000"
+    },
+    {
+      "byte": 80,
+      "is_nan": false,
+      "value_f32": 8.0,
+      "bits_hex": "0x41000000"
+    },
+    {
+      "byte": 81,
+      "is_nan": false,
+      "value_f32": 9.0,
+      "bits_hex": "0x41100000"
+    },
+    {
+      "byte": 82,
+      "is_nan": false,
+      "value_f32": 10.0,
+      "bits_hex": "0x41200000"
+    },
+    {
+      "byte": 83,
+      "is_nan": false,
+      "value_f32": 11.0,
+      "bits_hex": "0x41300000"
+    },
+    {
+      "byte": 84,
+      "is_nan": false,
+      "value_f32": 12.0,
+      "bits_hex": "0x41400000"
+    },
+    {
+      "byte": 85,
+      "is_nan": false,
+      "value_f32": 13.0,
+      "bits_hex": "0x41500000"
+    },
+    {
+      "byte": 86,
+      "is_nan": false,
+      "value_f32": 14.0,
+      "bits_hex": "0x41600000"
+    },
+    {
+      "byte": 87,
+      "is_nan": false,
+      "value_f32": 15.0,
+      "bits_hex": "0x41700000"
+    },
+    {
+      "byte": 88,
+      "is_nan": false,
+      "value_f32": 16.0,
+      "bits_hex": "0x41800000"
+    },
+    {
+      "byte": 89,
+      "is_nan": false,
+      "value_f32": 18.0,
+      "bits_hex": "0x41900000"
+    },
+    {
+      "byte": 90,
+      "is_nan": false,
+      "value_f32": 20.0,
+      "bits_hex": "0x41a00000"
+    },
+    {
+      "byte": 91,
+      "is_nan": false,
+      "value_f32": 22.0,
+      "bits_hex": "0x41b00000"
+    },
+    {
+      "byte": 92,
+      "is_nan": false,
+      "value_f32": 24.0,
+      "bits_hex": "0x41c00000"
+    },
+    {
+      "byte": 93,
+      "is_nan": false,
+      "value_f32": 26.0,
+      "bits_hex": "0x41d00000"
+    },
+    {
+      "byte": 94,
+      "is_nan": false,
+      "value_f32": 28.0,
+      "bits_hex": "0x41e00000"
+    },
+    {
+      "byte": 95,
+      "is_nan": false,
+      "value_f32": 30.0,
+      "bits_hex": "0x41f00000"
+    },
+    {
+      "byte": 96,
+      "is_nan": false,
+      "value_f32": 32.0,
+      "bits_hex": "0x42000000"
+    },
+    {
+      "byte": 97,
+      "is_nan": false,
+      "value_f32": 36.0,
+      "bits_hex": "0x42100000"
+    },
+    {
+      "byte": 98,
+      "is_nan": false,
+      "value_f32": 40.0,
+      "bits_hex": "0x42200000"
+    },
+    {
+      "byte": 99,
+      "is_nan": false,
+      "value_f32": 44.0,
+      "bits_hex": "0x42300000"
+    },
+    {
+      "byte": 100,
+      "is_nan": false,
+      "value_f32": 48.0,
+      "bits_hex": "0x42400000"
+    },
+    {
+      "byte": 101,
+      "is_nan": false,
+      "value_f32": 52.0,
+      "bits_hex": "0x42500000"
+    },
+    {
+      "byte": 102,
+      "is_nan": false,
+      "value_f32": 56.0,
+      "bits_hex": "0x42600000"
+    },
+    {
+      "byte": 103,
+      "is_nan": false,
+      "value_f32": 60.0,
+      "bits_hex": "0x42700000"
+    },
+    {
+      "byte": 104,
+      "is_nan": false,
+      "value_f32": 64.0,
+      "bits_hex": "0x42800000"
+    },
+    {
+      "byte": 105,
+      "is_nan": false,
+      "value_f32": 72.0,
+      "bits_hex": "0x42900000"
+    },
+    {
+      "byte": 106,
+      "is_nan": false,
+      "value_f32": 80.0,
+      "bits_hex": "0x42a00000"
+    },
+    {
+      "byte": 107,
+      "is_nan": false,
+      "value_f32": 88.0,
+      "bits_hex": "0x42b00000"
+    },
+    {
+      "byte": 108,
+      "is_nan": false,
+      "value_f32": 96.0,
+      "bits_hex": "0x42c00000"
+    },
+    {
+      "byte": 109,
+      "is_nan": false,
+      "value_f32": 104.0,
+      "bits_hex": "0x42d00000"
+    },
+    {
+      "byte": 110,
+      "is_nan": false,
+      "value_f32": 112.0,
+      "bits_hex": "0x42e00000"
+    },
+    {
+      "byte": 111,
+      "is_nan": false,
+      "value_f32": 120.0,
+      "bits_hex": "0x42f00000"
+    },
+    {
+      "byte": 112,
+      "is_nan": false,
+      "value_f32": 128.0,
+      "bits_hex": "0x43000000"
+    },
+    {
+      "byte": 113,
+      "is_nan": false,
+      "value_f32": 144.0,
+      "bits_hex": "0x43100000"
+    },
+    {
+      "byte": 114,
+      "is_nan": false,
+      "value_f32": 160.0,
+      "bits_hex": "0x43200000"
+    },
+    {
+      "byte": 115,
+      "is_nan": false,
+      "value_f32": 176.0,
+      "bits_hex": "0x43300000"
+    },
+    {
+      "byte": 116,
+      "is_nan": false,
+      "value_f32": 192.0,
+      "bits_hex": "0x43400000"
+    },
+    {
+      "byte": 117,
+      "is_nan": false,
+      "value_f32": 208.0,
+      "bits_hex": "0x43500000"
+    },
+    {
+      "byte": 118,
+      "is_nan": false,
+      "value_f32": 224.0,
+      "bits_hex": "0x43600000"
+    },
+    {
+      "byte": 119,
+      "is_nan": false,
+      "value_f32": 240.0,
+      "bits_hex": "0x43700000"
+    },
+    {
+      "byte": 120,
+      "is_nan": false,
+      "value_f32": 256.0,
+      "bits_hex": "0x43800000"
+    },
+    {
+      "byte": 121,
+      "is_nan": false,
+      "value_f32": 288.0,
+      "bits_hex": "0x43900000"
+    },
+    {
+      "byte": 122,
+      "is_nan": false,
+      "value_f32": 320.0,
+      "bits_hex": "0x43a00000"
+    },
+    {
+      "byte": 123,
+      "is_nan": false,
+      "value_f32": 352.0,
+      "bits_hex": "0x43b00000"
+    },
+    {
+      "byte": 124,
+      "is_nan": false,
+      "value_f32": 384.0,
+      "bits_hex": "0x43c00000"
+    },
+    {
+      "byte": 125,
+      "is_nan": false,
+      "value_f32": 416.0,
+      "bits_hex": "0x43d00000"
+    },
+    {
+      "byte": 126,
+      "is_nan": false,
+      "value_f32": 448.0,
+      "bits_hex": "0x43e00000"
+    },
+    {
+      "byte": 127,
+      "is_nan": true,
+      "value_f32": null,
+      "bits_hex": null
+    },
+    {
+      "byte": 128,
+      "is_nan": false,
+      "value_f32": -0.0,
+      "bits_hex": "0x80000000"
+    },
+    {
+      "byte": 129,
+      "is_nan": false,
+      "value_f32": -0.001953125,
+      "bits_hex": "0xbb000000"
+    },
+    {
+      "byte": 130,
+      "is_nan": false,
+      "value_f32": -0.00390625,
+      "bits_hex": "0xbb800000"
+    },
+    {
+      "byte": 131,
+      "is_nan": false,
+      "value_f32": -0.005859375,
+      "bits_hex": "0xbbc00000"
+    },
+    {
+      "byte": 132,
+      "is_nan": false,
+      "value_f32": -0.0078125,
+      "bits_hex": "0xbc000000"
+    },
+    {
+      "byte": 133,
+      "is_nan": false,
+      "value_f32": -0.009765625,
+      "bits_hex": "0xbc200000"
+    },
+    {
+      "byte": 134,
+      "is_nan": false,
+      "value_f32": -0.01171875,
+      "bits_hex": "0xbc400000"
+    },
+    {
+      "byte": 135,
+      "is_nan": false,
+      "value_f32": -0.013671875,
+      "bits_hex": "0xbc600000"
+    },
+    {
+      "byte": 136,
+      "is_nan": false,
+      "value_f32": -0.015625,
+      "bits_hex": "0xbc800000"
+    },
+    {
+      "byte": 137,
+      "is_nan": false,
+      "value_f32": -0.017578125,
+      "bits_hex": "0xbc900000"
+    },
+    {
+      "byte": 138,
+      "is_nan": false,
+      "value_f32": -0.01953125,
+      "bits_hex": "0xbca00000"
+    },
+    {
+      "byte": 139,
+      "is_nan": false,
+      "value_f32": -0.021484375,
+      "bits_hex": "0xbcb00000"
+    },
+    {
+      "byte": 140,
+      "is_nan": false,
+      "value_f32": -0.0234375,
+      "bits_hex": "0xbcc00000"
+    },
+    {
+      "byte": 141,
+      "is_nan": false,
+      "value_f32": -0.025390625,
+      "bits_hex": "0xbcd00000"
+    },
+    {
+      "byte": 142,
+      "is_nan": false,
+      "value_f32": -0.02734375,
+      "bits_hex": "0xbce00000"
+    },
+    {
+      "byte": 143,
+      "is_nan": false,
+      "value_f32": -0.029296875,
+      "bits_hex": "0xbcf00000"
+    },
+    {
+      "byte": 144,
+      "is_nan": false,
+      "value_f32": -0.03125,
+      "bits_hex": "0xbd000000"
+    },
+    {
+      "byte": 145,
+      "is_nan": false,
+      "value_f32": -0.03515625,
+      "bits_hex": "0xbd100000"
+    },
+    {
+      "byte": 146,
+      "is_nan": false,
+      "value_f32": -0.0390625,
+      "bits_hex": "0xbd200000"
+    },
+    {
+      "byte": 147,
+      "is_nan": false,
+      "value_f32": -0.04296875,
+      "bits_hex": "0xbd300000"
+    },
+    {
+      "byte": 148,
+      "is_nan": false,
+      "value_f32": -0.046875,
+      "bits_hex": "0xbd400000"
+    },
+    {
+      "byte": 149,
+      "is_nan": false,
+      "value_f32": -0.05078125,
+      "bits_hex": "0xbd500000"
+    },
+    {
+      "byte": 150,
+      "is_nan": false,
+      "value_f32": -0.0546875,
+      "bits_hex": "0xbd600000"
+    },
+    {
+      "byte": 151,
+      "is_nan": false,
+      "value_f32": -0.05859375,
+      "bits_hex": "0xbd700000"
+    },
+    {
+      "byte": 152,
+      "is_nan": false,
+      "value_f32": -0.0625,
+      "bits_hex": "0xbd800000"
+    },
+    {
+      "byte": 153,
+      "is_nan": false,
+      "value_f32": -0.0703125,
+      "bits_hex": "0xbd900000"
+    },
+    {
+      "byte": 154,
+      "is_nan": false,
+      "value_f32": -0.078125,
+      "bits_hex": "0xbda00000"
+    },
+    {
+      "byte": 155,
+      "is_nan": false,
+      "value_f32": -0.0859375,
+      "bits_hex": "0xbdb00000"
+    },
+    {
+      "byte": 156,
+      "is_nan": false,
+      "value_f32": -0.09375,
+      "bits_hex": "0xbdc00000"
+    },
+    {
+      "byte": 157,
+      "is_nan": false,
+      "value_f32": -0.1015625,
+      "bits_hex": "0xbdd00000"
+    },
+    {
+      "byte": 158,
+      "is_nan": false,
+      "value_f32": -0.109375,
+      "bits_hex": "0xbde00000"
+    },
+    {
+      "byte": 159,
+      "is_nan": false,
+      "value_f32": -0.1171875,
+      "bits_hex": "0xbdf00000"
+    },
+    {
+      "byte": 160,
+      "is_nan": false,
+      "value_f32": -0.125,
+      "bits_hex": "0xbe000000"
+    },
+    {
+      "byte": 161,
+      "is_nan": false,
+      "value_f32": -0.140625,
+      "bits_hex": "0xbe100000"
+    },
+    {
+      "byte": 162,
+      "is_nan": false,
+      "value_f32": -0.15625,
+      "bits_hex": "0xbe200000"
+    },
+    {
+      "byte": 163,
+      "is_nan": false,
+      "value_f32": -0.171875,
+      "bits_hex": "0xbe300000"
+    },
+    {
+      "byte": 164,
+      "is_nan": false,
+      "value_f32": -0.1875,
+      "bits_hex": "0xbe400000"
+    },
+    {
+      "byte": 165,
+      "is_nan": false,
+      "value_f32": -0.203125,
+      "bits_hex": "0xbe500000"
+    },
+    {
+      "byte": 166,
+      "is_nan": false,
+      "value_f32": -0.21875,
+      "bits_hex": "0xbe600000"
+    },
+    {
+      "byte": 167,
+      "is_nan": false,
+      "value_f32": -0.234375,
+      "bits_hex": "0xbe700000"
+    },
+    {
+      "byte": 168,
+      "is_nan": false,
+      "value_f32": -0.25,
+      "bits_hex": "0xbe800000"
+    },
+    {
+      "byte": 169,
+      "is_nan": false,
+      "value_f32": -0.28125,
+      "bits_hex": "0xbe900000"
+    },
+    {
+      "byte": 170,
+      "is_nan": false,
+      "value_f32": -0.3125,
+      "bits_hex": "0xbea00000"
+    },
+    {
+      "byte": 171,
+      "is_nan": false,
+      "value_f32": -0.34375,
+      "bits_hex": "0xbeb00000"
+    },
+    {
+      "byte": 172,
+      "is_nan": false,
+      "value_f32": -0.375,
+      "bits_hex": "0xbec00000"
+    },
+    {
+      "byte": 173,
+      "is_nan": false,
+      "value_f32": -0.40625,
+      "bits_hex": "0xbed00000"
+    },
+    {
+      "byte": 174,
+      "is_nan": false,
+      "value_f32": -0.4375,
+      "bits_hex": "0xbee00000"
+    },
+    {
+      "byte": 175,
+      "is_nan": false,
+      "value_f32": -0.46875,
+      "bits_hex": "0xbef00000"
+    },
+    {
+      "byte": 176,
+      "is_nan": false,
+      "value_f32": -0.5,
+      "bits_hex": "0xbf000000"
+    },
+    {
+      "byte": 177,
+      "is_nan": false,
+      "value_f32": -0.5625,
+      "bits_hex": "0xbf100000"
+    },
+    {
+      "byte": 178,
+      "is_nan": false,
+      "value_f32": -0.625,
+      "bits_hex": "0xbf200000"
+    },
+    {
+      "byte": 179,
+      "is_nan": false,
+      "value_f32": -0.6875,
+      "bits_hex": "0xbf300000"
+    },
+    {
+      "byte": 180,
+      "is_nan": false,
+      "value_f32": -0.75,
+      "bits_hex": "0xbf400000"
+    },
+    {
+      "byte": 181,
+      "is_nan": false,
+      "value_f32": -0.8125,
+      "bits_hex": "0xbf500000"
+    },
+    {
+      "byte": 182,
+      "is_nan": false,
+      "value_f32": -0.875,
+      "bits_hex": "0xbf600000"
+    },
+    {
+      "byte": 183,
+      "is_nan": false,
+      "value_f32": -0.9375,
+      "bits_hex": "0xbf700000"
+    },
+    {
+      "byte": 184,
+      "is_nan": false,
+      "value_f32": -1.0,
+      "bits_hex": "0xbf800000"
+    },
+    {
+      "byte": 185,
+      "is_nan": false,
+      "value_f32": -1.125,
+      "bits_hex": "0xbf900000"
+    },
+    {
+      "byte": 186,
+      "is_nan": false,
+      "value_f32": -1.25,
+      "bits_hex": "0xbfa00000"
+    },
+    {
+      "byte": 187,
+      "is_nan": false,
+      "value_f32": -1.375,
+      "bits_hex": "0xbfb00000"
+    },
+    {
+      "byte": 188,
+      "is_nan": false,
+      "value_f32": -1.5,
+      "bits_hex": "0xbfc00000"
+    },
+    {
+      "byte": 189,
+      "is_nan": false,
+      "value_f32": -1.625,
+      "bits_hex": "0xbfd00000"
+    },
+    {
+      "byte": 190,
+      "is_nan": false,
+      "value_f32": -1.75,
+      "bits_hex": "0xbfe00000"
+    },
+    {
+      "byte": 191,
+      "is_nan": false,
+      "value_f32": -1.875,
+      "bits_hex": "0xbff00000"
+    },
+    {
+      "byte": 192,
+      "is_nan": false,
+      "value_f32": -2.0,
+      "bits_hex": "0xc0000000"
+    },
+    {
+      "byte": 193,
+      "is_nan": false,
+      "value_f32": -2.25,
+      "bits_hex": "0xc0100000"
+    },
+    {
+      "byte": 194,
+      "is_nan": false,
+      "value_f32": -2.5,
+      "bits_hex": "0xc0200000"
+    },
+    {
+      "byte": 195,
+      "is_nan": false,
+      "value_f32": -2.75,
+      "bits_hex": "0xc0300000"
+    },
+    {
+      "byte": 196,
+      "is_nan": false,
+      "value_f32": -3.0,
+      "bits_hex": "0xc0400000"
+    },
+    {
+      "byte": 197,
+      "is_nan": false,
+      "value_f32": -3.25,
+      "bits_hex": "0xc0500000"
+    },
+    {
+      "byte": 198,
+      "is_nan": false,
+      "value_f32": -3.5,
+      "bits_hex": "0xc0600000"
+    },
+    {
+      "byte": 199,
+      "is_nan": false,
+      "value_f32": -3.75,
+      "bits_hex": "0xc0700000"
+    },
+    {
+      "byte": 200,
+      "is_nan": false,
+      "value_f32": -4.0,
+      "bits_hex": "0xc0800000"
+    },
+    {
+      "byte": 201,
+      "is_nan": false,
+      "value_f32": -4.5,
+      "bits_hex": "0xc0900000"
+    },
+    {
+      "byte": 202,
+      "is_nan": false,
+      "value_f32": -5.0,
+      "bits_hex": "0xc0a00000"
+    },
+    {
+      "byte": 203,
+      "is_nan": false,
+      "value_f32": -5.5,
+      "bits_hex": "0xc0b00000"
+    },
+    {
+      "byte": 204,
+      "is_nan": false,
+      "value_f32": -6.0,
+      "bits_hex": "0xc0c00000"
+    },
+    {
+      "byte": 205,
+      "is_nan": false,
+      "value_f32": -6.5,
+      "bits_hex": "0xc0d00000"
+    },
+    {
+      "byte": 206,
+      "is_nan": false,
+      "value_f32": -7.0,
+      "bits_hex": "0xc0e00000"
+    },
+    {
+      "byte": 207,
+      "is_nan": false,
+      "value_f32": -7.5,
+      "bits_hex": "0xc0f00000"
+    },
+    {
+      "byte": 208,
+      "is_nan": false,
+      "value_f32": -8.0,
+      "bits_hex": "0xc1000000"
+    },
+    {
+      "byte": 209,
+      "is_nan": false,
+      "value_f32": -9.0,
+      "bits_hex": "0xc1100000"
+    },
+    {
+      "byte": 210,
+      "is_nan": false,
+      "value_f32": -10.0,
+      "bits_hex": "0xc1200000"
+    },
+    {
+      "byte": 211,
+      "is_nan": false,
+      "value_f32": -11.0,
+      "bits_hex": "0xc1300000"
+    },
+    {
+      "byte": 212,
+      "is_nan": false,
+      "value_f32": -12.0,
+      "bits_hex": "0xc1400000"
+    },
+    {
+      "byte": 213,
+      "is_nan": false,
+      "value_f32": -13.0,
+      "bits_hex": "0xc1500000"
+    },
+    {
+      "byte": 214,
+      "is_nan": false,
+      "value_f32": -14.0,
+      "bits_hex": "0xc1600000"
+    },
+    {
+      "byte": 215,
+      "is_nan": false,
+      "value_f32": -15.0,
+      "bits_hex": "0xc1700000"
+    },
+    {
+      "byte": 216,
+      "is_nan": false,
+      "value_f32": -16.0,
+      "bits_hex": "0xc1800000"
+    },
+    {
+      "byte": 217,
+      "is_nan": false,
+      "value_f32": -18.0,
+      "bits_hex": "0xc1900000"
+    },
+    {
+      "byte": 218,
+      "is_nan": false,
+      "value_f32": -20.0,
+      "bits_hex": "0xc1a00000"
+    },
+    {
+      "byte": 219,
+      "is_nan": false,
+      "value_f32": -22.0,
+      "bits_hex": "0xc1b00000"
+    },
+    {
+      "byte": 220,
+      "is_nan": false,
+      "value_f32": -24.0,
+      "bits_hex": "0xc1c00000"
+    },
+    {
+      "byte": 221,
+      "is_nan": false,
+      "value_f32": -26.0,
+      "bits_hex": "0xc1d00000"
+    },
+    {
+      "byte": 222,
+      "is_nan": false,
+      "value_f32": -28.0,
+      "bits_hex": "0xc1e00000"
+    },
+    {
+      "byte": 223,
+      "is_nan": false,
+      "value_f32": -30.0,
+      "bits_hex": "0xc1f00000"
+    },
+    {
+      "byte": 224,
+      "is_nan": false,
+      "value_f32": -32.0,
+      "bits_hex": "0xc2000000"
+    },
+    {
+      "byte": 225,
+      "is_nan": false,
+      "value_f32": -36.0,
+      "bits_hex": "0xc2100000"
+    },
+    {
+      "byte": 226,
+      "is_nan": false,
+      "value_f32": -40.0,
+      "bits_hex": "0xc2200000"
+    },
+    {
+      "byte": 227,
+      "is_nan": false,
+      "value_f32": -44.0,
+      "bits_hex": "0xc2300000"
+    },
+    {
+      "byte": 228,
+      "is_nan": false,
+      "value_f32": -48.0,
+      "bits_hex": "0xc2400000"
+    },
+    {
+      "byte": 229,
+      "is_nan": false,
+      "value_f32": -52.0,
+      "bits_hex": "0xc2500000"
+    },
+    {
+      "byte": 230,
+      "is_nan": false,
+      "value_f32": -56.0,
+      "bits_hex": "0xc2600000"
+    },
+    {
+      "byte": 231,
+      "is_nan": false,
+      "value_f32": -60.0,
+      "bits_hex": "0xc2700000"
+    },
+    {
+      "byte": 232,
+      "is_nan": false,
+      "value_f32": -64.0,
+      "bits_hex": "0xc2800000"
+    },
+    {
+      "byte": 233,
+      "is_nan": false,
+      "value_f32": -72.0,
+      "bits_hex": "0xc2900000"
+    },
+    {
+      "byte": 234,
+      "is_nan": false,
+      "value_f32": -80.0,
+      "bits_hex": "0xc2a00000"
+    },
+    {
+      "byte": 235,
+      "is_nan": false,
+      "value_f32": -88.0,
+      "bits_hex": "0xc2b00000"
+    },
+    {
+      "byte": 236,
+      "is_nan": false,
+      "value_f32": -96.0,
+      "bits_hex": "0xc2c00000"
+    },
+    {
+      "byte": 237,
+      "is_nan": false,
+      "value_f32": -104.0,
+      "bits_hex": "0xc2d00000"
+    },
+    {
+      "byte": 238,
+      "is_nan": false,
+      "value_f32": -112.0,
+      "bits_hex": "0xc2e00000"
+    },
+    {
+      "byte": 239,
+      "is_nan": false,
+      "value_f32": -120.0,
+      "bits_hex": "0xc2f00000"
+    },
+    {
+      "byte": 240,
+      "is_nan": false,
+      "value_f32": -128.0,
+      "bits_hex": "0xc3000000"
+    },
+    {
+      "byte": 241,
+      "is_nan": false,
+      "value_f32": -144.0,
+      "bits_hex": "0xc3100000"
+    },
+    {
+      "byte": 242,
+      "is_nan": false,
+      "value_f32": -160.0,
+      "bits_hex": "0xc3200000"
+    },
+    {
+      "byte": 243,
+      "is_nan": false,
+      "value_f32": -176.0,
+      "bits_hex": "0xc3300000"
+    },
+    {
+      "byte": 244,
+      "is_nan": false,
+      "value_f32": -192.0,
+      "bits_hex": "0xc3400000"
+    },
+    {
+      "byte": 245,
+      "is_nan": false,
+      "value_f32": -208.0,
+      "bits_hex": "0xc3500000"
+    },
+    {
+      "byte": 246,
+      "is_nan": false,
+      "value_f32": -224.0,
+      "bits_hex": "0xc3600000"
+    },
+    {
+      "byte": 247,
+      "is_nan": false,
+      "value_f32": -240.0,
+      "bits_hex": "0xc3700000"
+    },
+    {
+      "byte": 248,
+      "is_nan": false,
+      "value_f32": -256.0,
+      "bits_hex": "0xc3800000"
+    },
+    {
+      "byte": 249,
+      "is_nan": false,
+      "value_f32": -288.0,
+      "bits_hex": "0xc3900000"
+    },
+    {
+      "byte": 250,
+      "is_nan": false,
+      "value_f32": -320.0,
+      "bits_hex": "0xc3a00000"
+    },
+    {
+      "byte": 251,
+      "is_nan": false,
+      "value_f32": -352.0,
+      "bits_hex": "0xc3b00000"
+    },
+    {
+      "byte": 252,
+      "is_nan": false,
+      "value_f32": -384.0,
+      "bits_hex": "0xc3c00000"
+    },
+    {
+      "byte": 253,
+      "is_nan": false,
+      "value_f32": -416.0,
+      "bits_hex": "0xc3d00000"
+    },
+    {
+      "byte": 254,
+      "is_nan": false,
+      "value_f32": -448.0,
+      "bits_hex": "0xc3e00000"
+    },
+    {
+      "byte": 255,
+      "is_nan": true,
+      "value_f32": null,
+      "bits_hex": null
+    }
+  ]
+}

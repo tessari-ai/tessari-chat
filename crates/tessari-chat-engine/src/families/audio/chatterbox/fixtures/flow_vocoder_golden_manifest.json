@@ -1,0 +1,224 @@
+{
+  "tok_test_ids": [
+    3676,
+    4137,
+    4218,
+    1328,
+    5027,
+    5089,
+    3640,
+    1056,
+    2355,
+    2204,
+    89,
+    305,
+    1034,
+    557,
+    502,
+    736,
+    1704,
+    1946,
+    3647,
+    2276
+  ],
+  "n_timesteps": 10,
+  "t_scheduler": "cosine",
+  "inference_cfg_rate": 0.7,
+  "t_span_values": [
+    0.0,
+    0.01231163740158081,
+    0.04894345998764038,
+    0.10899347066879272,
+    0.19098299741744995,
+    0.2928932309150696,
+    0.41221481561660767,
+    0.5460094809532166,
+    0.6909830570220947,
+    0.8435655236244202,
+    1.0
+  ],
+  "solve_inputs": {
+    "x": {
+      "file": "flow_x_init.bin",
+      "dtype": "f32",
+      "nbytes": 87680,
+      "n": 21920,
+      "sha256": "081f5c331fa2dbe8d975efa74768beba8e0b7f37da6df387a427b2186da15c96",
+      "shape": [
+        1,
+        80,
+        274
+      ]
+    },
+    "mu": {
+      "file": "flow_mu.bin",
+      "dtype": "f32",
+      "nbytes": 87680,
+      "n": 21920,
+      "sha256": "d81cfc8e165cae260ad5a71797f0434aa2416093c0a0b295a430897b1dbc19e2",
+      "shape": [
+        1,
+        80,
+        274
+      ]
+    },
+    "mask_f32": {
+      "file": "flow_mask_f32.bin",
+      "dtype": "f32",
+      "nbytes": 1096,
+      "n": 274,
+      "sha256": "bb5bf8fe7583d606c1450fa3223ffd78f740e0e0159b7c11a4a29da664346de8",
+      "shape": [
+        1,
+        1,
+        274
+      ],
+      "dtype_py": "torch.float32"
+    },
+    "spks": {
+      "file": "flow_spks.bin",
+      "dtype": "f32",
+      "nbytes": 320,
+      "n": 80,
+      "sha256": "46bc3b3fb821a341055f05716f8357d28fdd0b6f640349ec62e5782139d1f27e",
+      "shape": [
+        1,
+        80
+      ]
+    },
+    "cond": {
+      "file": "flow_cond.bin",
+      "dtype": "f32",
+      "nbytes": 87680,
+      "n": 21920,
+      "sha256": "4d6b08cd4edb192681269d832d91b75e37c4c9be46d90df0108ed515b7488220",
+      "shape": [
+        1,
+        80,
+        274
+      ]
+    }
+  },
+  "solve_expected_out": {
+    "file": "flow_x_out.bin",
+    "dtype": "f32",
+    "nbytes": 87680,
+    "n": 21920,
+    "sha256": "28f2817dd873ab14529275221688852c711a079fc1a029489f8db3bea00f5981",
+    "shape": [
+      1,
+      80,
+      274
+    ]
+  },
+  "est1": {
+    "x": {
+      "file": "est1_x.bin",
+      "dtype": "f32",
+      "nbytes": 175360,
+      "n": 43840,
+      "sha256": "39ac5e8484e951ec1eb5011ddff67aa1d2f81cfc08b08c49ed415723f93c8e60",
+      "shape": [
+        2,
+        80,
+        274
+      ]
+    },
+    "mu": {
+      "file": "est1_mu.bin",
+      "dtype": "f32",
+      "nbytes": 175360,
+      "n": 43840,
+      "sha256": "86aa1c6b798604acfabdd6374e5cbf7a486018c942725f19beca29fcb66805f9",
+      "shape": [
+        2,
+        80,
+        274
+      ]
+    },
+    "cond": {
+      "file": "est1_cond.bin",
+      "dtype": "f32",
+      "nbytes": 175360,
+      "n": 43840,
+      "sha256": "6dbb1d5bc2175ec08c1155491f6766518f1eb72e2aadcc16e17b6d20350e9bb8",
+      "shape": [
+        2,
+        80,
+        274
+      ]
+    },
+    "t": {
+      "file": "est1_t.bin",
+      "dtype": "f32",
+      "nbytes": 8,
+      "n": 2,
+      "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "shape": [
+        2
+      ]
+    },
+    "spks": {
+      "file": "est1_spks.bin",
+      "dtype": "f32",
+      "nbytes": 640,
+      "n": 160,
+      "sha256": "7c5e0891cc1062a0061c7199a90d79dd1ad2400f89d3c9285f70c92b69bbb3d3",
+      "shape": [
+        2,
+        80
+      ]
+    },
+    "dxdt": {
+      "file": "est1_dxdt.bin",
+      "dtype": "f32",
+      "nbytes": 175360,
+      "n": 43840,
+      "sha256": "b0f922aeb599a06ba24e34a054c733e7a0760f99f34a488c547de9062d98c7ec",
+      "shape": [
+        2,
+        80,
+        274
+      ]
+    }
+  },
+  "vocoder_decode": {
+    "x": {
+      "file": "voc_x.bin",
+      "dtype": "f32",
+      "nbytes": 12480,
+      "n": 3120,
+      "sha256": "7839bc141fb672d28d13412bbbc2e8c269998a3523eb66f5b698de5aea036bbb",
+      "shape": [
+        1,
+        80,
+        39
+      ]
+    },
+    "s": {
+      "file": "voc_s.bin",
+      "dtype": "f32",
+      "nbytes": 74880,
+      "n": 18720,
+      "sha256": "3dd539f1bc4457dd2f6270b019817de023519367d102e845ec67c9733e1e027d",
+      "shape": [
+        1,
+        1,
+        18720
+      ]
+    },
+    "out": {
+      "file": "voc_out.bin",
+      "dtype": "f32",
+      "nbytes": 74880,
+      "n": 18720,
+      "sha256": "a2e0d1e8b01e771950a58d7a28d2c96a6a0ffdd6974a6014778e5926fd38f512",
+      "shape": [
+        1,
+        18720
+      ]
+    }
+  },
+  "s3gen_inference_wav_sample_count": 18720,
+  "blobs_dir_relative_to_repo_root": ".bgv/projects/tessari-chat/reports/goal-021-evidence/w005_golden_blobs"
+}

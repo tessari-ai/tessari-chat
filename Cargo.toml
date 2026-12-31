@@ -9,6 +9,11 @@ license = "Apache-2.0"
 version = "0.0.1"
 
 [workspace.dependencies]
+rand = "0.8.8"
+hound = "3.5"
+rustfft = "6"
+unicode-normalization = "0.1.25"
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "isomp4", "aac", "pcm", "wav"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "process", "io-util", "net"] }
 tracing = "0.1"
@@ -36,7 +41,15 @@ tar = "0.4"
 flate2 = "1"
 sha2 = "0.10"
 regex = "1"
+num-traits = "0.2.15"
 libc = "0.2"
+candle-core = { version = "0.11.1", default-features = false, features = ["metal"] }
+candle-metal-kernels = "0.11.1"
+safetensors = "0.8.0"
+half = "2.5"
+image = "0.25.10"
+png = "0.18"
+tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
 tessarikv = "=0.2.0"
 tessari-chat-constants = { path = "crates/tessari-chat-constants" }
 tessari-chat-types = { path = "crates/tessari-chat-types" }
@@ -46,3 +59,10 @@ tessari-chat-infrastructure = { path = "crates/tessari-chat-infrastructure" }
 tessari-chat-storage = { path = "crates/tessari-chat-storage" }
 tessari-chat-daemons = { path = "crates/tessari-chat-daemons" }
 tessari-chat-ui = { path = "crates/tessari-chat-ui" }
+
+# Speed up multi-GB weight hashing in local dev/test builds without changing dependency versions or release profile.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.digest]
+opt-level = 3

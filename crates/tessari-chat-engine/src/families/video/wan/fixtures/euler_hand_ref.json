@@ -1,0 +1,25 @@
+{
+  "name": "hand_computed_2step_affine_denoiser",
+  "init_x": [
+    2.0,
+    -4.0
+  ],
+  "sigmas": [
+    1.0,
+    0.4,
+    0.0
+  ],
+  "denoiser": {
+    "form": "denoised = a*x - b*s (scalar broadcast)",
+    "a": 0.5,
+    "b": 0.2
+  },
+  "intermediate_after_step0": [
+    1.28,
+    -2.92
+  ],
+  "expected_final_x": [
+    0.56,
+    -1.54
+  ]
+}

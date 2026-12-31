@@ -1,0 +1,37 @@
+[
+  {
+    "job_prompt": "STRICT COMPOSITION: rule one\nrest text",
+    "base_prompt": "BASE",
+    "expected": "STRICT COMPOSITION: rule one\nBASE\nrest text"
+  },
+  {
+    "job_prompt": "STRICT COMPOSITION: rule one",
+    "base_prompt": "BASE",
+    "expected": "STRICT COMPOSITION: rule one\nBASE\n"
+  },
+  {
+    "job_prompt": "STRICT COMPOSITION: rule one\nBASE\nmore",
+    "base_prompt": "BASE",
+    "expected": "STRICT COMPOSITION: rule one\nBASE\nmore"
+  },
+  {
+    "job_prompt": "plain edit instruction",
+    "base_prompt": "BASE",
+    "expected": "BASE\nplain edit instruction"
+  },
+  {
+    "job_prompt": "BASE\nplain edit instruction",
+    "base_prompt": "BASE",
+    "expected": "BASE\nplain edit instruction"
+  },
+  {
+    "job_prompt": "BASE2 text",
+    "base_prompt": "BASE",
+    "expected": "BASE2 text"
+  },
+  {
+    "job_prompt": "",
+    "base_prompt": "BASE",
+    "expected": "BASE\n"
+  }
+]
