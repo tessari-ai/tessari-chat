@@ -236,6 +236,7 @@ impl StdioClient {
         let (close_tx, close_rx) = watch::channel(false);
         let pending: PendingMap = Arc::new(Mutex::new(std::collections::HashMap::new()));
         let stderr_ring = Arc::new(StderrRing::new(secrets.to_vec()));
+        let (stderr_done_tx, stderr_done_rx) = watch::channel(false);
 
         let inner = Arc::new(StdioInner {
             writer_tx,
@@ -250,6 +251,7 @@ impl StdioClient {
             timeouts,
             closed: AtomicBool::new(false),
             stderr: Arc::clone(&stderr_ring),
+            stderr_done_rx,
             tasks: TaskList::new(),
         });
 
@@ -263,10 +265,35 @@ impl StdioClient {
             close_tx.clone(),
             close_rx.clone(),
         )));
-        inner
-            .tasks
-            .push(tokio::spawn(run_stderr(stderr, stderr_ring, close_rx)));
+        inner.tasks.push(tokio::spawn(run_stderr(
+            stderr,
+            stderr_ring,
+            close_rx,
+            stderr_done_tx,
+        )));
         Ok(Self { inner })
+    }
+
+    async fn fail_with_stderr_drained(&self, err: McpError) -> McpError {
+        if matches!(err, McpError::ProcessExited | McpError::Closed) {
+            self.inner.close_tx.send_replace(true);
+            let mut done_rx = self.inner.stderr_done_rx.clone();
+            if !*done_rx.borrow_and_update() {
+                let wait = async {
+                    loop {
+                        let finished = *done_rx.borrow_and_update();
+                        if finished {
+                            break;
+                        }
+                        if done_rx.changed().await.is_err() {
+                            break;
+                        }
+                    }
+                };
+                let _ = tokio::time::timeout(Duration::from_millis(250), wait).await;
+            }
+        }
+        err
     }
 
     pub(super) async fn raw_request(
@@ -308,7 +335,7 @@ impl StdioClient {
             Ok(Err(_)) => {
                 let mut g = self.inner.pending.lock().await;
                 g.remove(&id);
-                return Err(McpError::ProcessExited);
+                return Err(self.fail_with_stderr_drained(McpError::ProcessExited).await);
             }
             Err(_) => {
                 let mut g = self.inner.pending.lock().await;
@@ -328,8 +355,11 @@ impl StdioClient {
             }
             res = tokio::time::timeout(budget, rx) => {
                 match res {
-                    Ok(Ok(outcome)) => outcome,
-                    Ok(Err(_)) => Err(McpError::Closed),
+                    Ok(Ok(outcome)) => match outcome {
+                        Ok(v) => Ok(v),
+                        Err(e) => Err(self.fail_with_stderr_drained(e).await),
+                    },
+                    Ok(Err(_)) => Err(self.fail_with_stderr_drained(McpError::Closed).await),
                     Err(_) => {
                         self.cancel_pending(id, "timeout").await;
                         Err(McpError::Timeout { method: method.to_string(), timeout_ms: duration_ms_u64(budget) })

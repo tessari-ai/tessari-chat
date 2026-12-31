@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
+use std::time::Duration;
 
 use serde_json::Value;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -157,8 +158,8 @@ pub async fn run_reader(
                         }
                     },
                     Ok(None) => {
-                        fail_all_pending(&pending, McpError::ProcessExited).await;
                         close_tx.send_replace(true);
+                        fail_all_pending(&pending, McpError::ProcessExited).await;
                         break;
                     }
                     Err(_) => {
@@ -185,21 +186,33 @@ pub async fn run_stderr(
     stderr: ChildStderr,
     ring: Arc<StderrRing>,
     mut close_rx: watch::Receiver<bool>,
+    done_tx: watch::Sender<bool>,
 ) {
     let mut stderr = stderr;
     let mut chunk = [0_u8; 1024];
+    let mut draining = false;
     loop {
-        tokio::select! {
-            biased;
-            _ = close_rx.changed() => break,
-            n = stderr.read(&mut chunk) => {
-                match n {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => ring.push(&chunk[..n]),
+        if draining {
+            match tokio::time::timeout(Duration::from_millis(200), stderr.read(&mut chunk)).await {
+                Ok(Ok(n)) if n > 0 => ring.push(&chunk[..n]),
+                _ => break,
+            }
+        } else {
+            tokio::select! {
+                biased;
+                _ = close_rx.changed() => {
+                    draining = true;
+                }
+                n = stderr.read(&mut chunk) => {
+                    match n {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => ring.push(&chunk[..n]),
+                    }
                 }
             }
         }
     }
+    let _ = done_tx.send(true);
 }
 
 /// Bounded byte ring for child stderr with secret redaction on read.

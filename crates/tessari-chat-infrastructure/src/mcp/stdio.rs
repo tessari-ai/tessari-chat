@@ -104,6 +104,7 @@ pub(super) struct StdioInner {
     pub(super) timeouts: StdioTimeouts,
     pub(super) closed: AtomicBool,
     pub(super) stderr: Arc<StderrRing>,
+    pub(super) stderr_done_rx: watch::Receiver<bool>,
     pub(super) tasks: TaskList,
 }
 
