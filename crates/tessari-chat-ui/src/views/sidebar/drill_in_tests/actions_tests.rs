@@ -5,6 +5,41 @@ use super::helpers::{click_at_center, click_project_header, mount_with_projects,
 use crate::app::{DeleteSubject, RenameSubject};
 
 #[test]
+fn glass_project_drill_in_management_buttons_have_readable_label_bounds() {
+    let mut cx = TestAppContext::single();
+    let (_view, vtc, fx) = mount_with_projects(&mut cx);
+    click_project_header(vtc, fx.p1);
+    let panel = vtc
+        .debug_bounds("project-drill-panel")
+        .expect("drill panel bounds");
+    for (sel_id, min_w) in [
+        ("project-drill-new-chat", 72.0_f32),
+        ("project-drill-rename", 52.0_f32),
+        ("project-drill-settings", 56.0_f32),
+        ("project-drill-delete", 48.0_f32),
+    ] {
+        let b = vtc
+            .debug_bounds(super::helpers::sel(sel_id))
+            .unwrap_or_else(|| panic!("{sel_id} must be rendered"));
+        assert!(
+            f32::from(b.size.width) >= min_w && f32::from(b.size.height) >= 20.0,
+            "{sel_id} must not collapse its label inside scroll container (got {}x{})",
+            f32::from(b.size.width),
+            f32::from(b.size.height)
+        );
+        assert!(
+            f32::from(b.origin.x) + f32::from(b.size.width)
+                <= f32::from(panel.origin.x) + f32::from(panel.size.width) + 1.0,
+            "{sel_id} must stay within drill panel horizontal bounds"
+        );
+        assert!(
+            f32::from(b.size.width) < 180.0,
+            "{sel_id} must stay a compact pill, not full-row width"
+        );
+    }
+}
+
+#[test]
 fn glass_project_drill_in_new_chat_button_invokes_real_store_create_in_project() {
     let mut cx = TestAppContext::single();
     let (view, vtc, fx) = mount_with_projects(&mut cx);

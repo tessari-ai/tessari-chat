@@ -44,10 +44,14 @@ fn drill_action_button(
         .font_weight(FontWeight::MEDIUM)
         .px(px(10.0))
         .py(px(5.0))
+        .min_h(px(26.0))
         .flex()
+        .flex_none()
         .items_center()
         .justify_center()
+        .whitespace_nowrap()
         .active(|s| s.opacity(0.9))
+        .child(label)
         .on_click(cx.listener(move |this, _event, window, cx| {
             cx.stop_propagation();
             action(this, window, cx);
