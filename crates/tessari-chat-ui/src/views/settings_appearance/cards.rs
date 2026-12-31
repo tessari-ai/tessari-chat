@@ -120,67 +120,33 @@ pub(super) fn accent_card(theme: &Theme, cx: &mut Context<RootView>) -> AnyEleme
                         .child(active_label),
                 ),
         )
-        .child(h_flex().gap(px(theme.space_2)).items_center().children(
-            AccentPreset::all().into_iter().map(|preset| {
-                let selected = current_preset_selected(preset);
-                let slug = preset.slug();
-                let label = preset.label();
-                div()
-                    .id(SharedString::from(format!("appearance-accent-{slug}")))
-                    .debug_selector(move || format!("appearance-accent-{slug}"))
-                    .role(Role::Button)
-                    .aria_label(label)
-                    .cursor_pointer()
-                    .w(px(50.0))
-                    .py_1()
-                    .rounded(px(theme.radius_interactive))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .gap(px(4.0))
-                    .child(
-                        div()
-                            .size(px(32.0))
-                            .rounded(px(999.0))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .border_2()
-                            .border_color(if selected {
-                                theme.colors.accent
-                            } else {
-                                gpui::transparent_black()
-                            })
-                            .child(
-                                div()
-                                    .size(px(22.0))
-                                    .rounded(px(999.0))
-                                    .bg(accent_hsla(preset))
-                                    .border_1()
-                                    .border_color(if selected {
-                                        theme.colors.specular_rim
-                                    } else {
-                                        theme.colors.border
-                                    }),
-                            ),
+        .child(
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .gap(px(theme.space_2))
+                .items_center()
+                .children(AccentPreset::all().into_iter().map(|preset| {
+                    let selected = current_preset_selected(preset);
+                    let slug = preset.slug();
+                    crate::views::glass::glass_swatch(
+                        crate::views::glass::SwatchSpec {
+                            button_selector: &format!("appearance-accent-{slug}"),
+                            ring_outer_selector: &format!("appearance-accent-ring-outer-{slug}"),
+                            ring_inner_selector: &format!("appearance-accent-ring-inner-{slug}"),
+                            color: accent_hsla(preset),
+                            label: preset.label(),
+                            selected,
+                        },
+                        theme,
+                        cx,
+                        move |this, cx| {
+                            let mut updated = this.state.app_settings.clone();
+                            updated.appearance.accent_preset = preset;
+                            this.dispatch(Message::AppSettingsChanged(updated), cx);
+                        },
                     )
-                    .child(
-                        div()
-                            .text_xs()
-                            .font_weight(if selected {
-                                FontWeight::BOLD
-                            } else {
-                                FontWeight::NORMAL
-                            })
-                            .text_color(theme.colors.text_primary)
-                            .child(label),
-                    )
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        let mut updated = this.state.app_settings.clone();
-                        updated.appearance.accent_preset = preset;
-                        this.dispatch(Message::AppSettingsChanged(updated), cx);
-                    }))
-            }),
-        ))
+                })),
+        )
         .into_any_element()
 }

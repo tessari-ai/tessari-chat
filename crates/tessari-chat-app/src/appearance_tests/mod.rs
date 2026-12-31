@@ -264,3 +264,5 @@ fn appearance_settings_out_of_range_transparency_clamped_on_store_load() {
         let _ = std::fs::remove_dir_all(&base);
     });
 }
+
+mod presets;
