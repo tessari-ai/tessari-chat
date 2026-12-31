@@ -459,6 +459,7 @@ impl RootView {
         let new_chat_mode = self.pending_chat_mode.take().unwrap_or_default();
         self.reply_gen = self.reply_gen.saturating_add(1);
         let gen = self.reply_gen;
+        let staged_commit_target = chat_id.and_then(|id| self.take_staged_commit_for_chat(id));
         cx.spawn(async move |this, cx| {
             let chat_id = match chat_id {
                 Some(id) => id,
@@ -488,6 +489,21 @@ impl RootView {
                 this.active_turn_chat = Some(chat_id);
                 this.dispatch(Message::ReplyStarted, cx)
             });
+            if let Some(target_id) = staged_commit_target {
+                if let Err(error) = store.truncate_chat_from(chat_id, target_id).await {
+                    let _ = this.update(&mut *cx, |this, cx| {
+                        this.active_turn_chat = None;
+                        this.dispatch(crate::app::Message::Error(error), cx);
+                    });
+                    return;
+                }
+                if let Ok(chats) = store.load_chats().await {
+                    let _ = this.update(&mut *cx, |this, cx| {
+                        this.state.chats = chats;
+                        cx.notify();
+                    });
+                }
+            }
             let mut stream = store.stream_reply(chat_id, draft, attachments, mode, effort, skill);
             use futures::StreamExt;
             let mut saw_error = false;

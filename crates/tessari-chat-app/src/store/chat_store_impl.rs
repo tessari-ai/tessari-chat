@@ -39,6 +39,18 @@ use tessari_chat_ui::UserQuestionAnswer;
 
 #[async_trait::async_trait]
 impl ChatStore for StorageStore {
+    async fn truncate_chat_from(
+        &self,
+        chat_id: tessari_chat_types::ChatId,
+        boundary_message_id: tessari_chat_types::MessageId,
+    ) -> std::result::Result<u64, String> {
+        self.services
+            .chats
+            .delete_messages_from(chat_id, boundary_message_id)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
     async fn server_snapshot(&self) -> Result<ServerSnapshot, String> {
         StorageStore::server_snapshot_impl(self).await
     }

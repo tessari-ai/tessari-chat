@@ -6,6 +6,9 @@ mod execution_strategy;
 mod message;
 mod project;
 
+pub mod draft;
+pub mod revert;
+
 pub use chat::{Chat, UNTITLED_CHAT};
 pub use chat_mode::ChatMode;
 pub use execution_strategy::{resolve_strategy_working_dir, ExecutionStrategy, StrategyRouteError};

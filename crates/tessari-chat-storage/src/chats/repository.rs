@@ -21,6 +21,9 @@ pub(crate) trait ChatRepository: Send + Sync {
     async fn append_message(&self, message: &MessageEntity) -> Result<()>;
 
     /// Deletes a chat row together with all of its message rows.
+    /// Deletes boundary message and all later messages of the chat, returning deleted count.
+    async fn delete_messages_from(&self, chat_id: &str, boundary_message_id: &str) -> Result<u64>;
+
     async fn delete_chat(&self, chat_id: &str) -> Result<()>;
 
     /// Lists message rows of a chat in storage (insertion) order.

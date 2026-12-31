@@ -65,6 +65,19 @@ impl ChatRepository for MemoryChatRepository {
         Ok(())
     }
 
+    async fn delete_messages_from(&self, chat_id: &str, boundary_message_id: &str) -> Result<u64> {
+        let mut state = self.state.lock().expect("memory repository poisoned");
+        let Some(rows) = state.messages.get_mut(chat_id) else {
+            return Ok(0);
+        };
+        let Some(pos) = rows.iter().position(|row| row.id == boundary_message_id) else {
+            return Ok(0);
+        };
+        let removed = rows.len().saturating_sub(pos);
+        rows.truncate(pos);
+        u64::try_from(removed).map_err(|e| crate::Error::Decode(e.to_string()))
+    }
+
     async fn delete_chat(&self, chat_id: &str) -> Result<()> {
         let mut state = self.state.lock().expect("memory repository poisoned");
         state.chats.remove(chat_id);

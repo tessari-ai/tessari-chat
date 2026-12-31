@@ -170,6 +170,31 @@ impl ChatRepository for TessariKvChatRepository {
             .await
     }
 
+    async fn delete_messages_from(&self, chat_id: &str, boundary_message_id: &str) -> Result<u64> {
+        let rows = self
+            .scan_prefix(self.messages, Self::message_prefix(chat_id)?)
+            .await?;
+        let mut batch = WriteBatch::new();
+        let mut removing = false;
+        let mut removed: u64 = 0;
+        for (key, value) in &rows {
+            let entity: MessageEntity = decode(value)?;
+            if entity.id == boundary_message_id {
+                removing = true;
+            }
+            if removing {
+                batch
+                    .delete(self.messages, key)
+                    .map_err(|error| crate::Error::Engine(error.to_string()))?;
+                removed = removed.saturating_add(1);
+            }
+        }
+        if removed > 0 {
+            self.db.write(&batch, &WriteOptions::default()).await?;
+        }
+        Ok(removed)
+    }
+
     async fn delete_chat(&self, chat_id: &str) -> Result<()> {
         // One atomic batch: the chat row plus every message row under its
         // prefix, so a crash mid-delete never leaves half a conversation.

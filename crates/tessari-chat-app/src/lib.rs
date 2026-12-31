@@ -151,3 +151,6 @@ pub use store::{llama_server_binary, ActiveEngine, StorageServices, StorageStore
 
 #[cfg(test)]
 mod w5_parity_tests;
+
+#[cfg(test)]
+mod w8d_tests;

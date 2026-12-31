@@ -55,6 +55,7 @@ pub(crate) mod queue_1;
 pub(crate) mod render_1;
 #[path = "render/root_view.rs"]
 pub(crate) mod render_root_view;
+mod revert_draft;
 #[path = "stream/part1.rs"]
 pub(crate) mod stream_1;
 #[path = "stream/part2.rs"]
@@ -326,6 +327,11 @@ pub struct RootView {
     pending_skill: Option<(String, String)>,
     /// In-memory per-`ChatId` send queue (session lifetime).
     pub(crate) send_queue: SendQueue,
+    pub(crate) revert_tracker: tessari_chat_core::chats::revert::RevertTracker,
+    pub(crate) draft_stash: tessari_chat_core::chats::draft::DraftStash,
+    pub(crate) pending_composer_apply: Option<String>,
+    pub(crate) staged_revert_queue_ids:
+        std::collections::BTreeMap<tessari_chat_types::ChatId, Vec<u64>>,
     pub(crate) worktree_strategy: crate::worktree_strategy::StrategyUiState,
     pub(crate) pending_chat_mode: Option<tessari_chat_core::chats::ChatMode>,
     pub(crate) project_settings_open: Option<ProjectId>,

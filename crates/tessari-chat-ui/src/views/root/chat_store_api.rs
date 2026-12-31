@@ -179,6 +179,15 @@ pub trait ChatStore: Send + Sync {
     /// persists whatever text already arrived.
     fn cancel_reply(&self);
 
+    /// Permanently removes messages of `chat_id` from `boundary_message_id` (inclusive) onward and returns deleted count.
+    async fn truncate_chat_from(
+        &self,
+        _chat_id: ChatId,
+        _boundary_message_id: tessari_chat_types::MessageId,
+    ) -> std::result::Result<u64, String> {
+        Ok(0)
+    }
+
     /// Answers a pending tool approval (optionally remembered for this chat only).
     async fn resolve_tool_approval(&self, allowed: bool, remember_for_chat: bool);
     /// Submits the user's answer batch for a pending `ask_user_question` call.

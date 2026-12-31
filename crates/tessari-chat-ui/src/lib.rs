@@ -80,6 +80,8 @@ pub mod tool_presenters;
 pub mod user_questions;
 #[cfg(test)]
 mod w8c_tests;
+#[cfg(test)]
+mod w8d_tests;
 pub mod worktree_strategy;
 #[cfg(test)]
 mod worktree_strategy_tests;

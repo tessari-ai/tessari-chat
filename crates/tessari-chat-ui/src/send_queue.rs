@@ -467,6 +467,31 @@ impl SendQueue {
     }
 
     /// Total items ever enqueued into the queue.
+    /// Removes queued items by id for one chat without dispatch (counts as deleted).
+    pub fn remove_items_by_id(&mut self, chat_id: ChatId, item_ids: &[u64]) -> usize {
+        let mut removed = 0usize;
+        if let Some(slot) = self.chats.get_mut(&chat_id) {
+            let before = slot.items.len();
+            slot.items.retain(|it| !item_ids.contains(&it.id));
+            removed = removed.saturating_add(before.saturating_sub(slot.items.len()));
+            if slot
+                .ready_now
+                .as_ref()
+                .is_some_and(|it| item_ids.contains(&it.id))
+            {
+                slot.ready_now = None;
+                removed = removed.saturating_add(1);
+            }
+            slot.normalize_empty();
+        }
+        if removed > 0 {
+            self.deleted_total = self
+                .deleted_total
+                .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
+        }
+        removed
+    }
+
     pub fn enqueued_total(&self) -> u64 {
         self.enqueued_total
     }

@@ -193,6 +193,17 @@ impl ChatService {
         self.messages_for(&chat_id.to_string()).await
     }
 
+    /// Deletes messages from `boundary_id` (inclusive) onward and returns deleted count.
+    pub async fn delete_messages_from(
+        &self,
+        chat_id: ChatId,
+        boundary_id: MessageId,
+    ) -> Result<u64> {
+        self.repository
+            .delete_messages_from(&chat_id.to_string(), &boundary_id.to_string())
+            .await
+    }
+
     /// Records the engine-reported token usage on an existing message
     /// (same key rewritten — the row stays at its original position).
     pub async fn set_message_usage(

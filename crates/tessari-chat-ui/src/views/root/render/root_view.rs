@@ -9,6 +9,11 @@ impl RootView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let theme = self.theme();
+        if let Some(text) = self.pending_composer_apply.take() {
+            self.composer
+                .update(cx, |input, cx| input.set_value(text.clone(), _window, cx));
+            self.dispatch(crate::app::Message::DraftChanged(text), cx);
+        }
         let t = theme.colors;
         let current = self.state.current_chat().cloned();
         let switch_placement = crate::views::switch_controls::model::chat_mode_switch_placement(
@@ -91,6 +96,8 @@ impl RootView {
                                 .track_scroll(&self.messages_scroll)
                                 .children({
                                     let messages = chat.messages();
+                                    let visible_messages =
+                                        self.revert_tracker.visible_messages(chat.id(), messages);
                                     let positions: std::collections::HashMap<
                                         tessari_chat_types::MessageId,
                                         usize,
@@ -99,7 +106,7 @@ impl RootView {
                                         .enumerate()
                                         .map(|(i, m)| (m.id(), i))
                                         .collect();
-                                    crate::tool_blocks::build_turn_blocks(messages)
+                                    crate::tool_blocks::build_turn_blocks(visible_messages)
                                         .into_iter()
                                         .map(|block| {
                                             crate::views::tool_blocks_view::render_turn_block(
@@ -345,6 +352,7 @@ impl RootView {
                     v_flex()
                         .w_full()
                         .gap(px(theme.space_1))
+                        .children(self.revert_banner(&theme, cx))
                         .child(composer_bar(self, &theme, cx)),
                 )
                 .into_any_element(),
