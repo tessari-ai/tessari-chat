@@ -10,12 +10,13 @@ use super::bash_proc::{run_direct, spawn_job};
 use super::job_render::{format_ms_label, render_job_output, status_line, NO_BACKGROUND_JOBS};
 use super::jobs::{shared_jobs, JobRegistry, DEFAULT_WAIT_MS, MAX_WAIT_MS};
 
-const BASH_SCHEMA_PROPS: &[(&str, &str)] = &[
+pub(crate) const BASH_SCHEMA_PROPS: &[(&str, &str)] = &[
     ("description", "string"),
     ("command", "string"),
     ("timeoutMs", "number"),
     ("workdir", "string"),
     ("run_in_background", "boolean"),
+    ("timeoutAction", "string"),
 ];
 const BASH_REQUIRED: &[&str] = &["description", "command"];
 
@@ -152,6 +153,7 @@ fn run_bash_domain_checks(args: &Value) -> Result<(), String> {
             ));
         }
     }
+    super::bashtimeout::timeout_action_from_args(args)?;
     Ok(())
 }
 
@@ -194,6 +196,12 @@ pub fn execute_bash_tool(
     if is_bg {
         let id = spawn_job(command, &workdir, owner.map(str::to_string), registry)?;
         return Ok(format!("started background job {id}"));
+    }
+
+    if super::bashtimeout::timeout_action_from_args(args)?
+        == super::bashtimeout::TimeoutAction::Kill
+    {
+        return run_direct(command, &workdir, ms, &label, cancel.map(|c| c.as_ref()));
     }
 
     match spawn_job(command, &workdir, owner.map(str::to_string), registry) {

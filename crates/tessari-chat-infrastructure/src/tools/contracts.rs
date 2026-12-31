@@ -155,6 +155,7 @@ pub fn core_tool_specs() -> Vec<ToolSpec> {
                 ("timeoutMs", prop(json!({"type": "number", "description": "Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed."}))),
                 ("workdir", prop(json!({"type": "string", "description": "Working directory for this command. Defaults to the session workspace; a relative path is resolved against it."}))),
                 ("run_in_background", prop(json!({"type": "boolean", "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies."}))),
+                ("timeoutAction", prop(json!({"type": "string", "enum": ["background", "kill"], "description": "What to do when a foreground command exceeds timeoutMs: background (default) moves it to a background job and returns its job id (do not start another copy); kill terminates and reaps the process group (SIGTERM then SIGKILL after grace) and returns timeout output."})))
             ],
             &["description", "command"],
         ),

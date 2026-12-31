@@ -96,7 +96,7 @@ pub fn render_promoted(delta: &str, timeout_label: &str, job_id: &str) -> String
         format!("{delta}\n")
     };
     format!(
-        "{prefix}[still running after {timeout_label}ms; moved to background job {job_id}]\nThe command keeps running in the background. You will be notified when it finishes; read newer output with job_output, stop it with job_kill."
+        "{prefix}[still running after {timeout_label}ms; moved to background job {job_id}]\nThe command keeps running in the background. You will be notified when it finishes; read newer output with job_output, stop it with job_kill. Do not start another copy of the command while it is still running."
     )
 }
 

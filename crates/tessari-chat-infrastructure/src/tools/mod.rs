@@ -4,6 +4,7 @@
 
 mod bash_op;
 mod bash_proc;
+mod bashtimeout;
 mod contracts;
 mod editmiss;
 mod fs_ops;

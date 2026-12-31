@@ -11,7 +11,7 @@ use super::job_render::{render_bash_result, stream_text, MAX_OUTPUT_BYTES};
 use super::jobs::{JobRecord, JobRegistry, MAX_CONCURRENT_JOBS};
 
 const MAX_SPILL_BYTES: usize = 64 * 1024 * 1024;
-const GRACE_MS: u64 = 3_000;
+pub(crate) const GRACE_MS: u64 = 3_000;
 
 pub(crate) const LIMIT_REFUSAL: &str = "background job limit reached for this owner (limit: 10); use job_kill to stop an unneeded job, wait for it to finish, then retry";
 
