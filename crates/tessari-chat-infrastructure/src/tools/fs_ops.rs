@@ -149,7 +149,12 @@ pub fn edit(
     let new_norm = normalize_lf(new_string);
     let replacements = content.matches(&old_norm).count();
     if replacements == 0 {
-        return Err(format!("old_string was not found in \"{display}\""));
+        let mut msg = format!("old_string was not found in \"{display}\"");
+        if let Some(hint) = super::editmiss::edit_miss_hint(&content, &old_norm, &new_norm) {
+            msg.push_str("\n\n");
+            msg.push_str(&hint);
+        }
+        return Err(msg);
     }
     if !replace_all && replacements > 1 {
         return Err(format!(

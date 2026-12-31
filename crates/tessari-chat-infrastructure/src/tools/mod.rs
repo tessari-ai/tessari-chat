@@ -5,6 +5,7 @@
 mod bash_op;
 mod bash_proc;
 mod contracts;
+mod editmiss;
 mod fs_ops;
 mod goal_ops;
 mod goal_tools;
