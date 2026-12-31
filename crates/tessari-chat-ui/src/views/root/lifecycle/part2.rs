@@ -160,7 +160,13 @@ impl RootView {
         let next_draft_chat = self.state.current;
         if next_draft_chat != prev_draft_chat {
             self.note_draft_chat_switch(prev_draft_chat, next_draft_chat, cx);
+            if let Some(cid) = next_draft_chat {
+                self.hydrate_queue_for_chat(cid, cx);
+                self.reload_chat_tasks_for_chat(cid, cx);
+            }
         }
+        self.start_periodic_tasks_timer(cx);
+        self.flush_send_queue_persistence(cx);
         self.sync_duration_tracker(cx);
         if tps_wake {
             self.schedule_tps_idle_refresh(cx);

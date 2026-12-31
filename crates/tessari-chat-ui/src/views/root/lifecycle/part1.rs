@@ -253,6 +253,8 @@ impl RootView {
             user_question_inputs_for: None,
             pending_skill: None,
             send_queue: SendQueue::new(),
+            queue_hydrated_chats: Default::default(),
+            tasks_timer_started: false,
             revert_tracker: Default::default(),
             draft_stash: Default::default(),
             pending_composer_apply: None,

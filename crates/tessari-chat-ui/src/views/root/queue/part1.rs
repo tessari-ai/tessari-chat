@@ -16,6 +16,7 @@ impl RootView {
                 cx.notify();
             }
         }
+        self.flush_send_queue_persistence(cx);
     }
 
     pub(crate) fn queue_toggle_collapse(&mut self, cx: &mut Context<Self>) {
@@ -98,9 +99,12 @@ impl RootView {
             }
         }
         cx.notify();
+        self.flush_send_queue_persistence(cx);
     }
 
     pub(crate) fn launch_queued(&mut self, item: QueuedItem, cx: &mut Context<Self>) {
+        // Item was already removed from in-memory queue before handoff; persist that deletion BEFORE model turn starts.
+        self.flush_send_queue_persistence(cx);
         if item.compact {
             self.run_compact_for_chat(item.chat_id, cx);
             return;

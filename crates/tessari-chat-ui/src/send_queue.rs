@@ -35,6 +35,26 @@ impl QueuedItem {
     }
 }
 
+/// One persisted pending queue item (plain serde payload for KV persistence).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct QueueItemSnapshot {
+    pub id: u64,
+    pub chat_id: String,
+    pub text: String,
+    pub attachments: Vec<String>,
+    pub skill: Option<(String, String)>,
+    pub compact: bool,
+    pub raw_command: Option<String>,
+}
+
+/// Per-chat persisted queue snapshot with monotonic revision (strict own-chat scope).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct QueueChatSnapshot {
+    pub chat_id: String,
+    pub revision: u64,
+    pub items: Vec<QueueItemSnapshot>,
+}
+
 /// Per-chat auto-drain policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrainMode {
@@ -74,10 +94,23 @@ pub enum QueueActionKind {
     Expand,
 }
 
+fn item_to_snapshot(it: &QueuedItem) -> QueueItemSnapshot {
+    QueueItemSnapshot {
+        id: it.id,
+        chat_id: it.chat_id.to_string(),
+        text: it.text.clone(),
+        attachments: it.attachments.clone(),
+        skill: it.skill.clone(),
+        compact: it.compact,
+        raw_command: it.raw_command.clone(),
+    }
+}
+
 struct ChatQueue {
     items: VecDeque<QueuedItem>,
     ready_now: Option<QueuedItem>,
     mode: DrainMode,
+    revision: u64,
 }
 
 impl Default for ChatQueue {
@@ -86,6 +119,7 @@ impl Default for ChatQueue {
             items: VecDeque::new(),
             ready_now: None,
             mode: DrainMode::Auto,
+            revision: 0,
         }
     }
 }
@@ -148,6 +182,7 @@ pub struct SendQueue {
     next_item_id: u64,
     collapsed: bool,
     enqueued_total: u64,
+    last_saved_snaps: BTreeMap<ChatId, QueueChatSnapshot>,
     dispatched_total: u64,
     deleted_total: u64,
 }
@@ -490,6 +525,109 @@ impl SendQueue {
                 .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
         }
         removed
+    }
+
+    /// Snapshot of currently pending items for persistence.
+    pub fn snapshot_for_chat(&self, chat_id: ChatId) -> QueueChatSnapshot {
+        let (revision, items) = match self.chats.get(&chat_id) {
+            Some(slot) => {
+                let mut items: Vec<QueueItemSnapshot> =
+                    slot.items.iter().map(item_to_snapshot).collect();
+                if let Some(rn) = &slot.ready_now {
+                    items.push(item_to_snapshot(rn));
+                }
+                (slot.revision, items)
+            }
+            None => (0, Vec::new()),
+        };
+        QueueChatSnapshot {
+            chat_id: chat_id.to_string(),
+            revision,
+            items,
+        }
+    }
+
+    /// Takes snapshots for chats modified since last sync.
+    pub fn take_dirty_snapshots(&mut self) -> Vec<QueueChatSnapshot> {
+        let mut ids: Vec<ChatId> = self.chats.keys().copied().collect();
+        for cid in self.last_saved_snaps.keys() {
+            if !ids.contains(cid) {
+                ids.push(*cid);
+            }
+        }
+        ids.sort();
+        let mut out = Vec::new();
+        for cid in ids {
+            let mut snap = self.snapshot_for_chat(cid);
+            let changed = match self.last_saved_snaps.get(&cid) {
+                Some(prev) => prev.items != snap.items,
+                None => !snap.items.is_empty(),
+            };
+            if changed {
+                if let Some(slot) = self.chats.get_mut(&cid) {
+                    slot.revision = slot.revision.saturating_add(1);
+                }
+                snap.revision = self
+                    .chats
+                    .get(&cid)
+                    .map(|s| s.revision)
+                    .unwrap_or(snap.revision);
+                self.last_saved_snaps.insert(cid, snap.clone());
+                out.push(snap);
+            }
+        }
+        out
+    }
+
+    /// Restores a persisted snapshot into this chat queue in safe paused mode.
+    pub fn restore_snapshot(
+        &mut self,
+        chat_id: ChatId,
+        snapshot: QueueChatSnapshot,
+    ) -> Result<usize, String> {
+        if snapshot.chat_id != chat_id.to_string()
+            || snapshot
+                .items
+                .iter()
+                .any(|it| it.chat_id != snapshot.chat_id)
+        {
+            return Err("queue snapshot chat_id does not match target chat".to_string());
+        }
+        if let Some(slot) = self.chats.get(&chat_id) {
+            let nonempty_mem = !slot.items.is_empty() || slot.ready_now.is_some();
+            if nonempty_mem && slot.revision >= snapshot.revision {
+                return Ok(0);
+            }
+        }
+        let new_items: VecDeque<QueuedItem> = snapshot
+            .items
+            .iter()
+            .map(|it| QueuedItem {
+                id: it.id,
+                chat_id,
+                text: it.text.clone(),
+                attachments: it.attachments.clone(),
+                skill: it.skill.clone(),
+                compact: it.compact,
+                raw_command: it.raw_command.clone(),
+            })
+            .collect();
+        let count = new_items.len();
+        let max_id = snapshot.items.iter().map(|i| i.id).max().unwrap_or(0);
+        if self.next_item_id <= max_id {
+            self.next_item_id = max_id.saturating_add(1);
+        }
+        let slot = self.chats.entry(chat_id).or_default();
+        slot.items = new_items;
+        slot.ready_now = None;
+        slot.mode = DrainMode::Paused;
+        slot.revision = slot.revision.max(snapshot.revision);
+        self.enqueued_total = self
+            .enqueued_total
+            .saturating_add(u64::try_from(count).unwrap_or(u64::MAX));
+        let snap_now = self.snapshot_for_chat(chat_id);
+        self.last_saved_snaps.insert(chat_id, snap_now);
+        Ok(count)
     }
 
     pub fn enqueued_total(&self) -> u64 {

@@ -499,6 +499,38 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<Vec<crate::app::TaskItem>, String> {
         Ok(Vec::new())
     }
+    async fn chat_tasks_with_rev(
+        &self,
+        chat_id: ChatId,
+    ) -> std::result::Result<(u64, Vec<crate::app::TaskItem>), String> {
+        self.chat_tasks(chat_id).await.map(|t| (0, t))
+    }
+
+    /// Persists task list with monotonic KV revision.
+    async fn save_chat_tasks_with_rev(
+        &self,
+        _chat_id: ChatId,
+        _tasks: Vec<crate::app::TaskItem>,
+        _min_revision: u64,
+    ) -> std::result::Result<u64, String> {
+        Ok(0)
+    }
+
+    /// Loads persisted send queue snapshot for `chat_id` only.
+    async fn load_send_queue_snapshot(
+        &self,
+        _chat_id: ChatId,
+    ) -> std::result::Result<Option<crate::send_queue::QueueChatSnapshot>, String> {
+        Ok(None)
+    }
+
+    /// Saves persisted send queue snapshot (monotonic revision on real store).
+    async fn save_send_queue_snapshot(
+        &self,
+        _snapshot: crate::send_queue::QueueChatSnapshot,
+    ) -> std::result::Result<(), String> {
+        Ok(())
+    }
     /// Persisted terminal-overflow lock reason for a chat (None when continuable).
     async fn chat_terminal_lock_reason(
         &self,

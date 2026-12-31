@@ -425,6 +425,7 @@ impl RootView {
             }
         }
         self.begin_reply_for(chat_id, text, attachments, skill, cx);
+        self.flush_send_queue_persistence(cx);
     }
 
     /// Starts one turn for an explicit `chat_id` and text (never re-reads current draft).
@@ -436,6 +437,9 @@ impl RootView {
         skill: Option<(String, String)>,
         cx: &mut Context<Self>,
     ) {
+        if let Some(cid) = chat_id {
+            self.reload_chat_tasks_for_chat(cid, cx);
+        }
         if let Some(lock_id) = chat_id {
             if self.is_chat_terminal_locked(lock_id) {
                 cx.notify();

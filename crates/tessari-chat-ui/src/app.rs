@@ -224,6 +224,7 @@ pub struct AppState {
     pub todo_expanded_rows: std::collections::BTreeSet<usize>,
     /// Per-chat cached todo checklists so switching chats shows each chat's list.
     pub tasks_by_chat: std::collections::HashMap<ChatId, Vec<TaskItem>>,
+    pub tasks_revision_floor: std::collections::HashMap<ChatId, u64>,
     /// Whether the floating todo-list popover is open.
     pub tasks_popover_open: bool,
     /// Context window of the active engine, when known (top bar capacity).
@@ -988,6 +989,12 @@ pub enum Message {
     /// Close the floating todo-list popover.
     CloseTasksPopover,
     /// Persisted checklist loaded for `chat_id` (ignored for `chat_tasks` if chat switched).
+    ChatTasksVersionedLoaded {
+        chat_id: ChatId,
+        tasks: Vec<TaskItem>,
+        load_epoch: u64,
+        revision: u64,
+    },
     ChatTasksLoaded {
         chat_id: ChatId,
         tasks: Vec<TaskItem>,
@@ -1106,6 +1113,7 @@ impl AppState {
     }
 
     pub fn update(&mut self, message: Message) {
+        let prev_current_for_tasks = self.current;
         match message {
             Message::ChatsLoaded(mut chats) => {
                 // An async `load_chats` started before a new turn/compaction may
@@ -1827,6 +1835,29 @@ impl AppState {
                     }
                 }
             }
+            Message::ChatTasksVersionedLoaded {
+                chat_id,
+                tasks,
+                load_epoch,
+                revision,
+            } => {
+                let current_epoch = self.tasks_load_epoch.get(&chat_id).copied().unwrap_or(0);
+                let floor_rev = self
+                    .tasks_revision_floor
+                    .get(&chat_id)
+                    .copied()
+                    .unwrap_or(0);
+                let rev_ok = revision == 0 || revision >= floor_rev;
+                if load_epoch >= current_epoch && rev_ok {
+                    self.tasks_by_chat.insert(chat_id, tasks.clone());
+                    if revision > floor_rev {
+                        self.tasks_revision_floor.insert(chat_id, revision);
+                    }
+                    if self.current == Some(chat_id) {
+                        self.chat_tasks = tasks;
+                    }
+                }
+            }
             Message::ReplyUsage {
                 prompt_tokens,
                 completion_tokens,
@@ -1896,6 +1927,13 @@ impl AppState {
             }
             Message::DismissError => self.last_error = None,
             Message::ToggleErrorExpanded => self.error_expanded = !self.error_expanded,
+        }
+
+        if self.current != prev_current_for_tasks {
+            self.chat_tasks = self
+                .current
+                .and_then(|id| self.tasks_by_chat.get(&id).cloned())
+                .unwrap_or_default();
         }
     }
 

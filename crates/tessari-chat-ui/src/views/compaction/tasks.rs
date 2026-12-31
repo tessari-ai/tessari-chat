@@ -275,13 +275,14 @@ impl RootView {
         let load_epoch = self.state.begin_tasks_load(chat_id);
         let task_store = self.store.clone();
         cx.spawn(async move |this, cx| {
-            if let Ok(tasks) = task_store.chat_tasks(chat_id).await {
+            if let Ok((revision, tasks)) = task_store.chat_tasks_with_rev(chat_id).await {
                 let _ = this.update(&mut *cx, |this, cx| {
                     this.dispatch(
-                        Message::ChatTasksLoaded {
+                        Message::ChatTasksVersionedLoaded {
                             chat_id,
                             tasks,
                             load_epoch,
+                            revision,
                         },
                         cx,
                     );

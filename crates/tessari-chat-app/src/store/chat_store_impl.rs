@@ -39,6 +39,82 @@ use tessari_chat_ui::UserQuestionAnswer;
 
 #[async_trait::async_trait]
 impl ChatStore for StorageStore {
+    async fn load_send_queue_snapshot(
+        &self,
+        chat_id: tessari_chat_types::ChatId,
+    ) -> std::result::Result<Option<tessari_chat_ui::send_queue::QueueChatSnapshot>, String> {
+        let key = format!("chat_queue:{chat_id}");
+        let opt = self
+            .services
+            .settings
+            .get::<tessari_chat_ui::send_queue::QueueChatSnapshot>(&key)
+            .await
+            .map_err(|e| e.to_string())?;
+        if let Some(snap) = &opt {
+            if snap.chat_id != chat_id.to_string()
+                || snap.items.iter().any(|it| it.chat_id != snap.chat_id)
+            {
+                return Err("persisted queue snapshot chat_id mismatch".to_string());
+            }
+        }
+        Ok(opt)
+    }
+
+    async fn save_send_queue_snapshot(
+        &self,
+        snapshot: tessari_chat_ui::send_queue::QueueChatSnapshot,
+    ) -> std::result::Result<(), String> {
+        if snapshot.chat_id.is_empty()
+            || snapshot
+                .items
+                .iter()
+                .any(|it| it.chat_id != snapshot.chat_id)
+        {
+            return Err("queue snapshot item chat_id mismatch".to_string());
+        }
+        let key = format!("chat_queue:{}", snapshot.chat_id);
+        let cur = self
+            .services
+            .settings
+            .get::<tessari_chat_ui::send_queue::QueueChatSnapshot>(&key)
+            .await
+            .map_err(|e| e.to_string())?;
+        if cur
+            .as_ref()
+            .is_some_and(|old| snapshot.revision < old.revision)
+        {
+            return Ok(());
+        }
+        self.services
+            .settings
+            .set(&key, &snapshot)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    async fn chat_tasks_with_rev(
+        &self,
+        chat_id: tessari_chat_types::ChatId,
+    ) -> std::result::Result<(u64, Vec<tessari_chat_ui::TaskItem>), String> {
+        crate::store::skills_1::todo::load_chat_tasks_versioned(&self.services.settings, chat_id)
+            .await
+    }
+
+    async fn save_chat_tasks_with_rev(
+        &self,
+        chat_id: tessari_chat_types::ChatId,
+        tasks: Vec<tessari_chat_ui::TaskItem>,
+        min_revision: u64,
+    ) -> std::result::Result<u64, String> {
+        crate::store::skills_1::todo::save_chat_tasks_versioned(
+            &self.services.settings,
+            chat_id,
+            &tasks,
+            min_revision,
+        )
+        .await
+    }
+
     async fn truncate_chat_from(
         &self,
         chat_id: tessari_chat_types::ChatId,

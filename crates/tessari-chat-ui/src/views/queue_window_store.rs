@@ -24,6 +24,11 @@ type SkillArgLog = Arc<Mutex<Vec<Option<(String, String)>>>>;
 type ProjectDefaultDirCalls = Arc<Mutex<Vec<(ProjectId, Option<String>)>>>;
 type ProjectDefaultModeCalls = Arc<Mutex<Vec<(ProjectId, tessari_chat_core::chats::ChatMode)>>>;
 
+type TestQueueKvMap =
+    std::sync::Arc<Mutex<std::collections::BTreeMap<String, crate::send_queue::QueueChatSnapshot>>>;
+type TestTaskKvMap =
+    std::sync::Arc<Mutex<std::collections::BTreeMap<ChatId, (u64, Vec<crate::TaskItem>)>>>;
+
 pub(crate) struct QueueWindowStore {
     pub(crate) inner: FakeStore,
     pub(crate) sent: Arc<Mutex<Vec<(ChatId, String)>>>,
@@ -38,6 +43,9 @@ pub(crate) struct QueueWindowStore {
     pub(crate) project_default_mode_calls: ProjectDefaultModeCalls,
     pub(crate) project_rows: Mutex<Vec<ChatProject>>,
     pub(crate) terminal_lock_reason: Mutex<Option<String>>,
+    pub(crate) test_queue_kv: TestQueueKvMap,
+    pub(crate) test_task_kv: TestTaskKvMap,
+    pub(crate) task_load_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl QueueWindowStore {
@@ -59,6 +67,9 @@ impl QueueWindowStore {
             project_default_mode_calls: Arc::new(Mutex::new(Vec::new())),
             project_rows: Mutex::new(Vec::new()),
             terminal_lock_reason: Mutex::new(None),
+            test_queue_kv: std::sync::Arc::new(Mutex::new(std::collections::BTreeMap::new())),
+            test_task_kv: std::sync::Arc::new(Mutex::new(std::collections::BTreeMap::new())),
+            task_load_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         }
     }
 
@@ -116,6 +127,65 @@ impl QueueWindowStore {
 
 #[async_trait::async_trait]
 impl ChatStore for QueueWindowStore {
+    async fn load_send_queue_snapshot(
+        &self,
+        chat_id: ChatId,
+    ) -> std::result::Result<Option<crate::send_queue::QueueChatSnapshot>, String> {
+        Ok(self.persisted_queue_for_test(chat_id))
+    }
+
+    async fn save_send_queue_snapshot(
+        &self,
+        snapshot: crate::send_queue::QueueChatSnapshot,
+    ) -> std::result::Result<(), String> {
+        if snapshot
+            .items
+            .iter()
+            .any(|it| it.chat_id != snapshot.chat_id)
+        {
+            return Err("queue snapshot item chat_id mismatch".to_string());
+        }
+        if let Ok(mut m) = self.test_queue_kv.lock() {
+            let key = snapshot.chat_id.clone();
+            let skip = m
+                .get(&key)
+                .is_some_and(|old| snapshot.revision < old.revision);
+            if !skip {
+                m.insert(key, snapshot);
+            }
+        }
+        Ok(())
+    }
+
+    async fn chat_tasks_with_rev(
+        &self,
+        chat_id: ChatId,
+    ) -> std::result::Result<(u64, Vec<crate::TaskItem>), String> {
+        self.task_load_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if let Ok(m) = self.test_task_kv.lock() {
+            if let Some(v) = m.get(&chat_id).cloned() {
+                return Ok(v);
+            }
+        }
+        self.chat_tasks(chat_id).await.map(|t| (0, t))
+    }
+
+    async fn save_chat_tasks_with_rev(
+        &self,
+        chat_id: ChatId,
+        tasks: Vec<crate::TaskItem>,
+        min_revision: u64,
+    ) -> std::result::Result<u64, String> {
+        if let Ok(mut m) = self.test_task_kv.lock() {
+            let cur = m.get(&chat_id).map(|(r, _)| *r).unwrap_or(0);
+            let next = cur.saturating_add(1).max(min_revision);
+            m.insert(chat_id, (next, tasks));
+            return Ok(next);
+        }
+        Ok(0)
+    }
+
     fn stream_reply(
         &self,
         chat_id: ChatId,
@@ -587,5 +657,39 @@ impl ChatStore for QueueWindowStore {
 
     async fn cloud_connect(&self, id: String, m: String) -> Result<String, String> {
         self.inner.cloud_connect(id, m).await
+    }
+}
+
+#[cfg(test)]
+impl QueueWindowStore {
+    pub(crate) fn seed_queue_snapshot_for_test(&self, snap: crate::send_queue::QueueChatSnapshot) {
+        if let Ok(mut m) = self.test_queue_kv.lock() {
+            m.insert(snap.chat_id.clone(), snap);
+        }
+    }
+
+    pub(crate) fn persisted_queue_for_test(
+        &self,
+        chat_id: ChatId,
+    ) -> Option<crate::send_queue::QueueChatSnapshot> {
+        self.test_queue_kv
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&chat_id.to_string()).cloned())
+    }
+
+    pub(crate) fn seed_tasks_for_test(&self, chat_id: ChatId, tasks: Vec<crate::TaskItem>) {
+        if let Ok(mut m) = self.test_task_kv.lock() {
+            let next_rev = m
+                .get(&chat_id)
+                .map(|(r, _)| r.saturating_add(1))
+                .unwrap_or(1);
+            m.insert(chat_id, (next_rev, tasks));
+        }
+    }
+
+    pub(crate) fn task_load_count_for_test(&self) -> usize {
+        self.task_load_calls
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 }
