@@ -39,6 +39,10 @@ use tessari_chat_ui::UserQuestionAnswer;
 
 #[async_trait::async_trait]
 impl ChatStore for StorageStore {
+    fn clear_subagent_stop_quiet(&self, chat_id: tessari_chat_types::ChatId) {
+        crate::subagents::shared_subagents().clear_stopping_for_new_prompt(&chat_id.to_string());
+    }
+
     async fn fork_chat(
         &self,
         source_chat_id: tessari_chat_types::ChatId,

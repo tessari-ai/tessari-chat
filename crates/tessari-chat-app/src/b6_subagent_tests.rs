@@ -32,7 +32,7 @@ fn b6_subagent_spawn_delivers_exact_settlement_notice_once() {
             assert_eq!(
                 notices,
                 vec![format!(
-                    "Background subagent {id} finished and will do no further work unless you send it more.Its closing message:CHILD_ANSWER_77"
+                    "Background subagent {id} finished and will do no further work unless you send it more. Its closing message: CHILD_ANSWER_77"
                 )],
                 "exact createSettlementMessage text once"
             );
@@ -111,7 +111,7 @@ fn b6_interrupt_agent_stops_hung_child_stream_and_keeps_resumable() {
             assert_eq!(notices.len(), 1, "interrupted child settled notice: {notices:?}");
             assert_eq!(
                 notices[0],
-                format!("Background subagent {id} was stopped before it finished.It left no closing message.")
+                format!("Background subagent {id} was stopped before it finished. It left no closing message.")
             );
             assert_eq!(
                 sup.interrupt("sa-not-present", owner).expect("unknown interrupt ok"),

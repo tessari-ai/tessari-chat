@@ -815,7 +815,7 @@ impl StorageStore {
                             &crate::subagents::shared_subagents(),
                             chat_id.to_string().as_str(),
                             cancel.as_ref(),
-                            std::time::Duration::from_secs(90),
+                            std::time::Duration::from_secs(2),
                         )
                         .await;
                         if !sub_notices.is_empty() {
@@ -835,7 +835,7 @@ impl StorageStore {
                     }
                     if cancel.load(Ordering::Relaxed) {
                         crate::subagents::shared_subagents()
-                            .cancel_all_for_owner(&chat_id.to_string());
+                            .stop_owner_tree_quietly(&chat_id.to_string());
                     }
                     if !hook_handle.is_empty()
                         && !cancel.load(Ordering::Relaxed)

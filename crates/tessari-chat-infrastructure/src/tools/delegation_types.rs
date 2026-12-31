@@ -400,9 +400,9 @@ pub fn render_subagent_settlement(child_id: &str, stop_kind: &str, closing_text:
         other => format!("{subject} ended abnormally ({other}) before it finished."),
     };
     if closing_text.is_empty() {
-        format!("{summary}It left no closing message.")
+        format!("{summary} It left no closing message.")
     } else {
-        format!("{summary}Its closing message:{closing_text}")
+        format!("{summary} Its closing message: {closing_text}")
     }
 }
 

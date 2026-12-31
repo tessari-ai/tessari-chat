@@ -29,6 +29,7 @@ struct SubData {
     last_text: String,
     notice_sent: bool,
     turns: u32,
+    suppressed: bool,
 }
 
 struct SubagentHandle {
@@ -47,6 +48,8 @@ pub(crate) struct SubagentSupervisor {
     entries: Mutex<Vec<Arc<SubagentHandle>>>,
     next_id: AtomicU64,
     notify: Arc<Notify>,
+    stopping_owners: Mutex<std::collections::BTreeSet<String>>,
+    seen_notification_ids: Mutex<std::collections::BTreeSet<String>>,
 }
 
 pub(crate) fn shared_subagents() -> Arc<SubagentSupervisor> {
@@ -60,6 +63,8 @@ impl SubagentSupervisor {
             entries: Mutex::new(Vec::new()),
             next_id: AtomicU64::new(1),
             notify: Arc::new(Notify::new()),
+            stopping_owners: Mutex::new(std::collections::BTreeSet::new()),
+            seen_notification_ids: Mutex::new(std::collections::BTreeSet::new()),
         }
     }
 
@@ -76,6 +81,11 @@ impl SubagentSupervisor {
         ctx: &ChildContext,
     ) -> Result<String, String> {
         validate_delegation_args(tool_name, args)?;
+        if !depth_allowed(ctx.owner.as_str(), MAX_SUBAGENT_DEPTH) {
+            return Err(format!(
+                "subagent depth limit reached (max depth {MAX_SUBAGENT_DEPTH}); finish inline or consolidate work instead of nesting deeper"
+            ));
+        }
         let model_enabled = tool_name == "subagent";
         check_subagent_model_fields(args, model_enabled)?;
         if model_enabled && args.get("provider").is_some() {
@@ -150,6 +160,7 @@ impl SubagentSupervisor {
                 last_text: String::new(),
                 notice_sent: false,
                 turns: 0,
+                suppressed: false,
             }),
         });
         self.lock_entries().push(handle.clone());
@@ -262,21 +273,42 @@ impl SubagentSupervisor {
     }
 
     pub(crate) fn take_settled_notices(&self, owner: &str) -> Vec<String> {
-        let entries = self.lock_entries();
-        let mut out = Vec::new();
-        for h in entries.iter().filter(|h| h.owner == owner) {
-            if let Ok(mut d) = h.data.lock() {
-                if !d.running && !d.notice_sent {
-                    d.notice_sent = true;
-                    out.push(render_subagent_settlement(
-                        &h.id,
-                        &d.stop_kind,
-                        &d.last_text,
-                    ));
+        let is_stopping = self
+            .stopping_owners
+            .lock()
+            .map(|s| s.contains(owner))
+            .unwrap_or(false);
+        if is_stopping {
+            return Vec::new();
+        }
+        let candidates: Vec<(String, String)> = {
+            let entries = self.lock_entries();
+            let mut out = Vec::new();
+            for h in entries.iter().filter(|h| h.owner == owner) {
+                if let Ok(mut d) = h.data.lock() {
+                    if !d.running && !d.notice_sent && !d.suppressed {
+                        d.notice_sent = true;
+                        let nid = format!("{}-t{}", settlement_notification_id(&h.id), d.turns);
+                        let text = render_subagent_settlement(&h.id, &d.stop_kind, &d.last_text);
+                        out.push((nid, text));
+                    }
                 }
             }
-        }
-        out
+            out
+        };
+        let ids: Vec<String> = candidates.iter().map(|(id, _)| id.clone()).collect();
+        let mut seen = self
+            .seen_notification_ids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let fresh_ids = filter_new_notification_ids(&ids, &mut seen);
+        drop(seen);
+        let keep: std::collections::BTreeSet<String> = fresh_ids.into_iter().collect();
+        candidates
+            .into_iter()
+            .filter(|(id, _)| keep.contains(id))
+            .map(|(_, text)| text)
+            .collect()
     }
 
     pub(crate) fn has_running_children(&self, owner: &str) -> bool {
@@ -287,7 +319,7 @@ impl SubagentSupervisor {
     }
 
     pub(crate) fn cancel_all_for_owner(&self, owner: &str) {
-        for h in self.lock_entries().iter().filter(|h| h.owner == owner) {
+        for h in self.tree_handles(owner) {
             h.turn_cancel
                 .store(true, std::sync::atomic::Ordering::Relaxed);
             h.turn_notify.notify_waiters();
@@ -397,4 +429,161 @@ async fn run_worker(handle: Arc<SubagentHandle>, notify: Arc<Notify>) {
         }
     }
     notify.notify_waiters();
+}
+
+impl SubagentSupervisor {
+    fn tree_handles(&self, owner: &str) -> Vec<Arc<SubagentHandle>> {
+        let prefix = format!("{owner}::");
+        let mut by_id: std::collections::BTreeMap<String, Arc<SubagentHandle>> =
+            std::collections::BTreeMap::new();
+        {
+            let entries = self.lock_entries();
+            for h in entries.iter() {
+                if h.owner == owner || h.owner.starts_with(&prefix) {
+                    by_id.insert(h.id.clone(), Arc::clone(h));
+                }
+            }
+        }
+        by_id.into_values().collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn collect_descendant_handles_for_owner(&self, owner: &str) -> Vec<String> {
+        self.tree_handles(owner)
+            .into_iter()
+            .map(|h| h.id.clone())
+            .collect()
+    }
+
+    pub(crate) fn stop_owner_tree_quietly(&self, owner: &str) {
+        {
+            let mut stopping = self
+                .stopping_owners
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            stopping.insert(owner.to_string());
+        }
+        for h in self.tree_handles(owner) {
+            if let Ok(mut d) = h.data.lock() {
+                d.suppressed = true;
+            }
+        }
+        self.cancel_all_for_owner(owner);
+    }
+
+    pub(crate) fn clear_stopping_for_new_prompt(&self, owner: &str) {
+        if let Ok(mut stopping) = self.stopping_owners.lock() {
+            stopping.remove(owner);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn insert_test_handle(
+        &self,
+        id: &str,
+        owner: &str,
+        running: bool,
+        stop_kind: &str,
+        last_text: &str,
+    ) {
+        let ctx = crate::b6_support::child_ctx(
+            crate::b6_support::FakeEngine::new(crate::b6_support::FakeMode::Hang, vec![]),
+            owner,
+            tessari_chat_ui::ComposerMode::ChatOnly,
+        );
+        let handle = Arc::new(SubagentHandle {
+            id: id.to_string(),
+            owner: owner.to_string(),
+            label: String::new(),
+            chat_id: ChatId::new(),
+            system_text: String::new(),
+            ctx,
+            turn_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            turn_notify: Arc::new(tokio::sync::Notify::new()),
+            data: Mutex::new(SubData {
+                running,
+                inbox: Vec::new(),
+                messages: Vec::new(),
+                stop_kind: stop_kind.to_string(),
+                last_text: last_text.to_string(),
+                notice_sent: false,
+                turns: 0,
+                suppressed: false,
+            }),
+        });
+        self.lock_entries().push(handle);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn turn_cancel_for_test(&self, id: &str) -> bool {
+        self.lock_entries()
+            .iter()
+            .find(|h| h.id == id)
+            .map(|h| h.turn_cancel.load(std::sync::atomic::Ordering::Relaxed))
+            .unwrap_or(false)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_handle_settled_for_test(&self, id: &str, stop_kind: &str, last_text: &str) {
+        for h in self.lock_entries().iter().filter(|h| h.id == id) {
+            if let Ok(mut d) = h.data.lock() {
+                d.running = false;
+                d.stop_kind = stop_kind.to_string();
+                d.last_text = last_text.to_string();
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_owner_stopping_for_test(&self, owner: &str) -> bool {
+        self.stopping_owners
+            .lock()
+            .map(|s| s.contains(owner))
+            .unwrap_or(false)
+    }
+}
+
+pub(crate) const MAX_SUBAGENT_DEPTH: usize = 4;
+
+pub(crate) const MAX_SEEN_NOTIFICATION_IDS: usize = 4_096;
+
+pub(crate) fn owner_nesting_depth(owner: &str) -> usize {
+    owner
+        .split("::")
+        .filter(|seg| {
+            seg.strip_prefix("sa-").is_some_and(|suffix| {
+                !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit())
+            })
+        })
+        .count()
+}
+
+pub(crate) fn depth_allowed(parent_owner: &str, max_depth: usize) -> bool {
+    owner_nesting_depth(parent_owner).saturating_add(1) <= max_depth
+}
+
+pub(crate) fn filter_new_notification_ids(
+    ids: &[String],
+    seen: &mut std::collections::BTreeSet<String>,
+) -> Vec<String> {
+    let mut fresh = Vec::new();
+    let mut batch_seen = std::collections::BTreeSet::new();
+    for id in ids {
+        if seen.contains(id) || !batch_seen.insert(id.clone()) {
+            continue;
+        }
+        while seen.len() >= MAX_SEEN_NOTIFICATION_IDS {
+            let Some(oldest) = seen.iter().next().cloned() else {
+                break;
+            };
+            seen.remove(&oldest);
+        }
+        seen.insert(id.clone());
+        fresh.push(id.clone());
+    }
+    fresh
+}
+
+pub(crate) fn settlement_notification_id(child_handle_id: &str) -> String {
+    format!("subagent-{child_handle_id}-settle")
 }

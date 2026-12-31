@@ -287,14 +287,14 @@ fn b6_workflow_meta_body_and_render_exact_strings() {
 
     assert_eq!(
         render_subagent_settlement("sa-7", "completed", "did work"),
-        "Background subagent sa-7 finished and will do no further work unless you send it more.Its closing message:did work"
+        "Background subagent sa-7 finished and will do no further work unless you send it more. Its closing message: did work"
     );
     assert_eq!(
         render_subagent_settlement("sa-8", "aborted", ""),
-        "Background subagent sa-8 was stopped before it finished.It left no closing message."
+        "Background subagent sa-8 was stopped before it finished. It left no closing message."
     );
     assert_eq!(
         render_subagent_settlement("sa-9", "error", "boom"),
-        "Background subagent sa-9 failed before it finished.Its closing message:boom"
+        "Background subagent sa-9 failed before it finished. Its closing message: boom"
     );
 }

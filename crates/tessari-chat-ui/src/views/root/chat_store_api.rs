@@ -189,6 +189,9 @@ pub trait ChatStore: Send + Sync {
     /// persists whatever text already arrived.
     fn cancel_reply(&self);
 
+    /// Clears subagent quiet-stop flag on a new explicit user prompt (default no-op for test stores).
+    fn clear_subagent_stop_quiet(&self, _chat_id: ChatId) {}
+
     /// Permanently removes messages of `chat_id` from `boundary_message_id` (inclusive) onward and returns deleted count.
     async fn truncate_chat_from(
         &self,

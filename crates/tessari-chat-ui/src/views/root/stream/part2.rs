@@ -438,6 +438,7 @@ impl RootView {
         cx: &mut Context<Self>,
     ) {
         if let Some(cid) = chat_id {
+            self.store.clear_subagent_stop_quiet(cid);
             self.reload_chat_tasks_for_chat(cid, cx);
         }
         self.record_prompt_for_history(&draft);
