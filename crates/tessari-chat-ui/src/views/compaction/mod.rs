@@ -15,7 +15,10 @@ mod meter_tests;
 pub(crate) mod queue_row;
 #[cfg(test)]
 mod queue_row_tests;
+mod task_row;
 mod tasks;
+#[cfg(test)]
+mod tasks_pill_tests;
 #[cfg(test)]
 mod todo_counter_sync_tests;
 mod todo_item_state;

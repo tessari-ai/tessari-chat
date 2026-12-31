@@ -51,6 +51,9 @@ pub(crate) fn composer_bar(
             if this.palette_open {
                 cx.stop_propagation();
                 this.handle_palette_escape(window, cx);
+            } else if this.state.tasks_popover_open {
+                cx.stop_propagation();
+                this.dispatch(crate::app::Message::CloseTasksPopover, cx);
             }
         }))
         .capture_action(cx.listener(|this, _: &IndentInline, window, cx| {

@@ -2,7 +2,7 @@
 
 use gpui::{
     div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement, Styled,
+    StatefulInteractiveElement, Styled,
 };
 use gpui_component::{h_flex, v_flex};
 
@@ -111,7 +111,7 @@ pub(crate) fn tasks_popover_overlay(
         220.0
     };
 
-    let mut panel = v_flex()
+    let panel = v_flex()
         .id("tasks-popover-panel")
         .debug_selector(|| "tasks-popover-panel".to_string())
         .role(Role::Dialog)
@@ -121,8 +121,7 @@ pub(crate) fn tasks_popover_overlay(
         .left(px(16.0))
         .w(px(panel_w))
         .max_h(px(320.0))
-        .track_scroll(&this.tasks_popover_scroll)
-        .overflow_y_scroll()
+        .overflow_hidden()
         .rounded(px(theme.radius_card))
         .border_1()
         .border_color(t.border)
@@ -141,103 +140,66 @@ pub(crate) fn tasks_popover_overlay(
                 this.dispatch(Message::CloseTasksPopover, cx);
                 cx.stop_propagation();
             }
-        }))
+        }));
+
+    let header = h_flex()
+        .id("tasks-popover-header")
+        .debug_selector(|| "tasks-popover-header".to_string())
+        .w_full()
+        .flex_none()
+        .items_center()
+        .justify_between()
+        .gap(px(theme.space_2))
         .child(
-            h_flex()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(px(theme.space_2))
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(t.text_primary)
-                        .child(format!("Todo list · {done}/{total} done")),
-                )
-                .child(
-                    div()
-                        .id("tasks-popover-close")
-                        .debug_selector(|| "tasks-popover-close-x".to_string())
-                        .role(Role::Button)
-                        .aria_label("Close todo list")
-                        .cursor_pointer()
-                        .px_2()
-                        .py_1()
-                        .rounded(px(theme.radius_interactive))
-                        .text_xs()
-                        .text_color(t.text_secondary)
-                        .hover(|s| s.bg(t.surface_hover))
-                        .active(|s| s.opacity(0.85))
-                        .child("\u{00d7}")
-                        .on_click(cx.listener(|this, _event, _window, cx| {
-                            this.dispatch(Message::CloseTasksPopover, cx);
-                        })),
-                ),
+            div()
+                .min_w_0()
+                .text_xs()
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .text_color(t.text_primary)
+                .child(format!("Todo list · {done}/{total} done")),
+        )
+        .child(
+            div()
+                .id("tasks-popover-close")
+                .debug_selector(|| "tasks-popover-close-x".to_string())
+                .role(Role::Button)
+                .aria_label("Close todo list")
+                .cursor_pointer()
+                .flex_none()
+                .px_2()
+                .py_1()
+                .rounded(px(theme.radius_interactive))
+                .text_xs()
+                .text_color(t.text_secondary)
+                .hover(|s| s.bg(t.surface_hover))
+                .active(|s| s.opacity(0.85))
+                .child("\u{00d7}")
+                .on_click(cx.listener(|this, _event, _window, cx| {
+                    this.dispatch(Message::CloseTasksPopover, cx);
+                })),
         );
 
+    let mut list = v_flex()
+        .id("tasks-popover-list")
+        .debug_selector(|| "tasks-popover-list".to_string())
+        .w_full()
+        .flex_1()
+        .min_h_0()
+        .max_h(px(256.0))
+        .track_scroll(&this.tasks_popover_scroll)
+        .on_scroll(
+            |_: &gpui::ScrollEvent, _: &mut gpui::Window, cx: &mut gpui::App| {
+                cx.stop_propagation();
+            },
+        )
+        .overflow_y_scroll()
+        .gap(px(theme.space_2));
+
     for (idx, task) in tasks.iter().enumerate() {
-        let (mark, use_success) = super::todo_item_state::todo_item_marker(task.done);
-        let is_expanded = this.state.todo_expanded_rows.contains(&idx);
-        let content_len = task.content.chars().count();
-        let min_h = super::todo_item_state::row_min_height_px(is_expanded, content_len, 56, 18.0);
-        let _hover_off =
-            super::todo_item_state::marquee_offset_px(0, content_len, 64, cx.reduce_motion());
-        let state_word = if task.done { "done" } else { "open" };
-        let row_aria = format!("Todo {state_word}: {}", task.content);
-        let text_cell = if is_expanded {
-            div()
-                .flex_1()
-                .min_w_0()
-                .whitespace_normal()
-                .text_color(if task.done {
-                    t.text_secondary
-                } else {
-                    t.text_primary
-                })
-                .child(task.content.clone())
-        } else {
-            div()
-                .flex_1()
-                .min_w_0()
-                .whitespace_nowrap()
-                .overflow_hidden()
-                .text_color(if task.done {
-                    t.text_secondary
-                } else {
-                    t.text_primary
-                })
-                .child(task.content.clone())
-        };
-        panel = panel.child(
-            div()
-                .id(SharedString::from(format!("tasks-popover-row-{idx}")))
-                .debug_selector(move || format!("tasks-popover-row-{idx}"))
-                .role(Role::Button)
-                .aria_label(row_aria)
-                .cursor_pointer()
-                .w_full()
-                .flex()
-                .items_start()
-                .gap(px(theme.space_2))
-                .py_1()
-                .min_h(px(min_h))
-                .text_xs()
-                .rounded(px(theme.radius_interactive))
-                .hover(|s| s.bg(t.surface_hover))
-                .on_click(cx.listener(move |this, _ev, _w, cx| {
-                    this.dispatch(Message::ToggleTodoRowExpanded(idx), cx);
-                    cx.stop_propagation();
-                }))
-                .child(
-                    div()
-                        .flex_none()
-                        .text_color(if use_success { t.success } else { t.accent })
-                        .child(mark),
-                )
-                .child(text_cell),
-        );
+        list = list.child(super::task_row::popover_row(this, idx, task, theme, cx));
     }
+
+    let panel = panel.child(header).child(list);
 
     let overlay = div()
         .id("tasks-popover-backdrop")
