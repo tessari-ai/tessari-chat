@@ -10,6 +10,7 @@ pub mod draft;
 pub mod fork;
 pub mod history;
 pub mod revert;
+pub mod search;
 
 pub use chat::{Chat, UNTITLED_CHAT};
 pub use chat_mode::ChatMode;

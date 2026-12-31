@@ -130,8 +130,9 @@ mod store_models_dir_tests;
 #[cfg(test)]
 mod stream_error_survival_tests;
 mod subagents;
+pub(crate) mod tool_batch;
 pub(crate) mod tool_gate;
-pub(crate) mod tool_spill;
+mod tool_spill;
 #[cfg(test)]
 mod turn_efficiency_b_tests;
 #[cfg(test)]
@@ -163,3 +164,6 @@ mod w8e3_tests;
 
 #[cfg(test)]
 mod w8e5_tests;
+
+#[cfg(test)]
+mod w8e6_tests;

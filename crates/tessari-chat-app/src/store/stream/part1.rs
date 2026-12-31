@@ -901,6 +901,7 @@ impl StorageStore {
                 }
 
                 let mut cancelled_mid_tools = false;
+                let mut prefetch: std::collections::BTreeMap<usize, String> = std::collections::BTreeMap::new();
                 let chat_key_for_memory = chat_id.to_string();
                 for (index, call) in outcome.calls.iter().enumerate() {
                     if cancel.load(Ordering::Relaxed) {
@@ -919,6 +920,84 @@ impl StorageStore {
                         }
                         cancelled_mid_tools = true;
                         break;
+                    }
+                    if prefetch.is_empty() {
+                        let mut candidates: Vec<crate::tool_batch::ReadBatchItem> = Vec::new();
+                        for next in outcome.calls.iter().skip(index) {
+                            let nname = next.name.as_str();
+                            let gate = crate::tool_gate::decide_tool_gate(
+                                mode,
+                                tessari_chat_infrastructure::tools::is_read_only(nname),
+                                always_allowed
+                                    .lock()
+                                    .map(|m| m.allows(&chat_key_for_memory, nname))
+                                    .unwrap_or(false),
+                                cancel.load(Ordering::Relaxed),
+                            );
+                            let eligible = crate::tool_batch::is_parallel_read_tool(nname)
+                                && declared_names.iter().any(|n| n == nname)
+                                && turn_remote_target.is_none()
+                                && hook_handle.is_empty()
+                                && gate == crate::tool_gate::ToolGateDecision::Run
+                                && web_guard.check_call(nname).is_none();
+                            if !eligible {
+                                candidates.push(crate::tool_batch::ReadBatchItem {
+                                    name: nname.to_string(),
+                                    runnable_without_approval: false,
+                                });
+                                break;
+                            }
+                            candidates.push(crate::tool_batch::ReadBatchItem {
+                                name: nname.to_string(),
+                                runnable_without_approval: true,
+                            });
+                        }
+                        if let Some(first) = crate::tool_batch::plan_parallel_read_batches(&candidates)
+                            .into_iter()
+                            .next()
+                        {
+                            if first.start == 0 && first.end.saturating_sub(first.start) >= 2 {
+                                let span = first
+                                    .end
+                                    .saturating_sub(index)
+                                    .min(outcome.calls.len().saturating_sub(index));
+                                let end_idx = index.saturating_add(span);
+                                let mut tasks: Vec<crate::tool_batch::ReadTaskFuture> = Vec::new();
+                                for c in outcome.calls.iter().take(end_idx).skip(index) {
+                                    let mut extra_roots = skill_roots.clone();
+                                    extra_roots.push(tool_spill_root.clone());
+                                    let targs = crate::tool_batch::ReadToolExecArgs {
+                                        name: c.name.clone(),
+                                        arguments: c.arguments.clone(),
+                                        working_dir: working_dir.clone(),
+                                        extra_roots,
+                                        owner: chat_id.to_string(),
+                                        model_label: model.clone(),
+                                        supports_images,
+                                        goal_authority: goal_authority.clone(),
+                                        goal_store,
+                                        cancel: cancel.clone(),
+                                    };
+                                    tasks.push(Box::pin(
+                                        crate::tool_batch::execute_allowlisted_read_tool(targs),
+                                    ));
+                                }
+                                let batch = crate::tool_batch::run_parallel_read_tasks(
+                                    tasks,
+                                    crate::tool_batch::PARALLEL_READ_MAX_IN_FLIGHT,
+                                    cancel.clone(),
+                                )
+                                .await;
+                                let merged = crate::tool_batch::merge_batch_in_input_order(
+                                    &batch,
+                                    "error: tool call aborted before dispatch",
+                                    span,
+                                );
+                                for (off, out_text) in merged.into_iter().enumerate() {
+                                    prefetch.insert(index.saturating_add(off), out_text);
+                                }
+                            }
+                        }
                     }
                     let name = call.name.as_str();
                     let arguments = call.arguments.as_str();
@@ -1111,7 +1190,9 @@ impl StorageStore {
                                     };
                                 }
                     }
-                    let output: String = if let Some(denial) = gate_denial {
+                    let output: String = if let Some(pre) = prefetch.remove(&index) {
+                        pre
+                    } else if let Some(denial) = gate_denial {
                         denial
                     } else if let Some(target) = turn_remote_target.as_ref() {
                         crate::remote_turn::execute_remote_ssh_tool(

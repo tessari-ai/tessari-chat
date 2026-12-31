@@ -693,6 +693,16 @@ impl RootView {
             .size_full()
             .bg(t.surface_base)
             .text_color(t.text_primary)
+            .on_key_down(
+                cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {
+                    if event.keystroke.key.as_str() == "f"
+                        && event.keystroke.modifiers.platform
+                        && event.keystroke.modifiers.shift
+                    {
+                        this.open_chat_msg_search(cx);
+                    }
+                }),
+            )
             .child(
                 h_flex()
                     .size_full()
@@ -764,6 +774,8 @@ impl RootView {
                     .children(crate::views::image_preview::image_preview_modal(
                         self, &theme, _window, cx,
                     ))
+                    .children(self.chat_msg_search_overlay(&theme, _window, cx))
+                    .children(self.chat_msg_search_target_banner(&theme))
                     .children(copy_toast),
             )
     }

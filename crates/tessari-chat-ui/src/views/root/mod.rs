@@ -334,6 +334,11 @@ pub struct RootView {
     pub(crate) tasks_timer_started: bool,
     pub(crate) prompt_history: tessari_chat_core::chats::history::PromptHistory,
     pub(crate) revert_tracker: tessari_chat_core::chats::revert::RevertTracker,
+    pub(crate) chat_msg_search_open: bool,
+    pub(crate) chat_msg_search_input: gpui::Entity<gpui_component::input::InputState>,
+    pub(crate) chat_msg_search_all_chats: bool,
+    pub(crate) chat_msg_search_hits: Vec<super::chat_msg_search::ChatMsgSearchItem>,
+    pub(crate) chat_msg_search_target: Option<tessari_chat_types::MessageId>,
     pub(crate) draft_stash: tessari_chat_core::chats::draft::DraftStash,
     pub(crate) pending_composer_apply: Option<String>,
     pub(crate) staged_revert_queue_ids:

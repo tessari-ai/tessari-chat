@@ -1,6 +1,7 @@
 //! Window views: sidebar rail, conversation surface, models, composer-first empty state.
 
 pub(crate) mod chat_chrome;
+mod chat_msg_search;
 mod chat_tree;
 mod cloud_actions;
 #[cfg(test)]
@@ -140,6 +141,8 @@ mod w6_paste_more_tests;
 mod w7_duration_tests;
 #[cfg(test)]
 mod w7_project_row_tests;
+#[cfg(test)]
+mod w8e6_search_tests;
 mod widgets;
 
 pub use compaction::{estimate_context_tokens, CompactChatReport, CompactionProgressEvent};
