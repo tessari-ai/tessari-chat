@@ -130,6 +130,9 @@ impl RootView {
                             .debug_selector(|| "chat-msg-search-input".to_string())
                             .flex_1()
                             .min_w_0()
+                            .px_2()
+                            .rounded(px(theme.radius_interactive))
+                            .bg(t.surface_hover)
                             .child(
                                 Input::new(&self.chat_msg_search_input)
                                     .appearance(false)
