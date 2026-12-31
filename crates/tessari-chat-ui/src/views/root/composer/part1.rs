@@ -63,6 +63,23 @@ pub(crate) fn composer_bar(
                 this.handle_palette_enter(window, cx);
             }
         }))
+        .capture_action(
+            cx.listener(|this, _: &gpui_component::input::Paste, window, cx| {
+                let Some(clip) = cx.read_from_clipboard().and_then(|item| item.text()) else {
+                    return;
+                };
+                if crate::paste_block::model::PasteBlockModel::is_large_paste(&clip) {
+                    let current = this.composer.read(cx).value().to_string();
+                    let pos = this.composer.read(cx).cursor().min(current.len());
+                    let (updated, _) = this
+                        .paste_model
+                        .insert_token_for_span(&current, pos, pos, &clip);
+                    cx.stop_propagation();
+                    this.set_composer_text_guarded(&updated, window, cx);
+                    cx.notify();
+                }
+            }),
+        )
         .child(folder_bar(this, current_chat.as_ref(), theme, cx))
         .children((!this.state.draft_attachments.is_empty()).then(|| {
             h_flex()
@@ -77,6 +94,7 @@ pub(crate) fn composer_bar(
                         .map(|path| staged_attachment_card(path, theme, cx).into_any_element()),
                 )
         }))
+        .children(this.paste_chip_ui(theme, cx))
         .child(
             h_flex()
                 .relative()

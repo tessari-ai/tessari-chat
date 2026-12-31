@@ -94,8 +94,8 @@ fn mcp_settings_rail_item_exists_empty_state_shown_and_more_stays_four(cx: &mut 
     );
     assert_eq!(
         crate::app::sidebar_more_nav().len(),
-        5,
-        "More flyout has 5 items"
+        4,
+        "More flyout has 4 items (C18)"
     );
     assert!(
         vtc.debug_bounds("mcp-empty-state").is_some(),

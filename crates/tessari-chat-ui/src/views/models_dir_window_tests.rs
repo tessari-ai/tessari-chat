@@ -54,8 +54,8 @@ fn models_dir_screen_set_save_reopen_reset_and_refusals(cx: &mut TestAppContext)
     );
     assert_eq!(
         crate::app::sidebar_more_nav().len(),
-        5,
-        "More flyout has 5 items"
+        4,
+        "More flyout has 4 items (C18)"
     );
     assert!(
         vtc.debug_bounds("models-dir-current").is_some(),

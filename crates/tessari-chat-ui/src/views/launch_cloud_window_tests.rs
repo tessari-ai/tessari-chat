@@ -179,7 +179,7 @@ fn launch_click_cloud_tab_hides_local_controls_and_shows_cloud_panel_and_egress(
 
 #[gpui::test]
 fn launch_more_flyout_has_five_items_including_providers() {
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }
 
 #[gpui::test]

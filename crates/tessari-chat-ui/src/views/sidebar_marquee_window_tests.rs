@@ -146,8 +146,8 @@ fn sidebar_marquee_window_hover_advances_offset_without_row_or_sibling_shift(
     );
     assert_eq!(
         crate::app::sidebar_more_nav().len(),
-        5,
-        "More flyout has 5 items"
+        4,
+        "More flyout has 4 items (C18)"
     );
 }
 
@@ -188,5 +188,5 @@ fn sidebar_marquee_window_short_title_static_and_click_switches_chat(cx: &mut Te
         Some(aid),
         "clicking hovered row still selects chat"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }

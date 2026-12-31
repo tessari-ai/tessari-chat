@@ -2,6 +2,22 @@
 
 use super::*;
 
+/// Records per-request cumulative usage without summing duplicate frames:
+/// the last non-zero report wins; zero reports never erase a real report.
+pub(crate) fn accumulate_round_usage(
+    prompt_tokens: &mut u64,
+    completion_tokens: &mut u64,
+    round_prompt: u64,
+    round_completion: u64,
+) {
+    if round_prompt > 0 {
+        *prompt_tokens = round_prompt;
+    }
+    if round_completion > 0 {
+        *completion_tokens = round_completion;
+    }
+}
+
 pub(crate) async fn stream_round(
     engine: &Arc<dyn Engine>,
     request: ChatRequest,
@@ -89,13 +105,19 @@ pub(crate) async fn stream_round(
                 completion_tokens: round_completion,
                 reasoning_tokens: round_reasoning,
             }) => {
-                prompt_tokens = prompt_tokens.saturating_add(round_prompt);
-                completion_tokens = completion_tokens.saturating_add(round_completion);
-                send(Ok(StreamEvent::Usage {
-                    prompt_tokens: round_prompt,
-                    completion_tokens: round_completion,
-                    reasoning_tokens: round_reasoning,
-                }));
+                accumulate_round_usage(
+                    &mut prompt_tokens,
+                    &mut completion_tokens,
+                    round_prompt,
+                    round_completion,
+                );
+                if round_prompt > 0 {
+                    send(Ok(StreamEvent::Usage {
+                        prompt_tokens: round_prompt,
+                        completion_tokens: round_completion,
+                        reasoning_tokens: round_reasoning,
+                    }));
+                }
             }
             Ok(EngineEvent::Done) => break,
             Ok(EngineEvent::ToolDraft {

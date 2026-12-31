@@ -1,4 +1,4 @@
-//! Validation and behavior tests for the reduced 4-rule BGV hook fixture.
+//! Validation and behavior tests for the lean BGV hook fixture (4 core + 3 context rules).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,7 +12,7 @@ use super::hook_test_support::{write_file, TempDir};
 
 const RULES_JSON: &str = include_str!("test_fixtures/bgv_tessari_hooks.json");
 const CASES_JSON: &str = include_str!("test_fixtures/bgv_tessari_hook_cases.json");
-const EXPECTED_RULES: usize = 4;
+const EXPECTED_RULES: usize = 7;
 const MAX_ALLOWED_RULES: usize = 8;
 const BASELINE_PATHS: [&str; 4] = [
     ".bgv/05_project_profile.md",
@@ -140,14 +140,11 @@ fn pg6_bgv_fixture_parses_cleanly_with_expected_budget_and_unique_ids() {
         HookEvent::SessionStart,
         HookEvent::UserPromptSubmit,
         HookEvent::PreToolUse,
+        HookEvent::PostToolUse,
     ] {
         assert!(rules.iter().any(|r| r.event == ev), "event {ev:?} present");
     }
-    for ev in [
-        HookEvent::PostToolUse,
-        HookEvent::PreCompact,
-        HookEvent::Stop,
-    ] {
+    for ev in [HookEvent::PreCompact, HookEvent::Stop] {
         assert!(
             !rules.iter().any(|r| r.event == ev),
             "reduced pack emits no {ev:?} fan-out rules"

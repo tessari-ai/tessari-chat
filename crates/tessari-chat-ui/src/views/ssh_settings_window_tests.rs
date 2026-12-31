@@ -151,10 +151,10 @@ fn sh4_window_ssh_settings_rail_empty_state_config_tab_add_and_dedupe(cx: &mut T
     );
 
     let nav = crate::app::sidebar_more_nav();
-    assert_eq!(nav.len(), 5);
+    assert_eq!(nav.len(), 4);
     assert_eq!(
         nav.iter().map(|(_, l, _)| *l).collect::<Vec<_>>(),
-        vec!["Chats", "Engines", "Skills", "Server", "Providers"]
+        vec!["Engines", "Skills", "Server", "Providers"]
     );
 
     click_selector(vtc, "ssh-add-host-btn");

@@ -144,6 +144,7 @@ impl JobRecord {
     }
 }
 
+pub mod argv;
 mod ext;
 pub struct JobRegistry {
     inner: Mutex<Vec<JobRecord>>,
@@ -182,6 +183,21 @@ impl JobRegistry {
             .iter()
             .filter(|j| j.owner.as_deref() == owner && !j.status.is_terminal())
             .count()
+    }
+
+    /// Snapshot of terminal jobs `(id, status, detail)` owned by `owner` (chat session id).
+    pub fn terminal_jobs_snapshot_for_owner(&self, owner: &str) -> Vec<(String, String, String)> {
+        self.lock()
+            .iter()
+            .filter(|j| j.status.is_terminal() && j.owner.as_deref() == Some(owner))
+            .map(|j| {
+                (
+                    j.id.clone(),
+                    j.status.as_str().to_string(),
+                    j.detail.clone().unwrap_or_default(),
+                )
+            })
+            .collect()
     }
 
     pub fn contains(&self, id: &str) -> bool {

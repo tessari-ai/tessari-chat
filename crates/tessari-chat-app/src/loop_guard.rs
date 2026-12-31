@@ -341,7 +341,7 @@ pub(crate) const AUTO_TURN_TOOL_BUDGET: usize = 13;
 
 /// Core tools are never starved by prompt keyword scoring: users expect file and
 /// shell tools (and basic skill/todo helpers) to stay callable on any task.
-pub(crate) const FOCUS_CORE: [&str; 9] = [
+pub(crate) const FOCUS_CORE: [&str; 10] = [
     "read",
     "write",
     "edit",
@@ -351,6 +351,7 @@ pub(crate) const FOCUS_CORE: [&str; 9] = [
     "skill",
     "todo_write",
     "read_skill_ref",
+    "read_image",
 ];
 
 pub(crate) fn focus_tools_for_turn(mode: ComposerMode, prompt: &str) -> Vec<ToolSpec> {
@@ -360,6 +361,7 @@ pub(crate) fn focus_tools_for_turn(mode: ComposerMode, prompt: &str) -> Vec<Tool
     }
     let lower = prompt.to_ascii_lowercase();
     let mut core: Vec<ToolSpec> = Vec::new();
+    let mut explicit_named: Vec<ToolSpec> = Vec::new();
     let mut extras: Vec<(usize, ToolSpec, u32)> = Vec::new();
     for (idx, spec) in pool.into_iter().enumerate() {
         if FOCUS_CORE.contains(&spec.name.as_str()) {
@@ -372,7 +374,8 @@ pub(crate) fn focus_tools_for_turn(mode: ComposerMode, prompt: &str) -> Vec<Tool
         } else {
             4
         };
-        if lower.contains(&spec.name.to_ascii_lowercase()) {
+        let is_explicit = lower.contains(&spec.name.to_ascii_lowercase());
+        if is_explicit {
             score = score.saturating_add(100);
         }
         for kw in focus_keywords::focus_keywords(&spec.name) {
@@ -380,9 +383,15 @@ pub(crate) fn focus_tools_for_turn(mode: ComposerMode, prompt: &str) -> Vec<Tool
                 score = score.saturating_add(30);
             }
         }
-        extras.push((idx, spec, score));
+        if is_explicit {
+            // Explicitly named tools in user prompt are never starved by filler budget slots.
+            explicit_named.push(spec);
+        } else {
+            extras.push((idx, spec, score));
+        }
     }
     extras.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
+    core.extend(explicit_named);
     let extra_budget = AUTO_TURN_TOOL_BUDGET.saturating_sub(core.len());
     for (_, spec, _) in extras.into_iter().take(extra_budget) {
         core.push(spec);

@@ -110,7 +110,7 @@ impl ModelDiscovery {
     pub fn scan(&self) -> Vec<DiscoveredModel> {
         let mut found = Vec::new();
         for (root, source) in &self.roots {
-            collect_models(root, *source, &mut found);
+            collect_models(root, *source, &mut found, root);
         }
         found.sort_by(|a, b| a.name.cmp(&b.name));
         found
@@ -130,7 +130,12 @@ pub fn dedup_discovered_models(items: Vec<DiscoveredModel>) -> Vec<DiscoveredMod
     out
 }
 
-fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel>) {
+fn collect_models(
+    dir: &Path,
+    source: ModelSource,
+    out: &mut Vec<DiscoveredModel>,
+    scan_root: &Path,
+) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -151,7 +156,12 @@ fn collect_models(dir: &Path, source: ModelSource, out: &mut Vec<DiscoveredModel
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect_models(&path, source, out);
+            // Media model sections (`models/media/...`) belong to Media Studio,
+            // never to chat model discovery (local rule R-007).
+            if dir == scan_root && path.file_name().is_some_and(|name| name == "media") {
+                continue;
+            }
+            collect_models(&path, source, out, scan_root);
         } else if is_model_file(&path) {
             let name = path
                 .file_stem()
@@ -201,6 +211,10 @@ fn is_model_file(path: &Path) -> bool {
         })
         .unwrap_or(false)
 }
+
+#[cfg(test)]
+#[path = "models_discovery/scoped_tests.rs"]
+mod scoped_tests;
 
 #[cfg(test)]
 mod tests {

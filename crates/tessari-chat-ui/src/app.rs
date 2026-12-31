@@ -210,6 +210,20 @@ pub struct AppState {
     /// W-X5 notice: the last prompt used this percent of the window and the
     /// configured action fired (or is offered).
     pub context_notice: Option<(u8, crate::app_settings::ContextFillAction)>,
+    /// Estimated context tokens right after compaction until fresh provider usage arrives.
+    pub compacted_context_estimate: Option<u64>,
+    /// Percent full before the latest compaction (for before/after banner copy).
+    pub last_compaction_before_pct: Option<u8>,
+    /// True while auto-compaction summary is running inside a model turn stream.
+    pub auto_compact_in_flight: bool,
+    /// Latest todo checklist of the currently selected chat (persists after turn end).
+    pub chat_tasks: Vec<TaskItem>,
+    pub tasks_load_epoch: std::collections::HashMap<ChatId, u64>,
+    pub todo_expanded_rows: std::collections::BTreeSet<usize>,
+    /// Per-chat cached todo checklists so switching chats shows each chat's list.
+    pub tasks_by_chat: std::collections::HashMap<ChatId, Vec<TaskItem>>,
+    /// Whether the floating todo-list popover is open.
+    pub tasks_popover_open: bool,
     /// Context window of the active engine, when known (top bar capacity).
     pub context_window: Option<u64>,
     /// Last usage report (prompt, completion) for the top bar context figure.
@@ -513,7 +527,7 @@ pub struct ToolApprovalRequest {
 }
 
 /// One task of the live checklist published via the todo_write tool.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TaskItem {
     /// Task text.
     pub content: String,
@@ -702,6 +716,11 @@ pub enum Message {
     McpStatusNotice(Option<String>),
     /// Sets or clears the local disabled-skill notice bar text.
     SkillStatusNotice(Option<String>),
+    /// Steered texts consumed by store step boundary; UI removes them from pending `send_queue`.
+    SteeredQueueTexts {
+        chat_id: tessari_chat_types::ChatId,
+        texts: Vec<String>,
+    },
     /// The app settings row arrived from storage.
     AppSettingsLoaded(crate::app_settings::AppSettings),
     /// The app settings row changed (already persisted by the view).
@@ -893,6 +912,8 @@ pub enum Message {
         /// The configured action.
         action: crate::app_settings::ContextFillAction,
     },
+    /// Automatic compaction lifecycle event from the store stream.
+    CompactionStatus(crate::views::compaction::CompactionProgressEvent),
     /// Assistant reply started streaming.
     ReplyStarted,
     /// Next chunk of the assistant reply.
@@ -959,6 +980,21 @@ pub enum Message {
     },
     /// The model published the live task checklist.
     TodoList(Vec<TaskItem>),
+    /// Toggle the floating todo-list popover open/closed.
+    ToggleTasksPopover,
+    ToggleTodoRowExpanded(usize),
+    /// Close the floating todo-list popover.
+    CloseTasksPopover,
+    /// Persisted checklist loaded for `chat_id` (ignored for `chat_tasks` if chat switched).
+    ChatTasksLoaded {
+        chat_id: ChatId,
+        tasks: Vec<TaskItem>,
+        load_epoch: u64,
+    },
+    TodoListForChat {
+        chat_id: ChatId,
+        tasks: Vec<TaskItem>,
+    },
     /// Assistant reply finished.
     ReplyFinished,
     /// An operation failed; the message is user-facing.
@@ -1005,30 +1041,77 @@ impl AppState {
     /// prompt / local estimate before first usage). Never mixes cumulative
     /// multi-round completion tokens into occupancy. Shared by bottom meter,
     /// top bar and Monitor context card.
+    /// Consistent context meter label and bar-fill percent (label and % share `used`).
+    pub fn context_meter_view(&self) -> Option<(String, u64)> {
+        let window = self.context_window.filter(|w| *w > 0)?;
+        let (used, estimated) = self.context_occupancy()?;
+        let (label, _pct, bar_pct) =
+            crate::views::stats::context_meter_label(used, window, estimated);
+        Some((label, bar_pct))
+    }
+
     pub fn context_occupancy(&self) -> Option<(u64, bool)> {
         self.context_window.filter(|w| *w > 0)?;
+        if let Some(est) = self.compacted_context_estimate {
+            return Some((est, true));
+        }
         Some(if let Some(reply) = self.streaming.as_ref() {
             if reply.prompt_tokens > 0 {
                 (reply.prompt_tokens, false)
-            } else if self.session_tokens.0 > 0 {
-                (self.session_tokens.0, false)
             } else {
                 let est = crate::tool_blocks::live::estimate_tokens(&reply.text)
                     .saturating_add(crate::tool_blocks::live::estimate_tokens(&reply.reasoning))
                     .max(1);
-                (est, true)
+                let anchor = self
+                    .last_usage
+                    .map(|(p, _)| p)
+                    .unwrap_or(0)
+                    .max(self.session_tokens.0);
+                (anchor.saturating_add(est).max(1), true)
             }
         } else if let Some((p, _)) = self.last_usage {
             (p, false)
         } else {
-            (self.session_tokens.0.max(1), self.session_tokens.0 == 0)
+            (self.session_tokens.0.max(1), true)
         })
     }
 
     /// Applies a transition (deterministic, testable without a renderer).
+    pub fn begin_tasks_load(&mut self, chat_id: ChatId) -> u64 {
+        let entry = self.tasks_load_epoch.entry(chat_id).or_insert(0);
+        *entry = entry.saturating_add(1);
+        *entry
+    }
+
+    fn apply_todo_list_for_chat(&mut self, explicit_chat: Option<ChatId>, tasks: Vec<TaskItem>) {
+        if let Some(reply) = &mut self.streaming {
+            reply.tasks = tasks.clone();
+        }
+        let target = explicit_chat.or(self.current);
+        if let Some(id) = target {
+            self.tasks_by_chat.insert(id, tasks.clone());
+            self.begin_tasks_load(id);
+            if self.current == Some(id) {
+                self.chat_tasks = tasks;
+            }
+        } else {
+            self.chat_tasks = tasks;
+        }
+    }
+
     pub fn update(&mut self, message: Message) {
         match message {
-            Message::ChatsLoaded(chats) => {
+            Message::ChatsLoaded(mut chats) => {
+                // An async `load_chats` started before a new turn/compaction may
+                // land AFTER newer `ChatUpserted` rows; never let an older snapshot
+                // with fewer messages clobber the newer in-memory chat (CB-09).
+                for incoming in &mut chats {
+                    if let Some(existing) = self.chats.iter().find(|c| c.id() == incoming.id()) {
+                        if existing.messages().len() > incoming.messages().len() {
+                            *incoming = existing.clone();
+                        }
+                    }
+                }
                 self.chats = chats;
                 self.chats_loaded = true;
             }
@@ -1036,11 +1119,19 @@ impl AppState {
                 self.current = Some(id);
                 self.session_tokens = (0, 0);
                 self.last_reply_stats = None;
+                self.compacted_context_estimate = None;
+                self.last_compaction_before_pct = None;
+                self.chat_tasks = self.tasks_by_chat.get(&id).cloned().unwrap_or_default();
+                self.tasks_popover_open = false;
             }
             Message::NewChat => {
                 self.current = None;
                 self.session_tokens = (0, 0);
                 self.last_reply_stats = None;
+                self.compacted_context_estimate = None;
+                self.last_compaction_before_pct = None;
+                self.chat_tasks = Vec::new();
+                self.tasks_popover_open = false;
             }
             Message::DraftChanged(draft) => self.draft = draft,
             Message::UserQuestionReceived(prompt) => {
@@ -1079,6 +1170,7 @@ impl AppState {
             Message::McpPage(msg) => self.mcp.update(msg),
             Message::McpStatusNotice(notice) => self.mcp_status_notice = notice,
             Message::SkillStatusNotice(notice) => self.skill_status_notice = notice,
+            Message::SteeredQueueTexts { .. } => {}
             Message::AppSettingsLoaded(settings) => {
                 self.app_settings = settings;
             }
@@ -1183,6 +1275,8 @@ impl AppState {
             Message::ModelLoadStarted(path) => {
                 self.loaded_model_path = Some(path.clone());
                 self.context_notice = None;
+                self.compacted_context_estimate = None;
+                self.last_compaction_before_pct = None;
                 self.loading_model = Some(
                     std::path::Path::new(&path)
                         .file_stem()
@@ -1212,11 +1306,35 @@ impl AppState {
                 self.streaming = None;
                 self.loaded_model_path = None;
                 self.context_notice = None;
+                self.compacted_context_estimate = None;
+                self.last_compaction_before_pct = None;
+                self.auto_compact_in_flight = false;
             }
             Message::ContextWindow(window) => self.context_window = window,
             Message::ContextFill { used_pct, action } => {
                 self.context_notice = Some((used_pct, action));
             }
+            Message::CompactionStatus(status) => match status {
+                crate::views::compaction::CompactionProgressEvent::Started { .. } => {
+                    self.auto_compact_in_flight = true;
+                }
+                crate::views::compaction::CompactionProgressEvent::Completed {
+                    before_used_pct,
+                    after_used_pct,
+                    after_tokens_est,
+                } => {
+                    self.auto_compact_in_flight = false;
+                    self.last_compaction_before_pct = Some(before_used_pct);
+                    self.compacted_context_estimate = Some(after_tokens_est);
+                    self.context_notice = Some((
+                        after_used_pct,
+                        crate::app_settings::ContextFillAction::CompactHistory,
+                    ));
+                }
+                crate::views::compaction::CompactionProgressEvent::Failed { .. } => {
+                    self.auto_compact_in_flight = false;
+                }
+            },
             Message::ChatUpserted(chat) => {
                 let id = chat.id();
                 self.chats.retain(|existing| existing.id() != id);
@@ -1659,8 +1777,33 @@ impl AppState {
                 self.pending_approvals.retain(|request| request.id != id);
             }
             Message::TodoList(tasks) => {
-                if let Some(reply) = &mut self.streaming {
-                    reply.tasks = tasks;
+                self.apply_todo_list_for_chat(None, tasks);
+            }
+            Message::TodoListForChat { chat_id, tasks } => {
+                self.apply_todo_list_for_chat(Some(chat_id), tasks);
+            }
+            Message::ToggleTodoRowExpanded(idx) => {
+                if !self.todo_expanded_rows.remove(&idx) {
+                    self.todo_expanded_rows.insert(idx);
+                }
+            }
+            Message::ToggleTasksPopover => {
+                self.tasks_popover_open = !self.tasks_popover_open;
+            }
+            Message::CloseTasksPopover => {
+                self.tasks_popover_open = false;
+            }
+            Message::ChatTasksLoaded {
+                chat_id,
+                tasks,
+                load_epoch,
+            } => {
+                let current_epoch = self.tasks_load_epoch.get(&chat_id).copied().unwrap_or(0);
+                if load_epoch >= current_epoch {
+                    self.tasks_by_chat.insert(chat_id, tasks.clone());
+                    if self.current == Some(chat_id) {
+                        self.chat_tasks = tasks;
+                    }
                 }
             }
             Message::ReplyUsage {
@@ -1669,7 +1812,9 @@ impl AppState {
                 reasoning_tokens,
             } => {
                 if let Some(reply) = &mut self.streaming {
-                    reply.prompt_tokens = prompt_tokens;
+                    if prompt_tokens > 0 {
+                        reply.prompt_tokens = prompt_tokens;
+                    }
                     reply.reported_completion_tokens = reply
                         .reported_completion_tokens
                         .saturating_add(completion_tokens);
@@ -1681,13 +1826,22 @@ impl AppState {
                     reply.round_reasoning_base_bytes = reply.reasoning.len();
                     recalc_live_tokens(reply);
                 }
-                self.last_usage = Some((prompt_tokens, completion_tokens));
+                if prompt_tokens > 0 {
+                    self.last_usage = Some((prompt_tokens, completion_tokens));
+                    self.compacted_context_estimate = None;
+                }
                 // Prompt tokens are RE-SENT every agent round, so summing
                 // them inflates "this chat" into the thousands; the context
                 // size is the LATEST prompt, while generated tokens (incl.
-                // reasoning) genuinely accumulate.
+                // reasoning) genuinely accumulate. Zero-prompt usage frames
+                // never overwrite a real prompt size or post-compact estimate.
+                let next_prompt = if prompt_tokens > 0 {
+                    prompt_tokens
+                } else {
+                    self.session_tokens.0
+                };
                 self.session_tokens = (
-                    prompt_tokens,
+                    next_prompt,
                     self.session_tokens.1.saturating_add(completion_tokens),
                 );
             }
@@ -1772,9 +1926,8 @@ pub fn sidebar_primary_nav() -> [(NavSection, &'static str, &'static str); 4] {
 }
 
 /// Sections moved under the bottom bar `More` popup menu.
-pub fn sidebar_more_nav() -> [(NavSection, &'static str, &'static str); 5] {
+pub fn sidebar_more_nav() -> [(NavSection, &'static str, &'static str); 4] {
     [
-        (NavSection::Chats, "Chats", "\u{25a4}"),
         (NavSection::Engines, "Engines", "\u{25a3}"),
         (NavSection::Skills, "Skills", "\u{2692}"),
         (NavSection::Server, "Server", "\u{25a5}"),
@@ -2345,7 +2498,6 @@ mod tests {
         assert_eq!(
             more.map(|(s, _, _)| s),
             [
-                NavSection::Chats,
                 NavSection::Engines,
                 NavSection::Skills,
                 NavSection::Server,
@@ -2354,7 +2506,7 @@ mod tests {
         );
         assert_eq!(
             more.map(|(_, label, _)| label),
-            ["Chats", "Engines", "Skills", "Server", "Providers"]
+            ["Engines", "Skills", "Server", "Providers"]
         );
 
         let mut state = AppState::default();
@@ -2481,5 +2633,70 @@ mod tests {
             32,
             "zero is not a usable context size"
         );
+    }
+
+    #[test]
+    fn stale_chats_loaded_never_drops_newer_compaction_user_rows() {
+        use std::time::{Duration, SystemTime};
+        let mut state = AppState::default();
+        let mut stale = chat("compaction stale guard");
+        let cid = stale.id();
+        let m1 = tessari_chat_core::chats::ChatMessage::new(
+            tessari_chat_types::MessageId::new(),
+            cid,
+            Role::Assistant,
+            "first",
+            SystemTime::now(),
+        )
+        .unwrap_or_else(|e| panic!("m1: {e}"));
+        stale.append(m1, SystemTime::now());
+        let mut fresh = stale.clone();
+        let m2 = tessari_chat_core::chats::ChatMessage::new(
+            tessari_chat_types::MessageId::new(),
+            cid,
+            Role::User,
+            "/compact",
+            SystemTime::now() + Duration::from_millis(5),
+        )
+        .unwrap_or_else(|e| panic!("m2: {e}"));
+        fresh.append(m2, SystemTime::now());
+        state.chats = vec![fresh];
+        state.update(Message::ChatsLoaded(vec![stale]));
+        assert_eq!(
+            state.chats[0].messages().len(),
+            2,
+            "stale snapshot must not drop newer rows"
+        );
+    }
+
+    #[test]
+    fn zero_prompt_usage_after_compaction_keeps_estimate_and_last_usage() {
+        let mut state = AppState {
+            context_window: Some(1_048_576),
+            ..Default::default()
+        };
+        state.update(Message::ReplyUsage {
+            prompt_tokens: 850_000,
+            completion_tokens: 100,
+            reasoning_tokens: 10,
+        });
+        assert_eq!(state.last_usage, Some((850_000, 100)));
+        state.update(Message::CompactionStatus(
+            crate::views::compaction::CompactionProgressEvent::Completed {
+                before_used_pct: 81,
+                after_used_pct: 3,
+                after_tokens_est: 31_000,
+            },
+        ));
+        assert_eq!(state.context_occupancy(), Some((31_000, true)));
+        state.update(Message::ReplyUsage {
+            prompt_tokens: 0,
+            completion_tokens: 5,
+            reasoning_tokens: 0,
+        });
+        assert_eq!(state.compacted_context_estimate, Some(31_000));
+        assert_eq!(state.last_usage, Some((850_000, 100)));
+        assert_eq!(state.session_tokens.0, 850_000);
+        assert_eq!(state.context_occupancy(), Some((31_000, true)));
     }
 }

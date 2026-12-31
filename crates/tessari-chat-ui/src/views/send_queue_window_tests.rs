@@ -194,7 +194,7 @@ fn mq2_window_switch_chat_during_busy_never_sends_into_wrong_chat(cx: &mut TestA
 }
 
 #[gpui::test]
-fn mq4_window_stream_error_pauses_queue_until_explicit_action(cx: &mut TestAppContext) {
+fn mq4_window_stream_error_advances_next_queued_per_operator_rule(cx: &mut TestAppContext) {
     let chat = sample_chat(1);
     let cid = chat.id();
     let store0 = QueueWindowStore::new(chat);
@@ -220,39 +220,23 @@ fn mq4_window_stream_error_pauses_queue_until_explicit_action(cx: &mut TestAppCo
     );
 
     store.fail_turn(0, "backend unavailable");
-    vtc.run_until_parked();
-    draw_now(vtc);
-    assert_eq!(
-        store.sent_log().len(),
-        1,
-        "error turn must NOT auto-fire queued prompts into failing backend: {:?}",
-        store.sent_log()
-    );
-    assert_eq!(view.read_with(vtc, |v, _| v.send_queue.len(cid)), 2);
+    for _ in 0..8 {
+        vtc.run_until_parked();
+        draw_now(vtc);
+    }
 
-    // Explicit user action `Send all` resumes and dispatches err-queued-1.
-    let ids: Vec<u64> = view.read_with(vtc, |v, _| {
-        v.send_queue.items(cid).iter().map(|i| i.id).collect()
-    });
-    view.update(vtc, |v, cx| {
-        v.queue_item_action(crate::send_queue::QueueActionKind::SendAll, ids[0], cx)
-    });
-    vtc.run_until_parked();
-    draw_now(vtc);
-    assert_eq!(
-        store.sent_log().last().map(|x| x.1.as_str()),
-        Some("err-queued-1")
+    // Operator contract 2026-12-31: turn stop/error does NOT leave queue hanging on
+    // stop message — next queued item is taken. Only explicit human Stop pauses queue.
+    let log = store.sent_log();
+    assert!(
+        log.iter().any(|(_, s)| s == "err-queued-1"),
+        "next queued item must be taken from queue after stop/error: {log:?}"
     );
-    store.close_turn(1, "ok1");
-    vtc.run_until_parked();
-    draw_now(vtc);
-    assert_eq!(
-        store.sent_log().last().map(|x| x.1.as_str()),
-        Some("err-queued-2")
+    assert_ne!(
+        view.read_with(vtc, |v, _| v.send_queue.mode(cid)),
+        crate::send_queue::DrainMode::Paused,
+        "queue is not left Paused on non-user stop/error"
     );
-    store.close_turn(2, "ok2");
-    vtc.run_until_parked();
-    draw_now(vtc);
 }
 
 #[gpui::test]

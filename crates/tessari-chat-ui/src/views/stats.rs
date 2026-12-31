@@ -114,6 +114,24 @@ pub(super) fn context_label(k: u32) -> String {
     format_context_tokens(tokens)
 }
 
+/// Meter label plus bar-fill percent (bar capped at 100, label percent rounded consistently with tokens).
+pub(crate) fn context_meter_label(used: u64, window: u64, estimated: bool) -> (String, u64, u64) {
+    let w = window.max(1);
+    let raw = (u128::from(used).saturating_mul(100) + u128::from(w) / 2) / u128::from(w);
+    let pct = u64::try_from(raw).unwrap_or(u64::MAX);
+    let bar_pct = pct.min(100);
+    let used_str = if estimated {
+        format!("~{}", format_context_tokens(used))
+    } else {
+        format_context_tokens(used)
+    };
+    let label = format!(
+        "Context: {used_str} / {} ({pct}%)",
+        format_context_tokens(window)
+    );
+    (label, pct, bar_pct)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{format_count, format_elapsed};

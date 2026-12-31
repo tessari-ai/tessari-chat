@@ -74,9 +74,9 @@ pub fn expected_bottom_nav_height_px(t: &Theme) -> f32 {
     5.0 * bottom_row_height_px(t) + 4.0 * menu_container_gap_px(t)
 }
 
-/// Expected height of the 5-item `More` card including 1px borders in pixels.
+/// Expected height of the 4-item `More` card (without Chats, C18) including 1px borders in pixels.
 pub fn expected_more_card_height_px(t: &Theme) -> f32 {
-    5.0 * more_row_height_px(t) + 4.0 * card_gap_px(t) + 2.0 * outer_inset_px(t) + 2.0
+    4.0 * more_row_height_px(t) + 3.0 * card_gap_px(t) + 2.0 * outer_inset_px(t) + 2.0
 }
 
 /// Non-color font weight for selected vs unselected menu rows (`R-003`).

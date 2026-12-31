@@ -73,7 +73,7 @@ fn mc3_window_more_open_5_items_centered_geometry_and_viewport(cx: &mut TestAppC
         view.read_with(vtc, |v, _| v.state.sidebar_more_open),
         "More opened by click"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 
     let bar = bounds_for(vtc, "bottom-nav-bar");
     let bar_h = f32::from(bar.size.height);
@@ -92,7 +92,7 @@ fn mc3_window_more_open_5_items_centered_geometry_and_viewport(cx: &mut TestAppC
     let pop_h = f32::from(pop.size.height);
     assert!(
         (f32::from(pop.size.height) - expected_more_card_height_px(&t)).abs() < 1.0,
-        "5-item More card height {pop_h} == helper {} (expected 186px)",
+        "4-item More card height {pop_h} == helper {} (expected 150px)",
         expected_more_card_height_px(&t)
     );
     let trig_b = bounds_for(vtc, "bottom-nav-more");
@@ -245,7 +245,7 @@ fn mc3_window_all_five_more_items_click_navigates_exactly_and_closes(cx: &mut Te
             vtc.debug_bounds("sidebar-more-menu").is_none(),
             "popup unmounted after click"
         );
-        assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+        assert_eq!(crate::app::sidebar_more_nav().len(), 4);
     }
 }
 
@@ -317,7 +317,7 @@ fn mc3_window_compact_trigger_dismissal_paths_and_narrow_viewport(cx: &mut TestA
         x0 >= 0.0 && y0 >= 0.0 && x1 <= 760.0 && y1 <= 640.0,
         "narrow viewport popup inside: {x0}..{x1} x {y0}..{y1}"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
     for (_s, label, _i) in crate::app::sidebar_more_nav() {
         let r = bounds_for(vtc, &format!("more-item-{label}"));
         let h = f32::from(r.size.height);

@@ -46,6 +46,25 @@ struct AnthDelta {
 struct AnthUsageRaw {
     input_tokens: Option<u64>,
     output_tokens: Option<u64>,
+    cache_read_input_tokens: Option<u64>,
+    cache_creation_input_tokens: Option<u64>,
+}
+
+/// Anthropic `input_tokens` excludes prompt-cache reads/writes; true prompt size
+/// is uncached + cache_read + cache_creation so context meter/hooks stay truthful.
+fn anth_total_input_tokens(u: &AnthUsageRaw) -> Option<u64> {
+    if u.input_tokens.is_none()
+        && u.cache_read_input_tokens.is_none()
+        && u.cache_creation_input_tokens.is_none()
+    {
+        return None;
+    }
+    Some(
+        u.input_tokens
+            .unwrap_or(0)
+            .saturating_add(u.cache_read_input_tokens.unwrap_or(0))
+            .saturating_add(u.cache_creation_input_tokens.unwrap_or(0)),
+    )
 }
 
 #[derive(Deserialize)]
@@ -158,8 +177,8 @@ impl AnthStreamDecoder {
             "message_start" => {
                 if let Some(msg) = frame.message {
                     if let Some(u) = msg.usage {
-                        if let Some(it) = u.input_tokens {
-                            self.input_tokens = it;
+                        if let Some(total) = anth_total_input_tokens(&u) {
+                            self.input_tokens = total;
                         }
                         if let Some(ot) = u.output_tokens {
                             self.output_tokens = ot;
@@ -290,5 +309,48 @@ impl AnthStreamDecoder {
         };
         pending.push_back(Err(CoreError::Engine(msg.to_string())));
         self.failed = true;
+    }
+}
+
+#[cfg(test)]
+mod cache_usage_tests {
+    use super::*;
+
+    fn run_frames(frames: &[&str]) -> (u64, u64) {
+        let mut dec = AnthStreamDecoder::new();
+        let mut pending = VecDeque::new();
+        for f in frames {
+            dec.push(&mut pending, f, "");
+        }
+        for item in pending.drain(..) {
+            if let Ok(EngineEvent::Usage {
+                prompt_tokens,
+                completion_tokens,
+                ..
+            }) = item
+            {
+                return (prompt_tokens, completion_tokens);
+            }
+        }
+        panic!("Usage event not emitted");
+    }
+
+    #[test]
+    fn anth_usage_includes_cache_read_and_creation_tokens() {
+        let got = run_frames(&[
+            r#"{"type":"message_start","message":{"usage":{"input_tokens":100,"output_tokens":2,"cache_read_input_tokens":900,"cache_creation_input_tokens":50}}}"#,
+            r#"{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":20}}"#,
+            r#"{"type":"message_stop"}"#,
+        ]);
+        assert_eq!(got, (1050, 20));
+    }
+
+    #[test]
+    fn anth_usage_without_cache_fields_keeps_input_tokens() {
+        let got = run_frames(&[
+            r#"{"type":"message_start","message":{"usage":{"input_tokens":777,"output_tokens":1}}}"#,
+            r#"{"type":"message_stop"}"#,
+        ]);
+        assert_eq!(got, (777, 1));
     }
 }

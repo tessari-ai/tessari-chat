@@ -221,13 +221,13 @@ fn server_config_draft_validation_errors() {
 #[test]
 fn server_nav_more_entry_and_app_message_transitions() {
     let more = crate::app::sidebar_more_nav();
-    assert_eq!(more.len(), 5);
-    assert_eq!(more[3].0, NavSection::Server);
-    assert_eq!(more[3].1, "Server");
-    assert_eq!(more[4].0, crate::app::NavSection::CloudProviders);
-    assert_eq!(more[4].1, "Providers");
+    assert_eq!(more.len(), 4);
+    assert_eq!(more[2].0, NavSection::Server);
+    assert_eq!(more[2].1, "Server");
+    assert_eq!(more[3].0, crate::app::NavSection::CloudProviders);
+    assert_eq!(more[3].1, "Providers");
     assert!(
-        !more[3].2.is_empty() && !more[3].2.contains('\u{fe0f}'),
+        !more[2].2.is_empty() && !more[2].2.contains('\u{fe0f}'),
         "flat monochrome glyph without VS16"
     );
 

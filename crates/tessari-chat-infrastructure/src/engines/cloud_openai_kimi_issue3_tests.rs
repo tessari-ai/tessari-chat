@@ -181,3 +181,83 @@ async fn issue3_kimi_sse_reasoning_and_final_usage_emitted_once_per_round() {
         "Done emitted exactly once and last: {events:?}"
     );
 }
+
+#[test]
+fn context_meter_choice_usage_only_round_emits_real_prompt_tokens() {
+    use super::openai::StreamDecoder;
+    let mut dec = StreamDecoder::default();
+    let mut out = std::collections::VecDeque::new();
+    dec.push(
+        &mut out,
+        r#"{"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}],"usage":null}"#,
+    );
+    dec.push(
+        &mut out,
+        r#"{"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop","usage":{"prompt_tokens":694250,"completion_tokens":512,"completion_tokens_details":{"reasoning_tokens":210}}}],"usage":null}"#,
+    );
+    dec.push(&mut out, "[DONE]");
+
+    let usages: Vec<(u64, u64, u64)> = out
+        .iter()
+        .filter_map(|e| match e {
+            Ok(EngineEvent::Usage {
+                prompt_tokens,
+                completion_tokens,
+                reasoning_tokens,
+            }) => Some((*prompt_tokens, *completion_tokens, *reasoning_tokens)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        usages,
+        vec![(694250, 512, 210)],
+        "stop round carrying usage only in choice.usage with top-level null must emit real Usage"
+    );
+}
+
+#[test]
+fn context_meter_top_zero_fallback_and_dedup_and_missing_fields_safe() {
+    use super::openai::StreamDecoder;
+    let mut dec = StreamDecoder::default();
+    let mut out = std::collections::VecDeque::new();
+    dec.push(
+        &mut out,
+        r#"{"id":"c1","choices":[{"index":0,"delta":{},"finish_reason":"stop","usage":{"prompt_tokens":700100,"completion_tokens":40}}],"usage":{"prompt_tokens":0,"completion_tokens":40}}"#,
+    );
+    // Same usage snapshot repeated at top-level right after choice fallback: must dedup to one.
+    dec.push(
+        &mut out,
+        r#"{"id":"c1","choices":[],"usage":{"prompt_tokens":700100,"completion_tokens":40}}"#,
+    );
+    // Partial usage object missing prompt_tokens: must not fail whole chunk / poison stream.
+    dec.push(
+        &mut out,
+        r#"{"id":"c1","choices":[{"index":0,"delta":{"content":"x"},"finish_reason":null}],"usage":{"completion_tokens":50}}"#,
+    );
+    dec.push(&mut out, "[DONE]");
+
+    let usages: Vec<(u64, u64, u64)> = out
+        .iter()
+        .filter_map(|e| match e {
+            Ok(EngineEvent::Usage {
+                prompt_tokens,
+                completion_tokens,
+                reasoning_tokens,
+            }) => Some((*prompt_tokens, *completion_tokens, *reasoning_tokens)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        usages,
+        vec![(700100, 40, 0)],
+        "zero top-level prompt falls back to choice.usage, identical snapshots deduped"
+    );
+    assert!(
+        out.iter().all(|e| e.is_ok()),
+        "partial usage object missing prompt_tokens must not emit Err: {out:?}"
+    );
+    assert!(
+        !dec.failed,
+        "stream decoder must not fail on partial usage object"
+    );
+}

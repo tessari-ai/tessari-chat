@@ -306,7 +306,7 @@ fn context_screen(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) ->
             .text_xs()
             .text_color(t.text_secondary)
             .child(
-                "The policy is read when a reply's prompt approaches the context limit. Expansion grows the window up to the model's maximum and says so; compaction keeps the recent messages and summarizes the rest; notify-only shows a notice and waits for you.",
+                "Percent left = remaining context (20% left acts at 80% full). Compact checks between tool steps and after a reply: compaction summarizes older messages and keeps recent ones; expansion offers a doubled window on the notice; notify-only only shows a notice.",
             ),
     )
 }

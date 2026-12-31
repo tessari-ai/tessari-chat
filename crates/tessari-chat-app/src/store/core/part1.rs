@@ -95,6 +95,7 @@ impl StorageStore {
             pack_pending_write: tokio::sync::Mutex::new(0),
             download_history_write: tokio::sync::Mutex::new(0),
             reply_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            steer_queue: crate::command_queue::SharedSteerQueue::new(),
             tool_approval: Arc::new(tokio::sync::Mutex::new(None)),
             user_question: Arc::new(tokio::sync::Mutex::new(None)),
             always_allow: Arc::new(std::sync::Mutex::new(

@@ -58,7 +58,11 @@ impl RootView {
 
     /// Shared send path for the button and the Cmd+Enter shortcut.
     pub(crate) fn send_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let draft = self.state.draft.trim().to_string();
+        let draft = self
+            .paste_model
+            .expand_draft(&self.state.draft)
+            .trim()
+            .to_string();
         if draft.is_empty() && self.state.draft_attachments.is_empty() {
             return;
         }
@@ -66,6 +70,32 @@ impl RootView {
             .state
             .current
             .or_else(|| self.state.chats.first().map(|chat| chat.id()));
+        // Explicit user composer send is the resume trigger promised by `DrainMode::Paused`.
+        if let Some(target_id) = chat_id {
+            self.send_queue.resume_after_explicit_send(target_id);
+        }
+        let busy = self.state.streaming.is_some()
+            || self.active_turn_chat.is_some()
+            || self.compact_in_flight;
+        let slash_route =
+            crate::commands::classify_slash_enter_route(&draft, busy, &|word: &str| {
+                crate::commands::is_local_only_system_command(word.trim_start_matches('/'))
+            });
+        if slash_route == crate::commands::SlashEnterRoute::HandleLocalOnly {
+            self.composer
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.paste_model.clear();
+            self.paste_preview_id = None;
+            self.dispatch(Message::DraftChanged(String::new()), cx);
+            self.dispatch(
+                Message::SkillStatusNotice(Some(
+                    "local system command handled (no chat send)".to_string(),
+                )),
+                cx,
+            );
+            cx.notify();
+            return;
+        }
         // Slash-commands: built-ins plus every registered skill
         // (`/{skill_name} {args}` — the palette advertises the same set).
         let skill_names: Vec<String> = self
@@ -87,6 +117,8 @@ impl RootView {
             Ok(Some(crate::commands::ComposerCommand::Compact)) => {
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
+                self.paste_model.clear();
+                self.paste_preview_id = None;
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
                 if let Some(target) = chat_id.or(self.active_turn_chat) {
@@ -113,6 +145,8 @@ impl RootView {
                 {
                     self.composer
                         .update(cx, |input, cx| input.set_value("", window, cx));
+                    self.paste_model.clear();
+                    self.paste_preview_id = None;
                     self.dispatch(Message::DraftChanged(String::new()), cx);
                     self.close_palette_popup();
                     self.dispatch(
@@ -126,6 +160,8 @@ impl RootView {
                 let raw_command = draft.clone();
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
+                self.paste_model.clear();
+                self.paste_preview_id = None;
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
                 if !args.trim().is_empty() {
@@ -160,6 +196,8 @@ impl RootView {
                 let raw_command = draft.clone();
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
+                self.paste_model.clear();
+                self.paste_preview_id = None;
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
                 self.enqueue_command_or_launch(chat_id, raw_command, Vec::new(), cx);
@@ -168,6 +206,8 @@ impl RootView {
             Ok(Some(crate::commands::ComposerCommand::Mcp(action))) => {
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
+                self.paste_model.clear();
+                self.paste_preview_id = None;
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
                 match action {
@@ -184,6 +224,19 @@ impl RootView {
             }
             Ok(None) => {}
             Err(error) => {
+                if slash_route == crate::commands::SlashEnterRoute::EnqueueCommand {
+                    // Busy `/cmd` input is always classified as a command and queued (+1),
+                    // never sent as an immediate chat turn or rejected into plain text.
+                    self.close_palette_popup();
+                    self.composer
+                        .update(cx, |input, cx| input.set_value("", window, cx));
+                    self.paste_model.clear();
+                    self.paste_preview_id = None;
+                    self.dispatch(Message::DraftChanged(String::new()), cx);
+                    let attachments = std::mem::take(&mut self.state.draft_attachments);
+                    self.enqueue_command_or_launch(chat_id, draft, attachments, cx);
+                    return;
+                }
                 if draft.split_whitespace().next() == Some("/mcp") {
                     self.dispatch(Message::McpStatusNotice(Some(error)), cx);
                 } else {
@@ -192,10 +245,22 @@ impl RootView {
                 return;
             }
         }
+        if slash_route == crate::commands::SlashEnterRoute::EnqueueCommand {
+            self.composer
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.paste_model.clear();
+            self.paste_preview_id = None;
+            self.dispatch(Message::DraftChanged(String::new()), cx);
+            let attachments = std::mem::take(&mut self.state.draft_attachments);
+            self.enqueue_command_or_launch(chat_id, draft, attachments, cx);
+            return;
+        }
         // Normal message: clear the input (queued or sent, input clears the same way).
         let attachments = std::mem::take(&mut self.state.draft_attachments);
         self.composer
             .update(cx, |input, cx| input.set_value("", window, cx));
+        self.paste_model.clear();
+        self.paste_preview_id = None;
         self.dispatch(Message::DraftChanged(String::new()), cx);
         self.enqueue_or_begin(chat_id, draft, attachments, None, cx);
     }
@@ -230,29 +295,70 @@ impl RootView {
 
     /// Runs `/compact` outside a model turn, holding the turn slot so queued prompts wait for it.
     pub(crate) fn run_compact_for_chat(&mut self, chat_id: ChatId, cx: &mut Context<Self>) {
+        // Immediate `/compact` bubble in chat history view BEFORE summary runs (CB-10).
+        if let Some(echo_chat) = crate::views::compaction::command_echo::with_command_echo(
+            &self.state.chats,
+            chat_id,
+            "/compact",
+        ) {
+            if let Some(slot) = self.state.chats.iter_mut().find(|c| c.id() == chat_id) {
+                *slot = echo_chat;
+            }
+            cx.notify();
+        }
         self.compact_in_flight = true;
         cx.notify();
+        let before_used = self.state.context_occupancy().map(|(u, _)| u).unwrap_or(0);
         let store = self.store.clone();
         cx.spawn(async move |this, cx| {
-            let result = store.compact_chat(chat_id).await;
+            let result = store.compact_chat_report(chat_id).await;
             let _ = this.update(&mut *cx, |this, cx| {
                 this.compact_in_flight = false;
                 match result {
-                    Ok(true) => {
+                    Ok(report) if report.applied => {
+                        let keep_recent = usize::from(
+                            this.state.app_settings.context.keep_recent_messages.max(1),
+                        );
+                        let after_est = if report.after_tokens_est > 0 {
+                            report.after_tokens_est
+                        } else {
+                            crate::views::compaction::estimate_kept_chat_tokens(
+                                &this.state.chats,
+                                chat_id,
+                                keep_recent,
+                            )
+                        };
+                        let to_pct = |tokens: u64| {
+                            this.state
+                                .context_window
+                                .filter(|w| *w > 0)
+                                .map(|w| {
+                                    u8::try_from(tokens.saturating_mul(100) / w.max(1))
+                                        .unwrap_or(100)
+                                })
+                                .unwrap_or(0)
+                        };
+                        let after_pct = to_pct(after_est);
+                        let before_pct = to_pct(before_used);
                         this.dispatch(
-                            Message::ContextFill {
-                                used_pct: 0,
-                                action: crate::app_settings::ContextFillAction::CompactHistory,
-                            },
+                            Message::CompactionStatus(
+                                crate::views::compaction::CompactionProgressEvent::Completed {
+                                    before_used_pct: before_pct,
+                                    after_used_pct: after_pct,
+                                    after_tokens_est: after_est,
+                                },
+                            ),
                             cx,
                         );
+                        this.reload_chats(cx);
                         if let Some(QueueEffect::Start(next)) =
                             this.send_queue.on_turn_quiesced(chat_id, true)
                         {
                             this.launch_queued(next, cx);
                         }
                     }
-                    Ok(false) => {
+                    Ok(_) => {
+                        this.reload_chats(cx);
                         this.dispatch(
                             Message::SkillStatusNotice(Some(
                                 "nothing to compact in this chat yet".to_string(),
@@ -266,8 +372,15 @@ impl RootView {
                         }
                     }
                     Err(error) => {
-                        this.send_queue.pause_for_error(chat_id);
-                        this.dispatch(Message::Error(error), cx);
+                        // Never leave queue hanging on a failed /compact message:
+                        // surface error and immediately run next queued item.
+                        this.dispatch(Message::Error(format!("Compaction failed: {error}")), cx);
+                        this.reload_chats(cx);
+                        if let Some(QueueEffect::Start(next)) =
+                            this.send_queue.on_turn_quiesced(chat_id, true)
+                        {
+                            this.launch_queued(next, cx);
+                        }
                     }
                 }
                 cx.notify();
@@ -339,7 +452,10 @@ impl RootView {
                     }
                     Err(error) => {
                         let _ = this.update(&mut *cx, |this, cx| {
-                            this.dispatch(Message::Error(error), cx)
+                            if this.reply_gen == gen {
+                                this.active_turn_chat = None;
+                                this.dispatch(Message::Error(error), cx);
+                            }
                         });
                         return;
                     }
@@ -372,23 +488,25 @@ impl RootView {
         &mut self,
         gen: u64,
         chat_id: ChatId,
-        saw_error: bool,
+        _saw_error: bool,
         cx: &mut Context<Self>,
     ) {
+        // Stale worker close must never clear a newer turn's streaming or touch its queue.
+        if self.reply_gen != gen {
+            return;
+        }
         self.dispatch(Message::ReplyFinished, cx);
         // Always reload persisted chats at worker quiescence: after an error the
         // in-memory list may still hold the turn-start snapshot (user + partial
         // ephemeral buffer cleared), hiding rounds that ARE saved in storage.
         self.reload_chats(cx);
-        if self.reply_gen != gen {
-            return;
-        }
+        self.reload_chat_tasks_for_chat(chat_id, cx);
         self.active_turn_chat = None;
         let kind = std::mem::replace(&mut self.turn_cancel_kind, TurnCancelKind::Normal);
-        if saw_error && kind != TurnCancelKind::SendNow {
-            self.send_queue.pause_for_error(chat_id);
-        }
-        let advance = kind != TurnCancelKind::UserStop;
+        // Queue continuation rule: only explicit human Stop pauses remaining items;
+        // hook checkpoint stops and stream errors advance to the next queued command.
+        let advance =
+            !crate::send_queue::pauses_queue_after_turn_end(kind == TurnCancelKind::UserStop);
         if let Some(QueueEffect::Start(item)) = self.send_queue.on_turn_quiesced(chat_id, advance) {
             self.launch_queued(item, cx);
             return;

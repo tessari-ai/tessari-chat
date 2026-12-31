@@ -59,12 +59,9 @@ fn sh4_reducer_defaults_and_copy_contract_match_screenshots_and_more_4() {
     assert_eq!(TAB_MANUAL_LABEL, "Add manually");
 
     let nav = sidebar_more_nav();
-    assert_eq!(nav.len(), 5);
+    assert_eq!(nav.len(), 4);
     let labels: Vec<&str> = nav.iter().map(|(_, l, _)| *l).collect();
-    assert_eq!(
-        labels,
-        vec!["Chats", "Engines", "Skills", "Server", "Providers"]
-    );
+    assert_eq!(labels, vec!["Engines", "Skills", "Server", "Providers"]);
 
     let c = candidate("github.com");
     assert_eq!(candidate_subtitle(&c), "dev@github.com.example.com");

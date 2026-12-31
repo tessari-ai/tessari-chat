@@ -145,7 +145,7 @@ fn worktree_strategy_window_chip_default_local_and_menu_subtitles_and_non_overla
         x0 >= 0.0 && y0 >= 0.0 && x1 <= 1000.0 && y1 <= 800.0,
         "menu inside viewport: {x0}..{x1} x {y0}..{y1}"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }
 
 #[gpui::test]
@@ -193,7 +193,7 @@ fn worktree_strategy_window_non_git_reason_exact_and_click_zero_create_calls(
         view.read_with(vtc, |v, _| chip_label(&v.worktree_strategy)),
         "Local dir"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }
 
 #[gpui::test]

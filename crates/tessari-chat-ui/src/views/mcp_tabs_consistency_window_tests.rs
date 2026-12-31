@@ -56,5 +56,5 @@ fn mcp_tabs_share_server_tab_label_and_switch_without_bracket_markers(cx: &mut T
         McpPageTab::Servers
     );
     assert!(vtc.debug_bounds("mcp-market-panel").is_none());
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }

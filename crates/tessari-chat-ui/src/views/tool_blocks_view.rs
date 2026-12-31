@@ -125,7 +125,15 @@ fn render_thinking(
                     .items_center()
                     .child(icon(block_icon_bytes("bulb"), t.text_secondary))
                     .child(label_element)
-                    .child(icon(block_icon_bytes(chevron), t.text_secondary)),
+                    .children(view.thinking_duration_badge(message_id, theme))
+                    .child(
+                        div()
+                            .id(gpui::SharedString::from(format!(
+                                "thinking-chevron-{message_id}"
+                            )))
+                            .debug_selector(move || format!("thinking-chevron-{message_id}"))
+                            .child(icon(block_icon_bytes(chevron), t.text_secondary)),
+                    ),
             ),
     );
     if open {
@@ -302,6 +310,7 @@ fn render_call_row(
     let t = theme.colors;
     let row_open = view.state.tool_row_open.contains(&item.key);
     let model = crate::tool_presenters::present_item(item, row_open);
+    let summary_only = crate::tool_presenters::is_skill_summary_tool(&item.name);
     let status_color = match item.status {
         CallStatus::Failed => t.error,
         CallStatus::Pending => t.accent,
@@ -363,6 +372,7 @@ fn render_call_row(
                         item.status.marker(),
                         crate::tool_blocks::hook_row_status_label(item)
                     )))
+                    .children(view.tool_duration_badge(&item.key, theme))
                     .child(icon(
                         block_icon_bytes(if row_open {
                             "chevron-down"
@@ -373,7 +383,7 @@ fn render_call_row(
                     )),
             ),
     );
-    if !row_open {
+    if !row_open && !summary_only {
         if item.status == CallStatus::Failed {
             if let Some(err) = &model.error_preview {
                 row = row.child(super::tool_presenter_views::render_error_preview(
@@ -403,7 +413,7 @@ fn render_call_row(
             }
         }
     }
-    if row_open {
+    if row_open && !summary_only {
         let diff_lines = if item.status != CallStatus::Failed {
             crate::tool_diff::tool_diff_preview(&item.name, &item.arguments, true)
                 .filter(|lines| !lines.is_empty())
@@ -411,22 +421,29 @@ fn render_call_row(
             None
         };
         let shown: String = item.output.chars().take(2_000).collect();
-        let body = if let Some(lines) = &diff_lines {
-            let summary = item.output.lines().next().unwrap_or("");
-            format!(
-                "Diff shown above ({} lines shown). {}",
-                lines.len(),
-                summary.chars().take(160).collect::<String>()
-            )
-        } else if shown.trim().is_empty() {
-            "(no output)".to_string()
-        } else if item.output.chars().count() > 2_000 {
-            format!("{shown}...")
-        } else {
-            shown
-        };
+        let body = crate::tool_presenters::expanded_text_body(item, &model, diff_lines.is_some())
+            .unwrap_or_else(|| {
+                if let Some(lines) = &diff_lines {
+                    let summary = item.output.lines().next().unwrap_or("");
+                    format!(
+                        "Diff shown above ({} lines shown). {}",
+                        lines.len(),
+                        summary.chars().take(160).collect::<String>()
+                    )
+                } else if shown.trim().is_empty() {
+                    "(no output)".to_string()
+                } else if item.output.chars().count() > 2_000 {
+                    format!("{shown}...")
+                } else {
+                    shown
+                }
+            });
+        let box_sel = format!("tool-expanded-box-{key}");
+        let text_sel = format!("tool-expanded-text-{key}");
         row = row.child(
             v_flex()
+                .id(SharedString::from(format!("tool-expanded-box-{key}")))
+                .debug_selector(move || box_sel.clone())
                 .ml(px(theme.space_4))
                 .rounded(px(theme.radius_interactive))
                 .border_1()
@@ -472,6 +489,8 @@ fn render_call_row(
                 )
                 .child(
                     div()
+                        .id(SharedString::from(format!("tool-expanded-text-{key}")))
+                        .debug_selector(move || text_sel.clone())
                         .w_full()
                         .text_xs()
                         .font_family("monospace")

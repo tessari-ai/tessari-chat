@@ -481,6 +481,9 @@ pub fn shared_jobs_arc() -> std::sync::Arc<jobs::JobRegistry> {
     jobs::shared_jobs()
 }
 
+pub use self::jobs::argv as job_argv;
+pub use self::jobs::{JobRecord, JobRegistry, JobStatus};
+
 static WORKFLOW_BG_HANDLES: std::sync::OnceLock<
     std::sync::Mutex<Vec<tokio::task::JoinHandle<()>>>,
 > = std::sync::OnceLock::new();

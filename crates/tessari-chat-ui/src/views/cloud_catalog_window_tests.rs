@@ -78,7 +78,7 @@ fn cloud_catalog_all_29_presets_render_on_providers_page_and_not_in_launch(
         assert_nonzero(vtc, sel_s("cloud-preset-", id));
         assert_nonzero(vtc, sel_s("cloud-logo-", id));
     }
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 
     view.update(vtc, |v, cx| {
         v.dispatch(

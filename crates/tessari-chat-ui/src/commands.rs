@@ -141,6 +141,47 @@ pub fn cursor_column_at_end(text: &str) -> u32 {
     u32::try_from(text.chars().count()).unwrap_or(u32::MAX)
 }
 
+/// Decision for composer Enter on `/...` input vs plain text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlashEnterRoute {
+    HandleLocalOnly,
+    EnqueueCommand,
+    RunCommand,
+    PlainMessage,
+}
+
+/// Registry of local-only system commands that handle input without chat send or queue.
+/// Currently empty — no local-only system commands exist today.
+pub fn is_local_only_system_command(_name: &str) -> bool {
+    false
+}
+
+/// Classifies composer Enter routing for slash commands vs plain messages.
+pub fn classify_slash_enter_route<F: Fn(&str) -> bool>(
+    input: &str,
+    busy: bool,
+    is_local_only: &F,
+) -> SlashEnterRoute {
+    let trimmed = input.trim_start();
+    if !trimmed.starts_with('/') {
+        return SlashEnterRoute::PlainMessage;
+    }
+    let word = trimmed.split_whitespace().next().unwrap_or("");
+    let bare = word.trim_start_matches('/');
+    if is_local_only(word)
+        || is_local_only(bare)
+        || is_local_only(trimmed)
+        || is_local_only_system_command(bare)
+    {
+        return SlashEnterRoute::HandleLocalOnly;
+    }
+    if busy {
+        SlashEnterRoute::EnqueueCommand
+    } else {
+        SlashEnterRoute::RunCommand
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

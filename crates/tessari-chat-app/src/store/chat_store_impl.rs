@@ -566,6 +566,15 @@ impl ChatStore for StorageStore {
     async fn compact_chat(&self, chat_id: ChatId) -> Result<bool, String> {
         StorageStore::compact_chat_impl(self, chat_id).await
     }
+    async fn compact_chat_report(
+        &self,
+        chat_id: ChatId,
+    ) -> Result<tessari_chat_ui::CompactChatReport, String> {
+        StorageStore::compact_chat_report(self, chat_id).await
+    }
+    async fn chat_tasks(&self, chat_id: ChatId) -> Result<Vec<tessari_chat_ui::TaskItem>, String> {
+        StorageStore::chat_tasks_impl(self, chat_id).await
+    }
     async fn ollama_status(&self) -> Result<(bool, bool, Vec<String>), String> {
         StorageStore::ollama_status_impl(self).await
     }

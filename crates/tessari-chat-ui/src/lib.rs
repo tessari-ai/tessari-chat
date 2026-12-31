@@ -15,13 +15,17 @@ pub mod commands;
 pub mod commands_plugin;
 #[cfg(test)]
 mod commands_plugin_tests;
+pub mod composer_keymap;
+pub(crate) mod copy_actions;
 pub mod download_history;
+pub mod duration_badge;
 pub mod engine_choice;
 pub(crate) mod launch_cloud_form_rules;
 pub(crate) mod launch_cloud_reducer;
 pub mod launch_cloud_state;
 #[cfg(test)]
 mod launch_cloud_state_tests;
+pub(crate) mod markdown_table;
 pub mod mcp_kv;
 #[cfg(test)]
 mod mcp_kv_tests;
@@ -42,7 +46,9 @@ mod menu_density_tests;
 pub(crate) mod model_companion_options;
 pub mod model_packs;
 pub mod model_tabs;
+pub mod paste_block;
 pub mod plugin_state;
+pub mod project_row;
 pub mod provider_icons;
 pub mod send_queue;
 #[cfg(test)]
@@ -101,3 +107,7 @@ pub use server_state::{
 pub use user_questions::{
     UserQuestionAnswer, UserQuestionCard, UserQuestionItem, UserQuestionOption, UserQuestionPrompt,
 };
+pub use views::{estimate_context_tokens, CompactChatReport, CompactionProgressEvent};
+
+#[cfg(test)]
+mod queue_nonhang_tests;

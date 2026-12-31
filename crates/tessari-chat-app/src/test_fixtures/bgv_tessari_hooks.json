@@ -160,6 +160,92 @@
           "reason": "Rust edit refused until bgv-rust-developer references are loaded in this window. Read all 3 reference files first with Read (or read_skill_ref) and retry the edit: references/concurrency-primitives.md, references/project-structure-canon.md, references/async-patterns.md."
         }
       ]
+    },
+    {
+      "id": "bgv-context-budget-reset",
+      "event": "PostToolUse",
+      "when": {
+        "not": {
+          "type": "context_pct_gte",
+          "percent": 80
+        }
+      },
+      "then": [
+        {
+          "type": "clear_flag",
+          "flag": "context_80"
+        },
+        {
+          "type": "clear_flag",
+          "flag": "context_90"
+        }
+      ]
+    },
+    {
+      "id": "bgv-context-budget-80",
+      "event": "PostToolUse",
+      "when": {
+        "all": [
+          {
+            "type": "context_pct_gte",
+            "percent": 80
+          },
+          {
+            "not": {
+              "type": "context_pct_gte",
+              "percent": 90
+            }
+          },
+          {
+            "not": {
+              "type": "flag_set",
+              "flag": "context_80"
+            }
+          }
+        ]
+      },
+      "then": [
+        {
+          "type": "set_flag",
+          "flag": "context_80"
+        },
+        {
+          "type": "inject_context",
+          "text": "[BGV-PLUGIN] Context window past 80 % full: checkpoint now. Finish only the current atomic step and start no new slice, wave or large read; flush durable state (progress, plan, open questions) and write and verify the snapshot pair (the /bgv-compact --prep-only steps), recording the exact next step to resume. Then STOP and wait: end your turn immediately with no further work and do NOT run /bgv-compact or /compact yourself. The user places and runs the commands in the queue - wait until the user executes them."
+        }
+      ]
+    },
+    {
+      "id": "bgv-context-budget-90",
+      "event": "PostToolUse",
+      "when": {
+        "all": [
+          {
+            "type": "context_pct_gte",
+            "percent": 90
+          },
+          {
+            "not": {
+              "type": "flag_set",
+              "flag": "context_90"
+            }
+          }
+        ]
+      },
+      "then": [
+        {
+          "type": "set_flag",
+          "flag": "context_90"
+        },
+        {
+          "type": "set_flag",
+          "flag": "context_80"
+        },
+        {
+          "type": "inject_context",
+          "text": "[BGV-PLUGIN] Context window past 90 % full: checkpoint immediately. Start nothing new and make no large reads; write only the minimal state and verified snapshot pair needed to resume safely (progress and exact next step, /bgv-compact --prep-only equivalent), then STOP and wait: end your turn immediately with no further tool calls and do NOT run /bgv-compact or /compact yourself. The user places and runs the commands in the queue - wait for the user to execute them."
+        }
+      ]
     }
   ]
 }

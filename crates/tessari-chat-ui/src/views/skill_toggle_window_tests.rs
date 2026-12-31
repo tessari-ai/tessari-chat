@@ -176,7 +176,11 @@ fn skill_toggle_window_disabled_load_only_refused_and_enabled_still_works(cx: &m
             skill("i:on", "on-load", true),
         ],
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5, "More has 5 items");
+    assert_eq!(
+        crate::app::sidebar_more_nav().len(),
+        4,
+        "More has 4 items (without Chats per C18)"
+    );
 
     set_draft_and_press_enter(&view, vtc, "/off-load");
     assert_eq!(

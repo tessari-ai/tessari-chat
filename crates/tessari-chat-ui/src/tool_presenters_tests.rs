@@ -385,15 +385,27 @@ fn web_fetch_splits_header_and_bounded_body() {
 }
 
 #[test]
-fn skill_summary_is_capped_at_20_lines() {
-    let out: String = (0..100).map(|i| format!("skill line {i}\n")).collect();
-    let it = item("skill", sample_args("skill"), &out, CallStatus::Done);
-    match present_item(&it, true).body {
-        PresenterBody::Text(t) => {
-            assert_eq!(t.lines.len(), 20);
-            assert_eq!(t.hidden_lines, 80);
-        }
-        other => panic!("expected Text body, got {other:?}"),
+fn skill_summary_is_summary_only_without_body_preview() {
+    // Updated for explicit C06 / CB-06 user contract (replaces old <skill_content> preview shown in screenshot S4).
+    let out = "<skill_content name=\"bgv-rust-developer\">\nbody line\n<skill_resources>\nrefs\n</skill_resources>\n</skill_content>\n";
+    let it = item("skill", sample_args("skill"), out, CallStatus::Done);
+    for expanded in [false, true] {
+        let p = present_item(&it, expanded);
+        assert_eq!(
+            p.body,
+            PresenterBody::None,
+            "C06 skill body must be None (expanded={expanded})"
+        );
+        assert!(
+            p.summary.contains("bgv-rust-developer"),
+            "summary names skill: {}",
+            p.summary
+        );
+        assert!(
+            p.summary.contains("done"),
+            "summary keeps done status: {}",
+            p.summary
+        );
     }
 }
 

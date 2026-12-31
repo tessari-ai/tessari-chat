@@ -32,6 +32,7 @@ impl RootView {
     ) -> gpui::AnyElement {
         let t = theme.colors;
         let is_user = message.role() == tessari_chat_core::chats::Role::User;
+        let is_assistant = message.role() == tessari_chat_core::chats::Role::Assistant;
         let message_id = message.id();
         let collapsed = self.state.collapsed_messages.contains(&message_id);
         let preview: String = message
@@ -64,6 +65,13 @@ impl RootView {
         let bubble = bubble
             .child(if collapsed {
                 gpui::StyledText::new(format!("{preview}…")).into_any_element()
+            } else if is_assistant {
+                crate::markdown_table::render_markdown_text(
+                    message.content(),
+                    px(self.state.app_settings.chat_font_size.px()),
+                    theme,
+                    &message_id.to_string(),
+                )
             } else {
                 gpui::InteractiveText::new(
                     gpui::SharedString::from(format!("msg-text-{message_id}")),
@@ -96,7 +104,6 @@ impl RootView {
             }));
         let mut column = v_flex().gap(px(2.0)).child(bubble);
         if !collapsed {
-            let is_assistant = message.role() == tessari_chat_core::chats::Role::Assistant;
             let copy_id = gpui::SharedString::from(format!("copy-{message_id}"));
             let retry_id = gpui::SharedString::from(format!("retry-{message_id}"));
             let mut actions = h_flex()
@@ -105,16 +112,21 @@ impl RootView {
                 .items_center()
                 .text_sm()
                 .text_color(t.text_secondary)
-                .child(
-                    div()
-                        .id(copy_id)
-                        .role(gpui::Role::Button)
-                        .aria_label("Copy message")
-                        .cursor_pointer()
-                        .child("\u{29c9}")
-                        .on_click(cx.listener(move |this, _event, _window, cx| {
-                            this.copy_message(message_id, cx);
-                        })),
+                .children(
+                    crate::copy_actions::copy_action_visible(message.role(), message.content())
+                        .then(|| {
+                            div()
+                                .id(copy_id)
+                                .debug_selector(move || format!("msg-copy-btn-{message_id}"))
+                                .role(gpui::Role::Button)
+                                .aria_label("Copy message")
+                                .cursor_pointer()
+                                .child("\u{29c9}")
+                                .on_click(cx.listener(move |this, _event, _window, cx| {
+                                    cx.stop_propagation();
+                                    this.copy_message(message_id, cx);
+                                }))
+                        }),
                 )
                 .child(
                     div()
@@ -231,19 +243,8 @@ impl RootView {
             );
         }
 
-        if let Some(window) = self.state.context_window.filter(|w| *w > 0) {
-            let (used, estimated) = self.state.context_occupancy().unwrap_or((0, true));
-            let pct = (used.saturating_mul(100) / window.max(1)).min(100);
-            let used_str = if estimated {
-                format!("~{}", crate::views::stats::format_context_tokens(used))
-            } else {
-                crate::views::stats::format_context_tokens(used)
-            };
-            let label = format!(
-                "Context: {used_str} / {} ({pct}%)",
-                crate::views::stats::format_context_tokens(window)
-            );
-            let pct_u16 = u16::try_from(pct).unwrap_or(100);
+        if let Some((label, bar_pct)) = self.state.context_meter_view() {
+            let pct_u16 = u16::try_from(bar_pct).unwrap_or(100);
             let fill_w = f32::from(pct_u16) * 0.96;
             col = col.child(
                 h_flex()
@@ -287,26 +288,16 @@ impl RootView {
             h_flex()
                 .w_full()
                 .children(Some(notice).map(|(used_pct, action)| {
-                    let text = match action {
-                        crate::app_settings::ContextFillAction::ExpandWindow => {
-                            if self.state.loaded_model_path.is_some() {
-                                format!(
-                                    "Context is {used_pct}% full — reload with a doubled window?"
-                                )
-                            } else {
-                                format!("Context is {used_pct}% full")
-                            }
-                        }
-                        crate::app_settings::ContextFillAction::CompactHistory if used_pct == 0 => {
-                            "History compacted into a summary (/compact)".to_string()
-                        }
-                        crate::app_settings::ContextFillAction::CompactHistory => format!(
-                    "Context is {used_pct}% full — older messages were compacted into a summary"
-                ),
-                        crate::app_settings::ContextFillAction::NotifyOnly => {
-                            format!("Context is {used_pct}% full")
-                        }
-                    };
+                    let mut text = crate::views::compaction::context_notice_label_text(
+                        used_pct,
+                        action,
+                        self.state.last_compaction_before_pct,
+                    );
+                    if action == crate::app_settings::ContextFillAction::ExpandWindow
+                        && self.state.loaded_model_path.is_some()
+                    {
+                        text.push_str(" — reload with a doubled window?");
+                    }
                     let row = h_flex()
                         .w_full()
                         .items_center()

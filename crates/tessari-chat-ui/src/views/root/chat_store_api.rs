@@ -483,6 +483,25 @@ pub trait ChatStore: Send + Sync {
     async fn delete_chat(&self, chat_id: ChatId) -> std::result::Result<(), String>;
     /// `/compact`: compacts the chat history on demand; true when it happened.
     async fn compact_chat(&self, chat_id: ChatId) -> std::result::Result<bool, String>;
+    /// Latest persisted todo checklist for a chat (empty when none recorded).
+    async fn chat_tasks(
+        &self,
+        _chat_id: ChatId,
+    ) -> std::result::Result<Vec<crate::app::TaskItem>, String> {
+        Ok(Vec::new())
+    }
+    /// `/compact` with typed outcome and token estimates (default delegates to `compact_chat`).
+    async fn compact_chat_report(
+        &self,
+        chat_id: ChatId,
+    ) -> std::result::Result<crate::views::compaction::CompactChatReport, String> {
+        self.compact_chat(chat_id).await.map(|applied| {
+            crate::views::compaction::CompactChatReport {
+                applied,
+                ..Default::default()
+            }
+        })
+    }
 
     /// Streams an assistant reply: persists user + assistant messages,
     /// yielding engine events (token deltas and usage) as they arrive.

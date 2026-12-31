@@ -18,6 +18,7 @@ impl StorageStore {
         let fallback = (self.engine.clone(), self.engine_id.clone());
         let active_slot = self.active.clone();
         let cancel = self.reply_cancel.clone();
+        let steer_queue = self.steer_queue.clone();
         let tool_approval_slot = self.tool_approval.clone();
         let user_question_slot = self.user_question.clone();
         let always_allowed = self.always_allow.clone();
@@ -59,6 +60,8 @@ impl StorageStore {
         // the worker sends into the channel right after each engine event.
         let (sender, receiver) = futures::channel::mpsc::unbounded();
         let _worker = tokio_runtime().spawn(async move {
+            // RAII busy slot: `agent_busy` stays true for whole turn and clears on every exit path.
+            let _busy_guard = steer_queue.busy_guard();
             cancel.store(false, std::sync::atomic::Ordering::SeqCst);
             let send = |event: std::result::Result<StreamEvent, String>| {
                 // Every engine error lands in the event log before it reaches
@@ -215,6 +218,17 @@ impl StorageStore {
             let mut lsp_notified_statuses = std::collections::HashSet::new();
             let mut step_seq: u64 = 0;
             let mut last_prompt_tokens: u64 = 0;
+            let mut hook_context_budget =
+                crate::store::compaction_persist::hook_budget::HookContextBudget::default();
+            let mut todo_reminder_tracker =
+                crate::store::skills_1::todo_reminder::TodoReminderTracker::with_defaults();
+            let initial_todos = crate::store::skills_1::todo::load_chat_tasks(&settings_service, chat_id)
+                .await
+                .unwrap_or_default();
+            todo_reminder_tracker.seed_open_tasks(&initial_todos);
+            let mut current_todos = initial_todos;
+            let mut compaction_todo_flag = false;
+            let mut mid_turn_compact_attempted = false;
             let goal_store = tessari_chat_infrastructure::tools::shared_goal_store();
             let mut goal_authority =
                 tessari_chat_infrastructure::tools::GoalAuthority::DirectHuman;
@@ -328,6 +342,13 @@ impl StorageStore {
                 if cancel.load(Ordering::Relaxed) {
                     break;
                 }
+                if let Err(error) =
+                    super::steer::sync_step_boundary_inbox(&steer_queue, &chats, chat_id, &send)
+                        .await
+                {
+                    send(Err(error));
+                    return;
+                }
                 let (mut history, turn_chat_mode) = match chats.get_chat(chat_id).await {
                     Ok(chat) => (
                         chat.messages()
@@ -360,6 +381,94 @@ impl StorageStore {
                         std::time::SystemTime::now(),
                     ) {
                         history.insert(0, note);
+                    }
+                }
+
+                // Mid-turn context threshold: check before EVERY model round (not
+                // only after `reply finished`) so a long tool loop stops and
+                // compacts when remaining context reaches policy threshold.
+                if app_settings.context.action
+                    == tessari_chat_ui::app_settings::ContextFillAction::CompactHistory
+                    && !mid_turn_compact_attempted
+                {
+                    if let Some(window) = engine.context_window().filter(|w| *w > 0) {
+                        let keep_recent =
+                            usize::from(app_settings.context.keep_recent_messages.max(1));
+                        let est_tokens = crate::store::compaction_persist::policy::estimate_messages_tokens(&history)
+                            .saturating_add(crate::store::compaction_persist::policy::estimate_tools_tokens(&offered_tools));
+                        let eff_tokens = crate::store::compaction_persist::policy::effective_prompt_tokens(
+                            last_prompt_tokens,
+                            est_tokens,
+                        );
+                        let (triggered, used_pct) = crate::store::compaction_persist::policy::threshold_triggered(
+                            eff_tokens,
+                            window,
+                            app_settings.context.compact_threshold_pct,
+                        );
+                        if triggered && history.len() > keep_recent {
+                            // At most one mid-turn auto-compaction per user turn: never
+                            // compact summaries repeatedly when a large tail remains.
+                            mid_turn_compact_attempted = true;
+                            send(Ok(StreamEvent::CompactionStatus(
+                                tessari_chat_ui::CompactionProgressEvent::Started {
+                                    used_pct,
+                                    tokens_est: eff_tokens,
+                                },
+                            )));
+                            let compact_res = compact_history_for_chat(
+                                &chats,
+                                &engine,
+                                engine_id.clone(),
+                                chat_id,
+                                model.clone(),
+                                keep_recent,
+                                &checkpoints,
+                            )
+                            .await;
+                            match compact_res {
+                                Ok(report) if report.applied => {
+                                    hook_context_budget
+                                        .reset_after_compaction(report.after_tokens_est);
+                                    hook_handle.reset_context_band_flags(chat_id);
+                                    compaction_todo_flag = true;
+                                    let after_pct = crate::store::compaction_persist::policy::context_used_pct(
+                                        report.after_tokens_est,
+                                        window,
+                                    );
+                                    send(Ok(StreamEvent::CompactionStatus(
+                                        tessari_chat_ui::CompactionProgressEvent::Completed {
+                                            before_used_pct: used_pct,
+                                            after_used_pct: after_pct,
+                                            after_tokens_est: report.after_tokens_est,
+                                        },
+                                    )));
+                                    continue;
+                                }
+                                Ok(_) => {
+                                    send(Ok(StreamEvent::CompactionStatus(
+                                        tessari_chat_ui::CompactionProgressEvent::Failed {
+                                            message: "nothing to compact within recent window".to_string(),
+                                        },
+                                    )));
+                                }
+                                Err(error) => {
+                                    record_event(
+                                        &event_log,
+                                        &log_file,
+                                        "error",
+                                        &format!("auto-compact failed: {error}"),
+                                    );
+                                    send(Ok(StreamEvent::CompactionStatus(
+                                        tessari_chat_ui::CompactionProgressEvent::Failed {
+                                            message: error.clone(),
+                                        },
+                                    )));
+                                    send(Ok(StreamEvent::PluginHookNotice(format!(
+                                        "Auto-compaction failed: {error}"
+                                    ))));
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -413,6 +522,11 @@ impl StorageStore {
                 // Per-turn reminders/nudges ride as trailing ephemeral System
                 // rows; wire_history turns non-leading System rows into
                 // role:"user" in place right after tool results (Strata rule).
+                let after_compact_now = compaction_todo_flag;
+                compaction_todo_flag = false;
+                if let Some(rem) = todo_reminder_tracker.take_reminder(&current_todos, after_compact_now) {
+                    pending_notices.push(rem);
+                }
                 for notice in pending_notices.drain(..) {
                     if let Ok(message) = tessari_chat_core::chats::ChatMessage::new(
                         tessari_chat_types::MessageId::new(),
@@ -425,6 +539,19 @@ impl StorageStore {
                     }
                 }
 
+                if !hook_handle.is_empty() {
+                    hook_context_budget.ensure_seeded(|| {
+                        let raw = crate::store::compaction_persist::policy::estimate_messages_tokens(
+                            &history,
+                        )
+                        .saturating_add(
+                            crate::store::compaction_persist::policy::estimate_tools_tokens(
+                                &offered_tools,
+                            ),
+                        );
+                        crate::store::compaction_persist::policy::calibrated_token_estimate(raw)
+                    });
+                }
                 let history_snapshot = history;
                 let build_request =
                     |effort_level: Option<tessari_chat_core::engines::ReasoningEffort>| {
@@ -566,7 +693,20 @@ impl StorageStore {
                         }
                     }
                 };
-                last_prompt_tokens = outcome.prompt_tokens;
+                crate::store::compaction_persist::policy::record_reported_prompt_tokens(&mut last_prompt_tokens, outcome.prompt_tokens);
+                let tool_args_for_budget = outcome
+                    .calls
+                    .iter()
+                    .map(|call| call.arguments.as_str())
+                    .collect::<Vec<&str>>()
+                    .join("\n");
+                hook_context_budget.record_model_round(
+                    last_prompt_tokens,
+                    &outcome.text,
+                    &outcome.reasoning,
+                    &tool_args_for_budget,
+                );
+                todo_reminder_tracker.note_model_round();
 
                 // Repeat reminders (Strata DSH thresholds 3, 5, 8) queue for
                 // the next prompt so they arrive AFTER this round's results.
@@ -685,7 +825,7 @@ impl StorageStore {
                         );
                         st_in.last_assistant_message = outcome.text.clone();
                         st_in.context_text = turn_prompt_for_tools.clone();
-                        st_in.context_tokens = Some(last_prompt_tokens);
+                        st_in.context_tokens = Some(hook_context_budget.current_tokens());
                         st_in.context_window_tokens = context_window_tokens;
                         let st_out = hook_handle.fire(chat_id, st_in).await;
                         crate::hook_delivery::deliver_hook_outcome(
@@ -773,46 +913,25 @@ impl StorageStore {
                             .and_then(|v| v.as_str())
                             .unwrap_or("");
                         let mode_pool = crate::loop_guard::offered_tools_for_mode(mode);
-                        let added = crate::loop_guard::search_catalog_tools(
+                        let added = crate::tool_dispatch::parity::search_dispatchable_catalog_tools(
                             &mode_pool,
                             &offered_tools,
                             query,
                             load_all,
                         );
-                        let added_names: Vec<String> = added.iter().map(|s| s.name.clone()).collect();
                         let n_added = added.len();
                         let visible_native = offered_tools
                             .iter()
                             .filter(|s| s.name != crate::loop_guard::TOOL_SEARCH_NAME)
                             .count();
                         // Top-level offered_tools stay frozen for the whole turn so the
-                        // prompt prefix (and KV cache) never shifts mid-turn (GOAL-020 B1).
-                        let result_text = if n_added == 0 {
-                            format!(
-                                "No additional tools matched ({visible_native} native tools currently offered). Call an offered tool or pass a broader query / load_all: true."
-                            )
-                        } else {
-                            let mut blocks = String::new();
-                            for spec in added.iter().take(8) {
-                                let short_desc = spec.description.lines().next().unwrap_or("");
-                                blocks.push_str(&format!(
-                                    "Tool: {}\nDescription: {}\nParameters (JSON schema): {}\n\n",
-                                    spec.name, short_desc, spec.parameters_json
-                                ));
-                            }
-                            let more_note = if n_added > 8 {
-                                format!(
-                                    "\nShowing 8 of {n_added} matches; call tool_search with a more specific query to load other schemas."
-                                )
-                            } else {
-                                String::new()
-                            };
-                            format!(
-                                "Loaded {shown} of {n_added} matching tools - call by exact name on your next step using these schemas (top-level tools list kept unchanged).\nMatching tool names: {names}\n\n{blocks}{more_note}",
-                                shown = n_added.min(8),
-                                names = added_names.join(", ")
-                            )
-                        };
+                        // prompt prefix (and KV cache) never shifts mid-turn (GOAL-020 B1);
+                        // every advertised tool here has a verified host dispatch path.
+                        let result_text =
+                            crate::tool_dispatch::parity::tool_search_catalog_result_text(
+                                &added,
+                                visible_native,
+                            );
                         record_event(
                             &event_log,
                             &log_file,
@@ -888,7 +1007,7 @@ impl StorageStore {
                         pre_in.tool_name = name.to_string();
                         pre_in.tool_input_json = arguments.to_string();
                         pre_in.prompt = turn_prompt_for_tools.clone();
-                        pre_in.context_tokens = Some(last_prompt_tokens);
+                        pre_in.context_tokens = Some(hook_context_budget.current_tokens());
                         pre_in.context_window_tokens = context_window_tokens;
                         let pre_out = hook_handle.fire(chat_id, pre_in).await;
                         crate::hook_delivery::deliver_hook_outcome(
@@ -993,7 +1112,24 @@ impl StorageStore {
                     } else if name == "todo_write" {
                         match tessari_chat_infrastructure::tools::execute_todo_write_or_summary(arguments) {
                             Ok(summary) => {
-                                send(Ok(StreamEvent::TodoList(parse_todo_tasks(arguments))));
+                                let tasks = parse_todo_tasks(arguments);
+                                current_todos = tasks.clone();
+                                todo_reminder_tracker.record_todo_write();
+                                if let Err(error) = crate::store::skills_1::todo::save_chat_tasks(
+                                    &settings_service,
+                                    chat_id,
+                                    &tasks,
+                                )
+                                .await
+                                {
+                                    record_event(
+                                        &event_log,
+                                        &log_file,
+                                        "error",
+                                        &format!("todo checklist persist failed: {error}"),
+                                    );
+                                }
+                                send(Ok(StreamEvent::TodoListFor { chat_id, tasks }));
                                 summary
                             }
                             Err(error) => format!("error: {error}"),
@@ -1202,11 +1338,12 @@ impl StorageStore {
                         output: pruned.chars().take(4_000).collect(),
                         failed,
                     }));
+                    let result_row = tool_result_message(name, arguments, &pruned);
                     if let Err(error) = append_chat_row(
                         &chats,
                         chat_id,
                         Role::System,
-                        tool_result_message(name, arguments, &pruned),
+                        result_row.clone(),
                         0,
                         0,
                     )
@@ -1228,7 +1365,10 @@ impl StorageStore {
                         post_in.tool_input_json = arguments.to_string();
                         post_in.tool_output = output.clone();
                         post_in.prompt = turn_prompt_for_tools.clone();
-                        post_in.context_tokens = Some(last_prompt_tokens);
+                        // Count ONLY the pruned row the model actually receives on the next
+                        // round, never the unpruned pre-spill output (phantom +10-25% bug).
+                        hook_context_budget.record_tool_result(&result_row);
+                        post_in.context_tokens = Some(hook_context_budget.current_tokens());
                         post_in.context_window_tokens = context_window_tokens;
                         let post_out = hook_handle.fire(chat_id, post_in).await;
                         crate::hook_delivery::deliver_hook_outcome(
@@ -1287,12 +1427,48 @@ impl StorageStore {
             );
             // W-X5 context policy: the last round's prompt size against the
             // engine window decides whether the configured action fires.
-            if let Some(window) = engine.context_window() {
-                let used_pct = u8::try_from(last_prompt_tokens.saturating_mul(100) / window.max(1))
-                    .unwrap_or(100);
+            if let Some(window) = engine.context_window().filter(|w| *w > 0) {
                 let policy = &app_settings.context;
-                let threshold = policy.compact_threshold_pct.min(90);
-                if used_pct >= 100u8.saturating_sub(threshold) {
+                // Use compacted model-visible history (not all uncompacted DB rows):
+                // otherwise post-compact turns keep seeing phantom >80-100% occupancy.
+                let hist_est = chats
+                    .get_chat(chat_id)
+                    .await
+                    .ok()
+                    .map(|c| {
+                        let raw_msgs: Vec<tessari_chat_core::chats::ChatMessage> = c
+                            .messages()
+                            .iter()
+                            .filter(|m| !m.content().starts_with("[tool plugin_hook "))
+                            .cloned()
+                            .collect();
+                        let comp = checkpoints
+                            .map
+                            .lock()
+                            .ok()
+                            .and_then(|map| map.get(&chat_id).cloned());
+                        let compacted = crate::store::compaction_persist::policy::history_after_compaction(
+                            &raw_msgs,
+                            comp.as_ref(),
+                            chat_id,
+                        );
+                        let raw_est =
+                            crate::store::compaction_persist::policy::estimate_messages_tokens(
+                                &compacted,
+                            );
+                        crate::store::compaction_persist::policy::calibrated_token_estimate(raw_est)
+                    })
+                    .unwrap_or(0);
+                let eff_tokens = crate::store::compaction_persist::policy::effective_prompt_tokens(
+                    last_prompt_tokens,
+                    hist_est,
+                );
+                let (triggered, mut banner_pct) = crate::store::compaction_persist::policy::threshold_triggered(
+                    eff_tokens,
+                    window,
+                    policy.compact_threshold_pct,
+                );
+                if triggered {
                     let action = if policy.action
                         == tessari_chat_ui::app_settings::ContextFillAction::CompactHistory
                     {
@@ -1303,7 +1479,7 @@ impl StorageStore {
                                 hook_mode,
                             )
                             .with_trigger("auto");
-                            ac_in.context_tokens = Some(last_prompt_tokens);
+                            ac_in.context_tokens = Some(eff_tokens);
                             ac_in.context_window_tokens = window;
                             let ac_out = hook_handle.fire(chat_id, ac_in).await;
                             let mut ac_notes: Vec<String> = Vec::new();
@@ -1317,7 +1493,7 @@ impl StorageStore {
                             )
                             .await;
                         }
-                        let compacted = compact_history_for_chat(
+                        match compact_history_for_chat(
                             &chats,
                             &engine,
                             engine_id.clone(),
@@ -1326,16 +1502,47 @@ impl StorageStore {
                             usize::from(policy.keep_recent_messages.max(1)),
                             &checkpoints,
                         )
-                        .await;
-                        if compacted {
-                            policy.action
-                        } else {
-                            tessari_chat_ui::app_settings::ContextFillAction::NotifyOnly
+                        .await
+                        {
+                            Ok(report) if report.applied => {
+                                hook_handle.reset_context_band_flags(chat_id);
+                                let after_pct = crate::store::compaction_persist::policy::context_used_pct(
+                                    report.after_tokens_est,
+                                    window,
+                                );
+                                banner_pct = after_pct;
+                                send(Ok(StreamEvent::CompactionStatus(
+                                    tessari_chat_ui::CompactionProgressEvent::Completed {
+                                        before_used_pct: crate::store::compaction_persist::policy::context_used_pct(eff_tokens, window),
+                                        after_used_pct: after_pct,
+                                        after_tokens_est: report.after_tokens_est,
+                                    },
+                                )));
+                                policy.action
+                            }
+                            Ok(_) => tessari_chat_ui::app_settings::ContextFillAction::NotifyOnly,
+                            Err(error) => {
+                                record_event(
+                                    &event_log,
+                                    &log_file,
+                                    "error",
+                                    &format!("auto-compact failed: {error}"),
+                                );
+                                send(Ok(StreamEvent::CompactionStatus(
+                                    tessari_chat_ui::CompactionProgressEvent::Failed {
+                                        message: error.clone(),
+                                    },
+                                )));
+                                tessari_chat_ui::app_settings::ContextFillAction::NotifyOnly
+                            }
                         }
                     } else {
                         policy.action
                     };
-                    send(Ok(StreamEvent::ContextFill { used_pct, action }));
+                    send(Ok(StreamEvent::ContextFill {
+                        used_pct: banner_pct,
+                        action,
+                    }));
                 }
             }
             match chats.get_chat(chat_id).await {

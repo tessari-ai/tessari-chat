@@ -112,7 +112,7 @@ fn cloud_manage_open_lists_saved_cards_with_non_color_status_and_group_role(
         vtc.debug_bounds("cloud-manage-egress").is_some(),
         "egress notice on manage page"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }
 
 #[gpui::test]
@@ -316,7 +316,7 @@ fn kimi_default_model_and_save_triggers_model_pull_without_extra_click(cx: &mut 
         view.read_with(vtc, |v, _| v.cloud_ui.model_id.clone()),
         "k3.2-flash"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
     assert_eq!(
         view.read_with(vtc, |v, _| v.state.nav),
         NavSection::CloudProviders

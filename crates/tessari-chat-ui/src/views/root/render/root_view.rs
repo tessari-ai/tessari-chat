@@ -142,7 +142,7 @@ impl RootView {
                                         .enumerate()
                                         .map(|(i, m)| (m.id(), i))
                                         .collect();
-                                    let mut live_col = v_flex()
+                                    let live_col = v_flex()
                                         .w_full()
                                         .gap(px(theme.space_2))
                                         .children(
@@ -160,21 +160,6 @@ impl RootView {
                                             })
                                             .collect::<Vec<_>>(),
                                     );
-                                    if !reply.tasks.is_empty() {
-                                        let done =
-                                            reply.tasks.iter().filter(|task| task.done).count();
-                                        live_col = live_col.child(
-                                            div()
-                                                .w_full()
-                                                .text_xs()
-                                                .text_color(t.text_secondary)
-                                                .child(format!(
-                                                    "Tasks · {}/{} done",
-                                                    done,
-                                                    reply.tasks.len()
-                                                )),
-                                        );
-                                    }
                                     live_col.into_any_element()
                                 })),
                         )
@@ -343,7 +328,15 @@ impl RootView {
                         .into_iter()
                         .flatten(),
                 )
+                .children(
+                    crate::views::compaction::queue_row::render_queue_tasks_area(self, &theme, cx),
+                )
                 .children(self.live_turn_status_bar(&theme))
+                .children(crate::views::compaction::compaction_progress_bar_element(
+                    self.compact_in_flight || self.state.auto_compact_in_flight,
+                    cx.reduce_motion(),
+                    &theme,
+                ))
                 .children(self.context_notice_bar(&theme, cx))
                 .children(crate::views::user_question_card::render_user_question_card(
                     self, &theme, cx,
@@ -352,9 +345,6 @@ impl RootView {
                     v_flex()
                         .w_full()
                         .gap(px(theme.space_1))
-                        .children(crate::views::send_queue_popover::render_send_queue_area(
-                            self, &theme, cx,
-                        ))
                         .child(composer_bar(self, &theme, cx)),
                 )
                 .into_any_element(),
@@ -757,6 +747,9 @@ impl RootView {
                     .children(confirm_dialog)
                     .children(downloads_window_el)
                     .children(project_settings_el)
+                    .children(crate::views::compaction::tasks_popover_overlay(
+                        self, &theme, _window, cx,
+                    ))
                     .children(crate::views::queue_edit::queue_edit_modal(
                         self, &theme, _window, cx,
                     ))

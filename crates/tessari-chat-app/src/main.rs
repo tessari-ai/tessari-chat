@@ -365,6 +365,7 @@ fn main() -> Result<()> {
 
     gpui_platform::application().run(move |cx: &mut gpui::App| {
         gpui_component::init(cx);
+        tessari_chat_ui::composer_keymap::init(cx);
         // Switch component theme to dark at startup (dark-primary surfaces).
         gpui_component::Theme::change(gpui_component::theme::ThemeMode::Dark, None, cx);
         gpui_component::Theme::update(cx, |theme| {

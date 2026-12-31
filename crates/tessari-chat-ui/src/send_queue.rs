@@ -397,6 +397,38 @@ impl SendQueue {
         }
     }
 
+    /// Explicit user send action resumes auto-drain after a `Paused` hold (doc on `DrainMode::Paused`).
+    pub fn resume_after_explicit_send(&mut self, chat_id: ChatId) {
+        let slot = self.chats.entry(chat_id).or_default();
+        if slot.mode == DrainMode::Paused {
+            slot.mode = DrainMode::Auto;
+        }
+    }
+
+    /// Removes steered plain-text items (consumed by model step boundary), keeping loss accounting.
+    pub fn remove_steered_texts(&mut self, chat_id: ChatId, texts: &[String]) -> usize {
+        let mut removed = 0usize;
+        if let Some(slot) = self.chats.get_mut(&chat_id) {
+            for text in texts {
+                let pos = slot
+                    .items
+                    .iter()
+                    .position(|it| !it.is_slash_command() && it.text.as_str() == text.as_str());
+                if let Some(pos) = pos {
+                    slot.items.remove(pos);
+                    removed = removed.saturating_add(1);
+                }
+            }
+        }
+        if removed > 0 {
+            self.dispatched_total = self
+                .dispatched_total
+                .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
+            self.normalize(chat_id);
+        }
+        removed
+    }
+
     /// Total items ever enqueued into the queue.
     pub fn enqueued_total(&self) -> u64 {
         self.enqueued_total
@@ -489,6 +521,15 @@ pub fn queue_count_label(count: usize) -> String {
     format!("Queue: {count}")
 }
 
+/// Pill/header label including explicit paused indicator when queue mode is `Paused`.
+pub fn queue_state_label(count: usize, mode: DrainMode) -> String {
+    if mode == DrainMode::Paused && count > 0 {
+        format!("Queue: {count} (paused)")
+    } else {
+        queue_count_label(count)
+    }
+}
+
 /// Accessible label containing action meaning and item index.
 pub fn queue_action_aria(kind: QueueActionKind, index: usize) -> String {
     match kind {
@@ -540,4 +581,10 @@ pub fn popover_max_width_px() -> f32 {
 /// Maximum internal list height in pixels before scrolling.
 pub fn popover_max_height_px() -> f32 {
     220.0
+}
+
+/// Whether ending a turn should leave remaining queue items paused.
+/// Only an explicit human Stop button pauses the queue (C-user queue continuation rule).
+pub fn pauses_queue_after_turn_end(explicit_user_stop: bool) -> bool {
+    explicit_user_stop
 }

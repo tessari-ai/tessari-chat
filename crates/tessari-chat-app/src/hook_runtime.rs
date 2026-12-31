@@ -235,6 +235,15 @@ impl HookRuntimeHandle {
         count
     }
 
+    /// Re-arms context occupancy bands after compaction (clears all `context_*` flags).
+    pub(crate) fn reset_context_band_flags(&self, chat_id: ChatId) {
+        if let Ok(mut map) = self.inner.flags.lock() {
+            if let Some(state) = map.get_mut(&chat_id) {
+                state.flags.retain(|flag| !flag.starts_with("context_"));
+            }
+        }
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.inner
             .snapshot

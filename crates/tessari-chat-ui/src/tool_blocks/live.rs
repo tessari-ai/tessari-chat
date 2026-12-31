@@ -136,7 +136,11 @@ pub(crate) fn build_live_turn_blocks(reply: &crate::app::StreamingReply) -> Vec<
                     name: d.name.clone(),
                     target,
                     status: CallStatus::Pending,
-                    output: String::new(),
+                    output: if matches!(d.name.as_str(), "write" | "write_file") {
+                        d.tail.clone()
+                    } else {
+                        String::new()
+                    },
                     size_label: draft_size_label(&d.name, d.bytes, d.lines),
                     arguments: String::new(),
                 }

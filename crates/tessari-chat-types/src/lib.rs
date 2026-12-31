@@ -6,6 +6,7 @@ mod cloud_presets;
 mod cloud_subscription_tests;
 mod ids;
 mod mcp;
+pub mod media_models;
 mod ssh;
 
 pub use cloud::{

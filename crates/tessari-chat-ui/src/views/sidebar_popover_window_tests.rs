@@ -206,7 +206,7 @@ fn sidebar_popover_window_opens_after_dwell_non_intersecting_and_closes_on_leave
         vtc.debug_bounds("chat-hover-popover").is_none(),
         "popover dismisses on pointer leave from row"
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }
 
 #[gpui::test]
@@ -236,5 +236,5 @@ fn sidebar_popover_window_switching_rows_dwells_and_never_overlaps(cx: &mut Test
         "popover for row 2 must not intersect row 2"
     );
     assert!(p2.origin.x >= row2.origin.x + row2.size.width);
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5);
+    assert_eq!(crate::app::sidebar_more_nav().len(), 4);
 }

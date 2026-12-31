@@ -93,10 +93,10 @@ fn pg1_settings_nav_items_and_descriptions_unique() {
 
 #[test]
 fn pg1_chat_font_size_mapping_and_serde_defaults() {
-    assert_eq!(ChatFontSize::Small.px(), 11.0);
-    assert_eq!(ChatFontSize::Normal.px(), 12.0);
-    assert_eq!(ChatFontSize::Large.px(), 14.0);
-    assert_eq!(ChatFontSize::ExtraLarge.px(), 16.0);
+    assert_eq!(ChatFontSize::Small.px(), 12.0);
+    assert_eq!(ChatFontSize::Normal.px(), 14.0);
+    assert_eq!(ChatFontSize::Large.px(), 16.0);
+    assert_eq!(ChatFontSize::ExtraLarge.px(), 18.0);
     assert_eq!(
         ChatFontSize::all(),
         [

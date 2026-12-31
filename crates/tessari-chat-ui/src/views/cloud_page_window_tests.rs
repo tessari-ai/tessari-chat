@@ -61,14 +61,18 @@ fn more_providers_item_navigates_to_standalone_cloud_page_and_closes_flyout(
     let (view, vtc) = mount(cx, store);
 
     let nav = crate::app::sidebar_more_nav();
-    assert_eq!(nav.len(), 5, "More flyout has 5 items after user directive");
-    let fifth = nav
-        .get(4)
+    assert_eq!(
+        nav.len(),
+        4,
+        "More flyout has 4 items without Chats per C18"
+    );
+    let fourth = nav
+        .get(3)
         .copied()
-        .unwrap_or_else(|| panic!("5th More item missing"));
-    assert_eq!(fifth.0, NavSection::CloudProviders);
-    assert_eq!(fifth.1, "Providers");
-    assert!(!fifth.2.is_empty() && !fifth.2.contains('\u{fe0f}'));
+        .unwrap_or_else(|| panic!("4th More item missing"));
+    assert_eq!(fourth.0, NavSection::CloudProviders);
+    assert_eq!(fourth.1, "Providers");
+    assert!(!fourth.2.is_empty() && !fourth.2.contains('\u{fe0f}'));
 
     click_sel(vtc, "bottom-nav-more");
     assert!(vtc.debug_bounds("more-item-Providers").is_some());

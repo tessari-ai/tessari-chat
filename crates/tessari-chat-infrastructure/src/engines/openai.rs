@@ -172,6 +172,9 @@ struct ApiChoice {
     delta: Option<ApiDelta>,
     #[serde(default)]
     finish_reason: Option<String>,
+    /// Moonshot/Kimi non-standard per-choice usage on finish chunks (`cloud_openai_kimi_issue3_tests.rs`).
+    #[serde(default)]
+    usage: Option<ApiUsage>,
 }
 
 #[derive(serde::Deserialize)]
@@ -201,10 +204,13 @@ struct ApiToolCallFunction {
 
 #[derive(serde::Deserialize)]
 struct ApiUsage {
+    #[serde(default)]
     prompt_tokens: u64,
+    #[serde(default)]
     completion_tokens: u64,
     /// OpenAI/DeepSeek breakdown: reasoning tokens inside the completion
     /// count (reported by llama.cpp b13640+ and Strata's serve layer).
+    #[serde(default)]
     completion_tokens_details: Option<ApiCompletionDetails>,
 }
 
@@ -444,6 +450,7 @@ pub(crate) struct StreamDecoder {
     pub(crate) failed: bool,
     emitted_tool_calls: usize,
     unread_seen: bool,
+    last_usage_emitted: Option<(u64, u64, u64)>,
 }
 
 pub(crate) struct ChunkOutcome {
@@ -495,16 +502,39 @@ impl StreamDecoder {
                     self.unread_marker = true;
                     saw_output = true;
                 }
-                if let Some(usage) = chunk.usage {
+                if chunk.usage.is_some() {
                     saw_output = true;
-                    output.push_back(Ok(EngineEvent::Usage {
-                        prompt_tokens: usage.prompt_tokens,
-                        completion_tokens: usage.completion_tokens,
-                        reasoning_tokens: usage
-                            .completion_tokens_details
-                            .and_then(|details| details.reasoning_tokens)
-                            .unwrap_or(0),
-                    }));
+                }
+                let reasoning_of = |u: &ApiUsage| {
+                    u.completion_tokens_details
+                        .as_ref()
+                        .and_then(|d| d.reasoning_tokens)
+                        .unwrap_or(0)
+                };
+                let top_usage: Option<(u64, u64, u64)> = chunk
+                    .usage
+                    .as_ref()
+                    .map(|u| (u.prompt_tokens, u.completion_tokens, reasoning_of(u)));
+                let choice_usage: Option<(u64, u64, u64)> = chunk
+                    .choices
+                    .iter()
+                    .filter_map(|c| c.usage.as_ref())
+                    .find(|u| u.prompt_tokens > 0)
+                    .map(|u| (u.prompt_tokens, u.completion_tokens, reasoning_of(u)));
+                let selected_usage = match (top_usage, choice_usage) {
+                    (Some(t), Some(c)) if t.0 == 0 && c.0 > 0 => Some(c),
+                    (Some(t), _) => Some(t),
+                    (None, c) => c,
+                };
+                if let Some((pt, ct, rt)) = selected_usage {
+                    if pt > 0 && self.last_usage_emitted != Some((pt, ct, rt)) {
+                        self.last_usage_emitted = Some((pt, ct, rt));
+                        output.push_back(Ok(EngineEvent::Usage {
+                            prompt_tokens: pt,
+                            completion_tokens: ct,
+                            reasoning_tokens: rt,
+                        }));
+                    }
                 }
                 for choice in chunk.choices {
                     if let Some(reason) = choice.finish_reason.filter(|r| !r.trim().is_empty()) {

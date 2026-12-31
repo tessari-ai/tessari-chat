@@ -70,7 +70,11 @@ fn mcp_market_tabs_switch_and_more_stays_four(cx: &mut TestAppContext) {
     assert!(vtc.debug_bounds("mcp-tab-Market").is_some());
     assert!(vtc.debug_bounds("mcp-market-panel").is_none());
     assert!(vtc.debug_bounds("mcp-tab-Servers").is_some());
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5, "More has 5 items");
+    assert_eq!(
+        crate::app::sidebar_more_nav().len(),
+        4,
+        "More has 4 items (without Chats per C18)"
+    );
 
     click_selector(vtc, "mcp-tab-Market");
     assert_eq!(

@@ -105,6 +105,7 @@ fn project_group(
     let mut group = v_flex().gap(px(theme.space_1)).child(
         h_flex()
             .id(SharedString::from(format!("project-{project_id}")))
+            .debug_selector(move || format!("project-{project_id}"))
             .role(Role::Button)
             .rounded(px(theme.radius_interactive))
             .px_3()
@@ -140,24 +141,32 @@ fn project_group(
             .child(
                 div()
                     .id(SharedString::from(format!("project-add-{project_id}")))
+                    .debug_selector(move || format!("project-add-{project_id}"))
                     .role(Role::Button)
                     .cursor_pointer()
                     .text_xs()
                     .text_color(t.text_secondary)
                     .child("+")
                     .on_click(cx.listener(move |this, _event, window, cx| {
+                        if crate::project_row::routing::side_button_stop_propagation() {
+                            cx.stop_propagation();
+                        }
                         this.new_chat_in(Some(project_id), window, cx);
                     })),
             )
             .child(
                 div()
                     .id(SharedString::from(format!("project-rename-{project_id}")))
+                    .debug_selector(move || format!("project-rename-{project_id}"))
                     .role(Role::Button)
                     .cursor_pointer()
                     .text_xs()
                     .text_color(t.text_secondary)
                     .child("✎")
                     .on_click(cx.listener(move |this, _event, window, cx| {
+                        if crate::project_row::routing::side_button_stop_propagation() {
+                            cx.stop_propagation();
+                        }
                         this.begin_rename(RenameSubject::Project(project_id), window, cx);
                     })),
             )
@@ -181,12 +190,16 @@ fn project_group(
             .child(
                 div()
                     .id(SharedString::from(format!("project-del-{project_id}")))
+                    .debug_selector(move || format!("project-del-{project_id}"))
                     .role(Role::Button)
                     .cursor_pointer()
                     .text_xs()
                     .text_color(t.text_secondary)
                     .child("✕")
                     .on_click(cx.listener(move |this, _event, _window, cx| {
+                        if crate::project_row::routing::side_button_stop_propagation() {
+                            cx.stop_propagation();
+                        }
                         this.dispatch(
                             Message::ConfirmDelete(DeleteSubject::Project(project_id)),
                             cx,

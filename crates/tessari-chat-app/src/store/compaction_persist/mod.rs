@@ -11,6 +11,18 @@ use tessari_chat_types::ChatId;
 
 use super::Compaction;
 
+pub(crate) mod hook_budget;
+pub(crate) mod policy;
+mod run;
+
+pub(crate) use run::{compact_chat_report_on_tokio, compact_history_run};
+
+#[cfg(test)]
+mod behavior_tests;
+#[cfg(test)]
+mod midturn_tests;
+#[cfg(test)]
+mod post_compact_tests;
 #[cfg(test)]
 mod tests;
 
@@ -36,27 +48,34 @@ impl CompactionCheckpoints {
         Self { map, settings }
     }
 
-    pub(crate) async fn persist(&self, chat_id: ChatId, summary: &str, keep_from: SystemTime) {
+    pub(crate) async fn persist(
+        &self,
+        chat_id: ChatId,
+        summary: &str,
+        keep_from: SystemTime,
+    ) -> Result<(), String> {
         let record = PersistedCompaction {
             summary: summary.to_string(),
             keep_from_unix_ms: unix_ms(keep_from),
         };
-        if let Err(error) = self
-            .settings
+        self.settings
             .set(&chat_compaction_key(chat_id), &record)
             .await
-        {
-            tracing::warn!(%error, "could not persist compaction checkpoint to settings");
-        }
-        let _ = self.map.lock().map(|mut map| {
-            map.insert(
+            .map_err(|error| {
+                tracing::warn!(%error, "could not persist compaction checkpoint to settings");
+                format!("failed to persist compaction checkpoint: {error}")
+            })?;
+        self.map
+            .lock()
+            .map_err(|_| "compaction checkpoint map lock poisoned".to_string())?
+            .insert(
                 chat_id,
                 Compaction {
                     summary: record.summary,
                     keep_from,
                 },
             );
-        });
+        Ok(())
     }
 
     pub(crate) async fn ensure_loaded(
@@ -124,3 +143,6 @@ pub(crate) async fn load_compaction(
         }
     }
 }
+
+#[cfg(test)]
+mod meter_tests;

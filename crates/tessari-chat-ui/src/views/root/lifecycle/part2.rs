@@ -17,6 +17,11 @@ impl RootView {
                     self.palette_seed = Some(query);
                 }
             }
+            Message::SteeredQueueTexts { chat_id, texts } => {
+                self.send_queue.remove_steered_texts(*chat_id, texts);
+                self.reload_chats(cx);
+                cx.notify();
+            }
             // Opening the Engines or Monitor page refreshes the probe that
             // backs its Ollama row / log view.
             Message::Nav(crate::app::NavSection::Engines) => {
@@ -146,6 +151,7 @@ impl RootView {
                 | Message::ReplyFinished
         );
         self.state.update(message);
+        self.sync_duration_tracker(cx);
         if tps_wake {
             self.schedule_tps_idle_refresh(cx);
         }
@@ -156,6 +162,7 @@ impl RootView {
             self.strategy_check_git_eligibility(cx);
         }
         if let Some(selected_id) = selected_chat {
+            self.reload_chat_tasks_for_chat(selected_id, cx);
             let slot_busy = self.state.streaming.is_some()
                 || self.active_turn_chat.is_some()
                 || self.compact_in_flight;

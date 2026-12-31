@@ -201,10 +201,14 @@ impl RootView {
         cx: &mut Context<Self>,
     ) {
         self.active_turn_chat = None;
-        if let Some(id) = chat_id {
-            self.send_queue.pause_for_error(id);
-        }
         self.dispatch(Message::Error(error), cx);
+        // Bad queued command must not strand the whole queue on an error message:
+        // report the error and advance to the next queued item immediately.
+        if let Some(id) = chat_id {
+            if let Some(QueueEffect::Start(next)) = self.send_queue.on_turn_quiesced(id, true) {
+                self.launch_queued(next, cx);
+            }
+        }
         cx.notify();
     }
 

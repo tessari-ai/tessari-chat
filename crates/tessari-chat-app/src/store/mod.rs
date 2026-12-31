@@ -41,6 +41,7 @@ pub(crate) mod launch_strata_engine;
 mod load_routing_tests;
 #[path = "mcp/part1.rs"]
 pub(crate) mod mcp_1;
+pub(crate) mod media_models;
 #[path = "plugins/part1.rs"]
 pub(crate) mod plugins_1;
 #[path = "remote/part1.rs"]
@@ -52,6 +53,7 @@ pub(crate) mod sidecars;
 #[path = "skills/part1.rs"]
 pub(crate) mod skills_1;
 pub(crate) mod startup_restore;
+pub(crate) mod steer;
 #[cfg(test)]
 #[path = "launch/strata_engine_install_tests.rs"]
 mod strata_engine_install_tests;
@@ -139,6 +141,8 @@ pub struct StorageStore {
     /// engine events, drops the engine stream (cancelling the request) and
     /// persists whatever text already arrived.
     reply_cancel: Arc<std::sync::atomic::AtomicBool>,
+    /// Steering + strict command gating inbox consumed at model step boundaries (`T-21`).
+    steer_queue: crate::command_queue::SharedSteerQueue,
     /// Pending write-tool approval: the stream worker waits on the receiver
     /// while the UI shows the approvals dock; `resolve_tool_approval` sends
     /// the decision. The guard is never held across an `.await`.

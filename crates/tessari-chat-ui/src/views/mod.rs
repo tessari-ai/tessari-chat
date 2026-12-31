@@ -23,6 +23,9 @@ mod compact_bridge_window_tests;
 mod compact_queue;
 #[cfg(test)]
 mod compact_sweep_window_tests;
+pub mod compaction;
+#[cfg(test)]
+mod copy_action_tests;
 pub mod db_error;
 mod engines;
 #[cfg(test)]
@@ -107,7 +110,7 @@ mod skills_plugin_blocks;
 mod skills_view;
 mod ssh_location_view;
 pub(crate) mod startup_restore;
-mod stats;
+pub(crate) mod stats;
 mod strata_family_view;
 pub(crate) mod switch_controls;
 #[cfg(test)]
@@ -123,8 +126,23 @@ mod user_question_card;
 mod w12_plugin_button_style_tests;
 #[cfg(test)]
 mod w12_plugin_folder_picker_tests;
+#[cfg(test)]
+mod w4_live_card_tests;
+#[cfg(test)]
+mod w4_skill_card_tests;
+#[cfg(test)]
+mod w4_tool_test_support;
+#[cfg(test)]
+mod w6_keymap_tests;
+#[cfg(test)]
+mod w6_paste_more_tests;
+#[cfg(test)]
+mod w7_duration_tests;
+#[cfg(test)]
+mod w7_project_row_tests;
 mod widgets;
 
+pub use compaction::{estimate_context_tokens, CompactChatReport, CompactionProgressEvent};
 pub use models::{Accelerators, LoadPreset, ModelCompanionItem, ModelListItem};
 pub use root::{ChatStore, DownloadEvent, RootView, StreamEvent};
 pub use widgets::{icon_lead, icon_trail};

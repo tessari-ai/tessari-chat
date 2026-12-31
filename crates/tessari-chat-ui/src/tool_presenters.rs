@@ -8,9 +8,12 @@ use serde_json::Value;
 use crate::tool_blocks::{CallStatus, ToolCallItem, ToolGroup};
 
 mod findings_model;
+pub(crate) mod live_preview;
+pub(crate) mod partial_json;
 mod table_model;
 
 pub use findings_model::{FindingRowModel, FindingsModel};
+pub(crate) use live_preview::{expanded_text_body, is_skill_summary_tool};
 pub use table_model::{TableCellModel, TableModel};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,10 +207,16 @@ pub fn present_item(item: &ToolCallItem, expanded: bool) -> RowPresenter {
     } else {
         None
     };
-    let summary = item.target.clone();
+    let summary = if live_preview::is_skill_summary_tool(&item.name) {
+        live_preview::skill_summary_line(item)
+    } else {
+        item.target.clone()
+    };
     let body = match item.name.as_str() {
         "bash" | "shell" | "run_command" => {
-            if expanded {
+            if item.status == CallStatus::Pending {
+                live_preview::bash_running_body(item)
+            } else if expanded {
                 head_text_body(&item.output, 100)
             } else {
                 tail_text_body(&item.output, 5)
@@ -233,14 +242,29 @@ pub fn present_item(item: &ToolCallItem, expanded: bool) -> RowPresenter {
                 PresenterBody::None
             }
         }
-        "write" | "edit" | "write_file" | "edit_file" => PresenterBody::None,
+        "write" | "write_file" => {
+            if item.status == CallStatus::Pending {
+                live_preview::write_running_tail_body(item)
+            } else {
+                PresenterBody::None
+            }
+        }
+        "edit" | "edit_file" => PresenterBody::None,
         "skill" | "list_skills" => {
-            let cap = if expanded { 20 } else { 3 };
-            head_text_body(&item.output, cap)
+            if live_preview::is_skill_summary_tool(&item.name) {
+                PresenterBody::None
+            } else {
+                let cap = if expanded { 20 } else { 3 };
+                head_text_body(&item.output, cap)
+            }
         }
         "read_skill_ref" => {
-            let cap = if expanded { 80 } else { 0 };
-            head_text_body(&item.output, cap)
+            if live_preview::is_skill_summary_tool(&item.name) {
+                PresenterBody::None
+            } else {
+                let cap = if expanded { 80 } else { 0 };
+                head_text_body(&item.output, cap)
+            }
         }
         "plugin_hook" => head_text_body(&item.output, if expanded { 40 } else { 4 }),
         "todo_write" => {
@@ -470,6 +494,9 @@ pub fn canonical_present_target(
 #[cfg(test)]
 #[path = "tool_presenters_ext_tests.rs"]
 mod ext_tests;
+
+#[cfg(test)]
+mod live_preview_tests;
 
 #[cfg(test)]
 #[path = "tool_presenters_table_tests.rs"]

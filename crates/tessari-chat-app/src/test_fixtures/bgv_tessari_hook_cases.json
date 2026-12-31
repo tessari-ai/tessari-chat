@@ -1060,5 +1060,682 @@
     "refs": [],
     "context_tokens": null,
     "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 0,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 100000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 159999,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_80"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 1,
+    "context_window_tokens": 1000000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_90"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_80"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 160000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_80",
+      "context_90"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 175000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_90"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 180000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 200000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-reset",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 199999,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 160000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 170000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 179999,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 820000,
+    "context_window_tokens": 1000000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 102400,
+    "context_window_tokens": 128000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 159999,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 180000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_80"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 170000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-80",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 170000,
+    "context_window_tokens": 0
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 180000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 190000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 200000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_80"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 900000,
+    "context_window_tokens": 1000000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": true,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 250000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 179999,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 850000,
+    "context_window_tokens": 1000000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [
+      "context_90"
+    ],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 190000,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": null,
+    "context_window_tokens": 200000
+  },
+  {
+    "rule_id": "bgv-context-budget-90",
+    "expect_matched": false,
+    "tool_name": "edit",
+    "tool_input": {
+      "file_path": "src/lib.rs"
+    },
+    "prompt": "",
+    "tool_output": "ok",
+    "context_text": "",
+    "last_assistant_message": "",
+    "session_source": "",
+    "trigger": "",
+    "mode": "auto",
+    "files": {},
+    "env": {},
+    "seed_flags": [],
+    "skills": [],
+    "refs": [],
+    "context_tokens": 190000,
+    "context_window_tokens": 0
   }
 ]

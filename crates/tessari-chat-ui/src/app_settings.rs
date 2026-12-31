@@ -83,7 +83,7 @@ impl Default for ComposerDefaults {
 pub enum ChatFontSize {
     /// Compact text size.
     Small,
-    /// Default body size (12 px, matching the prior fixed body size).
+    /// Default body size (14 px, matching the previous Large preset per C08).
     #[default]
     Normal,
     /// Larger text size.
@@ -96,10 +96,10 @@ impl ChatFontSize {
     /// Body text size in logical pixels.
     pub fn px(self) -> f32 {
         match self {
-            Self::Small => 11.0,
-            Self::Normal => crate::tool_blocks::live::chat_body_font_size_px(),
-            Self::Large => 14.0,
-            Self::ExtraLarge => 16.0,
+            Self::Small => crate::tool_blocks::live::chat_body_font_size_px(),
+            Self::Normal => 14.0,
+            Self::Large => 16.0,
+            Self::ExtraLarge => 18.0,
         }
     }
 
@@ -229,5 +229,36 @@ mod tests {
             serde_json::from_str(&encoded).unwrap_or_else(|e| panic!("decode: {e}"));
         assert_eq!(decoded.models_dir, "/Volumes/ssd/models");
         assert_eq!(decoded, custom);
+    }
+}
+
+#[cfg(test)]
+mod chat_font_size_scale_tests {
+    use super::ChatFontSize;
+
+    #[test]
+    fn chat_font_size_scale_exact_px_table_and_above_baselines() {
+        let presets = [
+            ChatFontSize::Small,
+            ChatFontSize::Normal,
+            ChatFontSize::Large,
+            ChatFontSize::ExtraLarge,
+        ];
+        let baselines = [11.0_f32, 12.0, 14.0, 16.0];
+        let got: Vec<f32> = presets.iter().map(|p| p.px()).collect();
+        assert_eq!(got, vec![12.0, 14.0, 16.0, 18.0], "font scale preset table");
+        for (i, p) in presets.iter().enumerate() {
+            assert!(
+                p.px() > baselines[i],
+                "preset {p:?} must be larger than baseline {}",
+                baselines[i]
+            );
+            if i > 0 {
+                assert!(
+                    p.px() > presets[i - 1].px(),
+                    "presets must be strictly increasing"
+                );
+            }
+        }
     }
 }

@@ -69,7 +69,11 @@ fn skill_card_window_toggle_click_calls_store_and_flips_card_state(cx: &mut Test
             skill("installed:/skills/beta", "beta", false, None),
         ],
     );
-    assert_eq!(crate::app::sidebar_more_nav().len(), 5, "More has 5 items");
+    assert_eq!(
+        crate::app::sidebar_more_nav().len(),
+        4,
+        "More has 4 items (without Chats per C18)"
+    );
     let sel_a = format!(
         "skill-toggle-{}",
         crate::skill_toggle::skill_selector_id("installed:/skills/alpha")

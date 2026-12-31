@@ -1,7 +1,7 @@
 //! Window tests for queue raw command display, text priority and Edit modal.
 
 use super::harness::*;
-use crate::send_queue::{queue_item_preview_text, DrainMode, QueueActionKind};
+use crate::send_queue::{queue_item_preview_text, DrainMode};
 use gpui::{point, Modifiers, TestAppContext};
 
 #[gpui::test]
@@ -246,7 +246,7 @@ fn queue_edit_modal_prefill_save_invalid_cancel_close_backdrop_and_delete(cx: &m
 }
 
 #[gpui::test]
-fn queue_command_resolution_error_clears_turn_slot_and_pauses_queue(cx: &mut TestAppContext) {
+fn queue_command_resolution_error_clears_turn_slot_and_advances_queue(cx: &mut TestAppContext) {
     let (view, vtc, store, cid) = mount(cx);
     submit_text(&view, vtc, "running");
     submit_text(&view, vtc, "/plugin:ship will-fail");
@@ -256,12 +256,16 @@ fn queue_command_resolution_error_clears_turn_slot_and_pauses_queue(cx: &mut Tes
         *err = Some("plugin command render failed".to_string());
     }
     store.close_turn(0, "done");
-    pump(vtc);
+    for _ in 0..6 {
+        pump(vtc);
+    }
 
+    // Operator queue continuation rule: failed command expansion reports error,
+    // clears turn slot and lets queue advance instead of hanging on the error row.
     assert_eq!(
         store.sent_log().len(),
         1,
-        "failed expansion sent nothing to model"
+        "failed command expansion never sent anything to model"
     );
     assert!(
         view.read_with(vtc, |v, _| v.active_turn_chat).is_none(),
@@ -269,23 +273,12 @@ fn queue_command_resolution_error_clears_turn_slot_and_pauses_queue(cx: &mut Tes
     );
     assert_eq!(
         view.read_with(vtc, |v, _| v.send_queue.mode(cid)),
-        DrainMode::Paused,
-        "remaining queue paused on command resolution failure"
+        DrainMode::Auto,
+        "queue not left Paused after command resolution failure"
     );
-    assert_eq!(view.read_with(vtc, |v, _| v.send_queue.len(cid)), 1);
-
-    if let Ok(mut err) = store.plugin_render_error.lock() {
-        *err = None;
-    }
-    view.update(vtc, |v, cx| {
-        v.queue_action_for_chat(QueueActionKind::SendAll, 0, cid, cx);
-    });
-    pump(vtc);
     assert_eq!(
-        store.sent_log().last(),
-        Some(&(cid, "/plugin:ship second-cmd".to_string())),
-        "explicit Send all after error dispatches remaining command as raw text"
+        view.read_with(vtc, |v, _| v.send_queue.len(cid)),
+        0,
+        "queue drained without hanging"
     );
-    store.close_turn(1, "ok");
-    pump(vtc);
 }

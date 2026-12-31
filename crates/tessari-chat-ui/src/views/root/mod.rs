@@ -140,12 +140,26 @@ pub enum StreamEvent {
         /// The configured action.
         action: crate::app_settings::ContextFillAction,
     },
+    /// Automatic compaction lifecycle (progress bar, post-compaction estimate).
+    CompactionStatus(crate::views::compaction::CompactionProgressEvent),
     /// The model published the live task checklist.
     TodoList(Vec<crate::app::TaskItem>),
     /// Conversation state after persistence.
     Chat(Chat),
+    /// Todo checklist published by todo_write for explicit turn chat.
+    TodoListFor {
+        chat_id: ChatId,
+        tasks: Vec<crate::app::TaskItem>,
+    },
     /// Non-error notice emitted by a plugin hook (`notify` / hook status).
     PluginHookNotice(String),
+    /// Plain text items steered from pending queue into the active/next model turn.
+    SteeredTexts {
+        /// Chat that received the steered texts.
+        chat_id: ChatId,
+        /// Steered text bodies in delivery order.
+        texts: Vec<String>,
+    },
 }
 
 /// Events of a catalog file download.
@@ -177,6 +191,12 @@ pub struct RootView {
     pub(crate) state: AppState,
     pub(crate) store: Arc<dyn ChatStore>,
     pub(crate) composer: Entity<TextareaState>,
+    pub(crate) duration_tracker: crate::duration_badge::DurationTracker,
+    pub(crate) timer_lifecycle: crate::duration_badge::TimerLifecycle,
+    pub(crate) duration_timer_task_active: bool,
+    pub(crate) duration_task_gen: u64,
+    pub(crate) paste_model: crate::paste_block::PasteBlockModel,
+    pub(crate) paste_preview_id: Option<u64>,
     /// System-prompt editor on the Settings screen.
     pub(crate) settings_prompt_input: Entity<TextareaState>,
     pub(crate) mcp_inputs: super::settings_mcp_form::McpFormInputs,
@@ -269,6 +289,7 @@ pub struct RootView {
     pub(crate) settings_scroll: gpui::ScrollHandle,
     pub(crate) mcp_tools_list_scroll: gpui::ScrollHandle,
     pub(crate) user_question_scroll: gpui::ScrollHandle,
+    pub(crate) tasks_popover_scroll: gpui::ScrollHandle,
     pub(crate) send_queue_list_scroll: gpui::ScrollHandle,
     pub(crate) error_full_text_scroll: gpui::ScrollHandle,
     pub(crate) palette_options_scroll: gpui::ScrollHandle,

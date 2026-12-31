@@ -52,8 +52,8 @@ fn menu_density_exact_token_formulas_and_baseline_compaction() {
     assert!(expected_bottom_nav_height_px(&t) < 256.0 && expected_bottom_nav_height_px(&t) < 200.0);
     assert_eq!(
         expected_more_card_height_px(&t),
-        186.0,
-        "5-item card height 186px exact"
+        150.0,
+        "4-item card height 150px exact (without Chats)"
     );
     assert_eq!(
         expected_bottom_nav_height_px(&t),
@@ -61,7 +61,7 @@ fn menu_density_exact_token_formulas_and_baseline_compaction() {
     );
     assert_eq!(
         expected_more_card_height_px(&t),
-        5.0 * more_row_height_px(&t) + 4.0 * card_gap_px(&t) + 2.0 * outer_inset_px(&t) + 2.0
+        4.0 * more_row_height_px(&t) + 3.0 * card_gap_px(&t) + 2.0 * outer_inset_px(&t) + 2.0
     );
 }
 

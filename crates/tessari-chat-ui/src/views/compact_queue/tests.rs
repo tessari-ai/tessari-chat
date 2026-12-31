@@ -206,7 +206,7 @@ fn idle_compact_still_runs_once_without_sending_text_turn(cx: &mut TestAppContex
 }
 
 #[gpui::test]
-fn compact_error_pauses_remaining_queue_and_holds_followup_messages(cx: &mut TestAppContext) {
+fn compact_error_advances_remaining_queue_per_operator_continuation_rule(cx: &mut TestAppContext) {
     let chat = sample_chat(1);
     let cid = chat.id();
     let (view, vtc, store) = mount(cx, chat);
@@ -219,31 +219,32 @@ fn compact_error_pauses_remaining_queue_and_holds_followup_messages(cx: &mut Tes
     }
 
     store.close_turn(0, "partial answer");
-    for _ in 0..6 {
+    for _ in 0..8 {
         vtc.run_until_parked();
         draw_now(vtc);
     }
 
-    assert_eq!(compact_calls(&store), 1, "compact attempted once");
+    // Operator contract 2026-12-31: after a failed /compact the queue takes the next
+    // queued item instead of hanging on the error message. Slash commands never leak as text.
+    assert_eq!(
+        compact_calls(&store),
+        2,
+        "both queued /compact commands attempted in FIFO"
+    );
     assert_eq!(
         store.sent_log(),
         vec![(cid, "active before compact".to_string())],
-        "command after failed compact must NOT auto-fire or be sent as text"
+        "compact commands must never be sent as plain text to model"
     );
     let remaining = view.read_with(vtc, |v, _| v.send_queue.items(cid));
-    assert_eq!(
-        remaining.len(),
-        1,
-        "one follow-up command stays visible in queue"
-    );
     assert!(
-        remaining[0].compact,
-        "follow-up item is the second /compact command"
+        remaining.is_empty(),
+        "no command left hanging in queue after failed compact"
     );
     assert_eq!(
         view.read_with(vtc, |v, _| v.send_queue.mode(cid)),
-        crate::send_queue::DrainMode::Paused,
-        "failed compact must set DrainMode::Paused on the remaining queue"
+        crate::send_queue::DrainMode::Auto,
+        "queue returns to Auto (not Paused) after advancing past failed compact"
     );
     assert!(!view.read_with(vtc, |v, _| v.compact_in_flight));
 }

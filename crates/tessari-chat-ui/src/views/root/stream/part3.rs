@@ -21,6 +21,9 @@ pub(crate) fn stream_event_to_message(
             false,
         ),
         Ok(StreamEvent::TodoList(tasks)) => (Message::TodoList(tasks), false),
+        Ok(StreamEvent::TodoListFor { chat_id, tasks }) => {
+            (Message::TodoListForChat { chat_id, tasks }, false)
+        }
         Ok(StreamEvent::UserQuestion(prompt)) => (Message::UserQuestionReceived(prompt), false),
         Ok(StreamEvent::Usage {
             prompt_tokens,
@@ -81,7 +84,25 @@ pub(crate) fn stream_event_to_message(
         Ok(StreamEvent::ContextFill { used_pct, action }) => {
             (Message::ContextFill { used_pct, action }, false)
         }
+        Ok(StreamEvent::CompactionStatus(status)) => (Message::CompactionStatus(status), false),
         Ok(StreamEvent::PluginHookNotice(text)) => (Message::SkillStatusNotice(Some(text)), false),
+        Ok(StreamEvent::SteeredTexts { chat_id, texts }) => {
+            (Message::SteeredQueueTexts { chat_id, texts }, false)
+        }
         Err(error) => (Message::Error(error), true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tasks_bar_stream_todo_list_for_keeps_explicit_chat_id() {
+        let cid = tessari_chat_types::ChatId::new();
+        let (msg, is_err) = super::stream_event_to_message(Ok(super::StreamEvent::TodoListFor {
+            chat_id: cid,
+            tasks: Vec::new(),
+        }));
+        assert!(!is_err);
+        assert!(matches!(msg, super::Message::TodoListForChat { chat_id, .. } if chat_id == cid));
     }
 }

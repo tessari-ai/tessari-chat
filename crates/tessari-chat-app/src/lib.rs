@@ -30,7 +30,9 @@ mod cloud_kimi_bridge_tests;
 mod cloud_models_store_tests;
 #[cfg(test)]
 mod cloud_subscription_bridge_tests;
-mod command_queue;
+pub mod command_queue;
+#[cfg(test)]
+mod context_budget_hook_tests;
 pub mod data_layout;
 mod delegation_loop;
 mod error;
@@ -108,6 +110,7 @@ mod store_mcp_tests;
 mod store_mcp_tool_prefs_tests;
 #[cfg(test)]
 mod tessari_first_plugin_tests;
+pub(crate) mod tool_dispatch;
 
 #[cfg(test)]
 mod data_layout_tests;
@@ -145,3 +148,6 @@ pub use error::{Error, Result};
 pub use mcp_manager::{McpHealthState, McpManager, McpServerHealth};
 pub use runtime::{bridge, tokio_runtime};
 pub use store::{llama_server_binary, ActiveEngine, StorageServices, StorageStore};
+
+#[cfg(test)]
+mod w5_parity_tests;

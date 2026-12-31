@@ -8,7 +8,8 @@ use gpui_component::{h_flex, v_flex};
 
 use crate::send_queue::{
     popover_max_height_px, popover_max_width_px, queue_action_aria, queue_action_selector,
-    queue_count_label, queue_item_preview_text, send_up_to_tooltip, QueueActionKind, QueuedItem,
+    queue_item_preview_text, queue_state_label, send_up_to_tooltip, DrainMode, QueueActionKind,
+    QueuedItem,
 };
 
 use super::root::RootView;
@@ -168,58 +169,76 @@ fn item_row(
 
 fn render_pill(
     count: usize,
+    mode: DrainMode,
+    theme: &crate::theme::Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::AnyElement {
+    div()
+        .w_full()
+        .flex()
+        .justify_end()
+        .child(render_pill_chip(count, mode, theme, cx))
+        .into_any_element()
+}
+
+/// Compact pill element without outer full-width wrapper (shared by queue card and combined row).
+pub(crate) fn render_pill_chip(
+    count: usize,
+    mode: DrainMode,
     theme: &crate::theme::Theme,
     cx: &mut Context<RootView>,
 ) -> gpui::AnyElement {
     let t = theme.colors;
     let toggle_aria = queue_action_aria(QueueActionKind::Expand, count);
-    div()
-        .w_full()
-        .flex()
-        .justify_end()
+    h_flex()
+        .id("send-queue-pill-el")
+        .debug_selector(|| "send-queue-pill".to_string())
+        .items_center()
+        .gap(px(theme.space_2))
+        .px_2()
+        .py_1()
+        .rounded(px(theme.radius_interactive))
+        .border_1()
+        .border_color(t.border)
+        .bg(t.surface_raised)
+        .cursor_pointer()
+        .role(Role::Button)
+        .aria_label(toggle_aria.clone())
+        .on_click(cx.listener(|this, _ev, _w, cx| {
+            this.queue_toggle_collapse(cx);
+        }))
         .child(
-            h_flex()
-                .id("send-queue-pill-el")
-                .debug_selector(|| "send-queue-pill".to_string())
-                .items_center()
-                .gap(px(theme.space_2))
-                .px_2()
-                .py_1()
-                .rounded(px(theme.radius_interactive))
-                .border_1()
-                .border_color(t.border)
-                .bg(t.surface_raised)
-                .child(
-                    div()
-                        .id("send-queue-pill-count-el")
-                        .debug_selector(|| "send-queue-pill-count".to_string())
-                        .text_xs()
-                        .text_color(t.text_primary)
-                        .child(queue_count_label(count)),
-                )
-                .child(
-                    action_button(
-                        "queue-expand-btn".to_string(),
-                        "queue-expand-toggle".to_string(),
-                        "[+]",
-                        toggle_aria,
-                        BtnStyle {
-                            bg: t.surface_raised,
-                            fg: t.text_primary,
-                            radius: theme.radius_interactive,
-                            tooltip: None,
-                        },
-                    )
-                    .on_click(cx.listener(|this, _ev, _w, cx| {
-                        this.queue_toggle_collapse(cx);
-                    })),
-                ),
+            div()
+                .id("send-queue-pill-count-el")
+                .debug_selector(|| "send-queue-pill-count".to_string())
+                .text_xs()
+                .text_color(t.text_primary)
+                .child(queue_state_label(count, mode)),
+        )
+        .child(
+            action_button(
+                "queue-expand-btn".to_string(),
+                "queue-expand-toggle".to_string(),
+                "[+]",
+                toggle_aria,
+                BtnStyle {
+                    bg: t.surface_raised,
+                    fg: t.text_primary,
+                    radius: theme.radius_interactive,
+                    tooltip: None,
+                },
+            )
+            .on_click(cx.listener(|this, _ev, _w, cx| {
+                this.queue_toggle_collapse(cx);
+                cx.stop_propagation();
+            })),
         )
         .into_any_element()
 }
 
 fn render_card(
     items: &[QueuedItem],
+    mode: DrainMode,
     scroll_handle: &gpui::ScrollHandle,
     theme: &crate::theme::Theme,
     cx: &mut Context<RootView>,
@@ -292,7 +311,7 @@ fn render_card(
                                 .text_xs()
                                 .font_weight(gpui::FontWeight::MEDIUM)
                                 .text_color(t.text_primary)
-                                .child(queue_count_label(count)),
+                                .child(queue_state_label(count, mode)),
                         )
                         .child(
                             h_flex()
@@ -334,9 +353,16 @@ pub(crate) fn render_send_queue_area(
     if items.is_empty() {
         return None;
     }
+    let mode = this.send_queue.mode(chat_id);
     if this.send_queue.collapsed() {
-        Some(render_pill(items.len(), theme, cx))
+        Some(render_pill(items.len(), mode, theme, cx))
     } else {
-        Some(render_card(&items, &this.send_queue_list_scroll, theme, cx))
+        Some(render_card(
+            &items,
+            mode,
+            &this.send_queue_list_scroll,
+            theme,
+            cx,
+        ))
     }
 }

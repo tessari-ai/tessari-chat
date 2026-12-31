@@ -134,3 +134,98 @@ Deploy step body for model only"
         "wire user message must NOT contain expanded body"
     );
 }
+
+#[test]
+fn slash_command_enter_routing_busy_idle_and_local_only_table() {
+    use tessari_chat_ui::commands::{
+        classify_slash_enter_route, is_local_only_system_command, SlashEnterRoute,
+    };
+    use tessari_chat_ui::send_queue::SendQueue;
+
+    assert!(!is_local_only_system_command("compact"));
+    assert!(!is_local_only_system_command("bgv-autopilot"));
+
+    let pred = |cmd: &str| cmd == "/local-test-only";
+    // Table of (name, input, busy, expected route)
+    let cases = [
+        (
+            "busy slash queues",
+            "/cmd",
+            true,
+            SlashEnterRoute::EnqueueCommand,
+        ),
+        (
+            "idle slash runs route",
+            "/cmd",
+            false,
+            SlashEnterRoute::RunCommand,
+        ),
+        (
+            "busy local-only handles locally",
+            "/local-test-only",
+            true,
+            SlashEnterRoute::HandleLocalOnly,
+        ),
+        (
+            "idle local-only handles locally",
+            "/local-test-only",
+            false,
+            SlashEnterRoute::HandleLocalOnly,
+        ),
+        (
+            "busy plain text is plain",
+            "hello",
+            true,
+            SlashEnterRoute::PlainMessage,
+        ),
+        (
+            "idle plain text is plain",
+            "hello",
+            false,
+            SlashEnterRoute::PlainMessage,
+        ),
+    ];
+    for (name, input, busy, expected) in cases {
+        let got = classify_slash_enter_route(input, busy, &pred);
+        assert_eq!(got, expected, "case {name}: route mismatch");
+
+        // Simulate side effects of the chosen route against a real SendQueue and fake chat counter.
+        let mut q = SendQueue::new();
+        let chat = tessari_chat_types::ChatId::new();
+        let mut chat_turns_started = 0u32;
+        let mut local_handled = 0u32;
+        let len_before = q.items(chat).len();
+        match got {
+            SlashEnterRoute::EnqueueCommand => {
+                q.enqueue_command(chat, input.to_string(), Vec::new());
+            }
+            SlashEnterRoute::RunCommand => {
+                chat_turns_started += 1;
+            }
+            SlashEnterRoute::HandleLocalOnly => {
+                local_handled += 1;
+            }
+            SlashEnterRoute::PlainMessage => {
+                chat_turns_started += 1;
+            }
+        }
+        let len_after = q.items(chat).len();
+        match expected {
+            SlashEnterRoute::EnqueueCommand => {
+                assert_eq!(len_after, len_before + 1, "case {name}: queue length +1");
+                assert_eq!(chat_turns_started, 0, "case {name}: 0 immediate chat turns");
+                assert_eq!(local_handled, 0);
+            }
+            SlashEnterRoute::RunCommand | SlashEnterRoute::PlainMessage => {
+                assert_eq!(len_after, len_before, "case {name}: no queue growth");
+                assert_eq!(chat_turns_started, 1);
+                assert_eq!(local_handled, 0);
+            }
+            SlashEnterRoute::HandleLocalOnly => {
+                assert_eq!(len_after, len_before, "case {name}: 0 queue additions");
+                assert_eq!(chat_turns_started, 0, "case {name}: 0 chat sends");
+                assert_eq!(local_handled, 1);
+            }
+        }
+    }
+}
