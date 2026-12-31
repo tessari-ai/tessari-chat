@@ -181,3 +181,26 @@ pub(super) fn night_mode_row(
             },
         ))
 }
+
+/// Adjacent light frosted tooltip pill (`Role::Tooltip`, `glass_tooltip` fill, dark `text_on_tooltip` text).
+pub(super) fn rail_tooltip_pill(text: &str, theme: &Theme) -> gpui::Stateful<gpui::Div> {
+    let t = theme.colors;
+    div()
+        .id("rail-tooltip-el")
+        .debug_selector(|| "rail-tooltip".to_string())
+        .role(Role::Tooltip)
+        .aria_label(text.to_string())
+        .rounded(px(999.0))
+        .bg(t.glass_tooltip)
+        .border_1()
+        .border_color(t.hairline_rim)
+        .text_color(t.text_on_tooltip)
+        .text_sm()
+        .font_weight(FontWeight::MEDIUM)
+        .whitespace_nowrap()
+        .px(px(12.0))
+        .py(px(5.0))
+        .flex()
+        .items_center()
+        .child(text.to_string())
+}

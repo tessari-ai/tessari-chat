@@ -1,14 +1,22 @@
-//! Collapsed Glass rail capsule (`58px` inside `68px` outer slot) with OUR logo, expand `>` bubble and icon chips.
+//! Collapsed Glass rail capsule (`58px` inside `68px` slot) with OUR logo, `>` bubble, chips and tooltips.
 
 use gpui::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement, Styled,
 };
 
-use crate::app::Message;
+use crate::app::{Message, NavSection, RailItemKey};
 use crate::theme::Theme;
 use crate::views::glass::{glass_card_shadows, glass_circle_button};
 use crate::views::RootView;
+
+/// Tooltip label + optional count model (`Monitor` or `Monitor 3`).
+pub fn rail_tooltip_label(item: RailItemKey, count: Option<usize>) -> String {
+    match count {
+        Some(n) => format!("{} {n}", item.label()),
+        None => item.label().to_string(),
+    }
+}
 
 /// Expanded/collapsed switch affordance used on expanded header too.
 pub(super) fn collapse_button(
@@ -74,6 +82,39 @@ fn rail_circle_chip(
         }))
 }
 
+fn hoverable_chip(
+    key: RailItemKey,
+    hovered_now: bool,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+    chip: gpui::Stateful<gpui::Div>,
+) -> gpui::Div {
+    let chip = chip.on_hover(cx.listener(move |this, h: &bool, _window, cx| {
+        let next = if *h { Some(key) } else { None };
+        this.dispatch(Message::RailHover(next), cx);
+    }));
+    let mut holder = div().relative().child(chip);
+    if hovered_now {
+        let text = rail_tooltip_label(key, None);
+        holder = holder.child(
+            super::shell::rail_tooltip_pill(&text, theme)
+                .absolute()
+                .left(px(64.0))
+                .top(px(4.0)),
+        );
+    }
+    holder
+}
+
+fn key_for_nav_section(section: NavSection) -> RailItemKey {
+    match section {
+        NavSection::Library => RailItemKey::Library,
+        NavSection::ModelSearch => RailItemKey::Search,
+        NavSection::Monitor => RailItemKey::Monitor,
+        _ => RailItemKey::Settings,
+    }
+}
+
 /// Collapsed Glass rail view (S7 reference proportions + user spacing refinement).
 pub(super) fn rail_sidebar(
     this: &RootView,
@@ -81,6 +122,7 @@ pub(super) fn rail_sidebar(
     cx: &mut Context<RootView>,
 ) -> gpui::AnyElement {
     let t = theme.colors;
+    let hovered = this.state.rail_hovered;
 
     let mut capsule = div()
         .id("glass-rail-capsule")
@@ -100,7 +142,7 @@ pub(super) fn rail_sidebar(
             t.border
         })
         .pt(px(10.0))
-        .pb(px(10.0))
+        .pb(px(12.0))
         .flex()
         .flex_col()
         .items_center()
@@ -109,17 +151,7 @@ pub(super) fn rail_sidebar(
         capsule = capsule.shadow(glass_card_shadows(theme));
     }
 
-    let top_block = div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .gap(px(12.0))
-        .child(super::shell::brand_logo_badge(theme, "rail-brand-logo"))
-        .child(div().w(px(28.0)).h(px(1.0)).bg(t.hairline_rim));
-
-    let mut mid_block = div().flex().flex_col().items_center().gap(px(8.0));
-
-    let new_chip = div()
+    let new_cta_chip = div()
         .id("rail-new-chat")
         .debug_selector(|| "rail-new-chat".to_string())
         .role(Role::Button)
@@ -137,9 +169,26 @@ pub(super) fn rail_sidebar(
         .child("+")
         .on_click(cx.listener(|this, event, window, cx| this.new_chat(event, window, cx)));
 
+    let top_block = div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(px(12.0))
+        .child(super::shell::brand_logo_badge(theme, "rail-brand-logo"))
+        .child(div().w(px(28.0)).h(px(1.0)).bg(t.hairline_rim))
+        .child(hoverable_chip(
+            RailItemKey::NewChat,
+            hovered == Some(RailItemKey::NewChat),
+            theme,
+            cx,
+            new_cta_chip,
+        ));
+
+    let mut nav_group = div().flex().flex_col().items_center().gap(px(8.0));
     for (section, label, icon) in crate::app::sidebar_primary_nav() {
         let selected = this.state.nav == section;
-        mid_block = mid_block.child(rail_circle_chip(
+        let key = key_for_nav_section(section);
+        let nav_chip = rail_circle_chip(
             &format!("rail-nav-{label}"),
             icon,
             label,
@@ -147,21 +196,58 @@ pub(super) fn rail_sidebar(
             theme,
             cx,
             move |this, cx| this.dispatch(Message::Nav(section), cx),
+        );
+        nav_group = nav_group.child(hoverable_chip(
+            key,
+            hovered == Some(key),
+            theme,
+            cx,
+            nav_chip,
         ));
     }
 
-    let bottom_block = div()
+    let more_inner_chip = rail_circle_chip(
+        "rail-more",
+        "\u{22ef}",
+        "More",
+        false,
+        theme,
+        cx,
+        |this, cx| {
+            this.dispatch(Message::ToggleSidebarCollapsed, cx);
+            this.dispatch(Message::ToggleSidebarMore, cx);
+        },
+    );
+    let more_chip = hoverable_chip(
+        RailItemKey::More,
+        hovered == Some(RailItemKey::More),
+        theme,
+        cx,
+        more_inner_chip,
+    );
+
+    let cluster = div()
         .flex()
         .flex_col()
         .items_center()
         .gap(px(10.0))
-        .child(div().w(px(28.0)).h(px(1.0)).bg(t.hairline_rim))
-        .child(new_chip);
-
-    let capsule_with_children = capsule
         .child(top_block)
-        .child(mid_block)
-        .child(bottom_block);
+        .child(nav_group)
+        .child(div().w(px(28.0)).h(px(1.0)).bg(t.hairline_rim))
+        .child(more_chip);
+
+    let status_block = div()
+        .id("rail-status-chip")
+        .debug_selector(|| "rail-status".to_string())
+        .size(px(34.0))
+        .rounded(px(999.0))
+        .bg(t.glass_inner_card)
+        .border_1()
+        .border_color(t.hairline_rim)
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(div().size(px(10.0)).rounded(px(999.0)).bg(t.success));
 
     let expand_bubble = glass_circle_button(
         "glass-rail-expand",
@@ -175,7 +261,7 @@ pub(super) fn rail_sidebar(
     .w(px(26.0))
     .h(px(26.0))
     .absolute()
-    .top(px(50.0))
+    .top(px(44.0))
     .right(px(4.0));
 
     div()
@@ -188,7 +274,10 @@ pub(super) fn rail_sidebar(
         .py(px(8.0))
         .flex()
         .justify_center()
-        .child(capsule_with_children)
+        .child(capsule.child(cluster).child(status_block))
         .child(expand_bubble)
         .into_any_element()
 }
+
+#[cfg(test)]
+mod tests;

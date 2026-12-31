@@ -83,6 +83,31 @@ impl ActiveDownload {
     }
 }
 
+/// Typed key identifying a rail control for hover tooltips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RailItemKey {
+    NewChat,
+    Library,
+    Search,
+    Monitor,
+    Settings,
+    More,
+}
+
+impl RailItemKey {
+    /// Display label for tooltip text.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::NewChat => "New chat",
+            Self::Library => "Library",
+            Self::Search => "Search",
+            Self::Monitor => "Monitor",
+            Self::Settings => "Settings",
+            Self::More => "More",
+        }
+    }
+}
+
 /// Ephemeral UI + view state over the durable domain (chats live in storage).
 #[derive(Default)]
 pub struct AppState {
@@ -272,6 +297,8 @@ pub struct AppState {
     pub sidebar_more_open: bool,
     /// Collapsed sidebar rail mode (`false` = expanded Glass sidebar).
     pub sidebar_collapsed: bool,
+    /// Hovered rail control for contextual tooltip (`None` when pointer off rail).
+    pub rail_hovered: Option<RailItemKey>,
     /// MCP management page pure state.
     pub mcp: crate::mcp_state::McpPageState,
     /// Ephemeral local notice for `/mcp status` and `/mcp test` (never persisted to chat).
@@ -787,6 +814,8 @@ pub enum Message {
     ToggleSidebarMore,
     /// Toggles sidebar between expanded Glass panel and collapsed Glass rail.
     ToggleSidebarCollapsed,
+    /// Sets hovered rail item for tooltip (`None` clears).
+    RailHover(Option<RailItemKey>),
     /// Closes the sidebar `More` popup menu.
     CloseSidebarMore,
     /// Shows the centered `Copied` toast with a new sequence number.
@@ -1501,7 +1530,9 @@ impl AppState {
             Message::ToggleSidebarCollapsed => {
                 self.sidebar_collapsed = !self.sidebar_collapsed;
                 self.sidebar_more_open = false;
+                self.rail_hovered = None;
             }
+            Message::RailHover(key) => self.rail_hovered = key,
             Message::CloseSidebarMore => self.sidebar_more_open = false,
             Message::ShowCopyToast => {
                 self.copy_toast_seq = self.copy_toast_seq.wrapping_add(1);
