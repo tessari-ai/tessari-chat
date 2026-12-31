@@ -1,6 +1,10 @@
 //! App-level settings: context compaction, the default system prompt and
-//! composer/load defaults. One row in the storage settings domain
-//! (`app_settings` key); every field serde-defaults so old rows read fine.
+//! composer/load defaults and Appearance preferences. One row in the storage
+//! settings domain (`app_settings` key); every field serde-defaults so old rows read fine.
+
+pub mod appearance;
+
+pub use appearance::AppearanceSettings;
 
 use crate::app::{ComposerEffort, ComposerMode};
 use crate::views::LoadPreset;
@@ -185,80 +189,10 @@ pub struct AppSettings {
     pub chat_font_size: ChatFontSize,
     /// Opt-in post-edit LSP diagnostics (`enabled=false` by default).
     pub lsp_diagnostics: LspDiagnosticsSettings,
+    /// Appearance settings (palette, accent preset, fonts, glass opacity).
+    #[serde(default)]
+    pub appearance: AppearanceSettings,
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn empty_json_yields_defaults() {
-        let parsed: AppSettings = serde_json::from_str("{}").expect("empty settings parse");
-        assert_eq!(parsed, AppSettings::default());
-        assert_eq!(parsed.context.compact_threshold_pct, 20);
-        assert!(
-            !parsed.lsp_diagnostics.enabled,
-            "LSP diagnostics default OFF"
-        );
-        assert!(parsed.lsp_diagnostics.trusted_roots.is_empty());
-    }
-
-    #[test]
-    fn partial_json_keeps_other_defaults() {
-        let parsed: AppSettings = serde_json::from_str(r#"{"system_prompt":"Answer briefly."}"#)
-            .expect("partial settings parse");
-        assert_eq!(parsed.system_prompt, "Answer briefly.");
-        assert_eq!(parsed.context.action, ContextFillAction::ExpandWindow);
-        assert_eq!(parsed.defaults.effort, ComposerEffort::High);
-    }
-
-    #[test]
-    fn models_dir_defaults_empty_and_survives_json_roundtrip() {
-        let parsed: AppSettings = serde_json::from_str(r#"{"system_prompt":"hi"}"#)
-            .unwrap_or_else(|e| panic!("parse default settings: {e}"));
-        assert_eq!(
-            parsed.models_dir, "",
-            "missing models_dir defaults to empty (default folder)"
-        );
-        let custom = AppSettings {
-            models_dir: "/Volumes/ssd/models".to_string(),
-            ..Default::default()
-        };
-        let encoded = serde_json::to_string(&custom).unwrap_or_else(|e| panic!("encode: {e}"));
-        let decoded: AppSettings =
-            serde_json::from_str(&encoded).unwrap_or_else(|e| panic!("decode: {e}"));
-        assert_eq!(decoded.models_dir, "/Volumes/ssd/models");
-        assert_eq!(decoded, custom);
-    }
-}
-
-#[cfg(test)]
-mod chat_font_size_scale_tests {
-    use super::ChatFontSize;
-
-    #[test]
-    fn chat_font_size_scale_exact_px_table_and_above_baselines() {
-        let presets = [
-            ChatFontSize::Small,
-            ChatFontSize::Normal,
-            ChatFontSize::Large,
-            ChatFontSize::ExtraLarge,
-        ];
-        let baselines = [11.0_f32, 12.0, 14.0, 16.0];
-        let got: Vec<f32> = presets.iter().map(|p| p.px()).collect();
-        assert_eq!(got, vec![12.0, 14.0, 16.0, 18.0], "font scale preset table");
-        for (i, p) in presets.iter().enumerate() {
-            assert!(
-                p.px() > baselines[i],
-                "preset {p:?} must be larger than baseline {}",
-                baselines[i]
-            );
-            if i > 0 {
-                assert!(
-                    p.px() > presets[i - 1].px(),
-                    "presets must be strictly increasing"
-                );
-            }
-        }
-    }
-}
+mod tests;

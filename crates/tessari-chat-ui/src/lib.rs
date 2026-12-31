@@ -96,8 +96,8 @@ pub use app::{
     TaskItem,
 };
 pub use app_settings::{
-    AppSettings, ChatFontSize, ComposerDefaults, ContextFillAction, ContextSettings,
-    LspDiagnosticsSettings,
+    AppSettings, AppearanceSettings, ChatFontSize, ComposerDefaults, ContextFillAction,
+    ContextSettings, LspDiagnosticsSettings,
 };
 pub use error::{Error, Result};
 pub use launch_cloud_state::{

@@ -9,6 +9,15 @@ impl RootView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let theme = self.theme();
+        let desired_bg = if theme.is_glass() {
+            gpui::WindowBackgroundAppearance::Blurred
+        } else {
+            gpui::WindowBackgroundAppearance::Opaque
+        };
+        if self.applied_window_bg != Some(desired_bg) {
+            _window.set_background_appearance(desired_bg);
+            self.applied_window_bg = Some(desired_bg);
+        }
         if let Some(text) = self.pending_composer_apply.take() {
             self.composer
                 .update(cx, |input, cx| input.set_value(text.clone(), _window, cx));
@@ -691,7 +700,13 @@ impl RootView {
 
         div()
             .size_full()
-            .bg(t.surface_base)
+            .bg(if theme.is_glass() {
+                theme.glass.scrim
+            } else {
+                t.surface_base
+            })
+            .font_family(self.applied_font_family())
+            .text_size(px(self.ui_base_font_px()))
             .text_color(t.text_primary)
             .on_key_down(
                 cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {

@@ -349,6 +349,10 @@ pub struct RootView {
     pub(crate) enlarged_image: Option<String>,
     pub(crate) queue_edit_target: Option<(ChatId, u64)>,
     pub(crate) queue_edit_input: Entity<InputState>,
+    /// Free-text UI font family input on Appearance settings.
+    pub(crate) appearance_font_input: Entity<InputState>,
+    /// Last window background blur mode applied to native window (change-only writes).
+    pub(crate) applied_window_bg: Option<gpui::WindowBackgroundAppearance>,
     pub(crate) queue_edit_error: Option<String>,
     pub(crate) tps_refresh_seq: u64,
     pub(crate) worktree_git: std::collections::HashMap<ChatId, bool>,

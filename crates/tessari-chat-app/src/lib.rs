@@ -167,3 +167,6 @@ mod w8e5_tests;
 
 #[cfg(test)]
 mod w8e6_tests;
+
+#[cfg(test)]
+mod appearance_tests;

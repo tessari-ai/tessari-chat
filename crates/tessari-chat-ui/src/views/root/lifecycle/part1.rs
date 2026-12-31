@@ -48,6 +48,8 @@ impl RootView {
         let rename_input = cx.new(|cx| InputState::new(window, cx).placeholder("Name…"));
         let queue_edit_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("/command args or message text"));
+        let appearance_font_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Font family name (e.g. Inter)"));
         cx.subscribe(&queue_edit_input, |this, _input, event: &InputEvent, cx| {
             if matches!(event, InputEvent::PressEnter { .. }) {
                 this.save_queue_edit(cx);
@@ -273,6 +275,8 @@ impl RootView {
             enlarged_image: None,
             queue_edit_target: None,
             queue_edit_input,
+            appearance_font_input,
+            applied_window_bg: None,
             queue_edit_error: None,
             tps_refresh_seq: 0,
             worktree_git: std::collections::HashMap::new(),
@@ -336,6 +340,16 @@ impl RootView {
     }
 
     pub(crate) fn theme(&self) -> Theme {
-        Theme::dark()
+        self.state.app_settings.appearance.to_theme()
+    }
+
+    /// Effective UI font family string (custom user string or preset/system family).
+    pub(crate) fn applied_font_family(&self) -> gpui::SharedString {
+        gpui::SharedString::from(self.state.app_settings.appearance.resolved_font_family())
+    }
+
+    /// Effective UI base font size in logical px (`14px * ui_font_scale`).
+    pub(crate) fn ui_base_font_px(&self) -> f32 {
+        14.0 * self.theme().ui_font_scale
     }
 }
