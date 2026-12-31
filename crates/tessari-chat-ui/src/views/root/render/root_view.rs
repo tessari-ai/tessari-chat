@@ -732,6 +732,26 @@ impl RootView {
                                             .items_center()
                                             .child(
                                                 div()
+                                                    .id("chat-msg-search-open-button")
+                                                    .debug_selector(|| {
+                                                        "chat-msg-search-open-button".to_string()
+                                                    })
+                                                    .role(gpui::Role::Button)
+                                                    .aria_label("Search messages in chats")
+                                                    .cursor_pointer()
+                                                    .px_3()
+                                                    .py_1()
+                                                    .rounded(px(theme.radius_interactive))
+                                                    .text_xs()
+                                                    .bg(t.surface_hover)
+                                                    .text_color(t.text_primary)
+                                                    .child("Search messages")
+                                                    .on_click(cx.listener(|this, _e, _w, cx| {
+                                                        this.open_chat_msg_search(cx);
+                                                    })),
+                                            )
+                                            .child(
+                                                div()
                                                     .id("status-bar-model-link")
                                                     .debug_selector(|| {
                                                         "status-bar-model-link".to_string()
