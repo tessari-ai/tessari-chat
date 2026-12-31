@@ -84,6 +84,29 @@ impl StorageStore {
             } else {
                 content.clone()
             };
+            // Terminal-chat lock hard guard: 0 user rows persisted and 0 model turns started when locked.
+            match crate::store::terminal_lock::persistence::load_terminal_lock(
+                &settings_service,
+                chat_id,
+            )
+            .await
+            {
+                Ok(Some(lock)) => {
+                    record_event(
+                        &event_log,
+                        &log_file,
+                        "info",
+                        &format!("terminal chat lock held dispatch: {}", lock.reason),
+                    );
+                    send(Ok(StreamEvent::TerminalChatLocked { chat_id, reason: lock.reason }));
+                    return;
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    send(Err(error));
+                    return;
+                }
+            }
             if let Err(error) = chats
                 .append_message(chat_id, Role::User, stored_content, attachments)
                 .await
@@ -343,7 +366,7 @@ impl StorageStore {
                     break;
                 }
                 if let Err(error) =
-                    super::steer::sync_step_boundary_inbox(&steer_queue, &chats, chat_id, &send)
+                    super::steer::sync_step_boundary_inbox(&steer_queue, &settings_service, &chats, chat_id, &send)
                         .await
                 {
                     send(Err(error));

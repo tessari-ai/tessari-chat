@@ -61,6 +61,7 @@ mod strata_engine_install_tests;
 pub(crate) mod stream_1;
 #[path = "stream/part2.rs"]
 pub(crate) mod stream_2;
+pub(crate) mod terminal_lock;
 #[cfg(test)]
 #[path = "tests_module.rs"]
 mod tests;

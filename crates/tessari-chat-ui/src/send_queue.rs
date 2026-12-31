@@ -144,6 +144,7 @@ impl ChatQueue {
 #[derive(Default)]
 pub struct SendQueue {
     chats: BTreeMap<ChatId, ChatQueue>,
+    terminal_locked: std::collections::BTreeSet<ChatId>,
     next_item_id: u64,
     collapsed: bool,
     enqueued_total: u64,
@@ -294,6 +295,9 @@ impl SendQueue {
 
     /// Applies `Send now` on item `item_id`.
     pub fn send_now(&mut self, chat_id: ChatId, item_id: u64, busy: bool) -> Vec<QueueEffect> {
+        if self.terminal_locked.contains(&chat_id) {
+            return Vec::new();
+        }
         let Some(pos) = self.position_of(chat_id, item_id) else {
             return Vec::new();
         };
@@ -372,6 +376,9 @@ impl SendQueue {
         chat_id: ChatId,
         normal_completion: bool,
     ) -> Option<QueueEffect> {
+        if self.terminal_locked.contains(&chat_id) {
+            return None;
+        }
         if !normal_completion {
             let slot = self.chats.entry(chat_id).or_default();
             slot.mode = DrainMode::Paused;
@@ -385,7 +392,7 @@ impl SendQueue {
 
     /// Starts the next eligible item immediately if UI turn slot is free.
     pub fn kick_if_idle(&mut self, chat_id: ChatId, slot_busy: bool) -> Vec<QueueEffect> {
-        if slot_busy {
+        if slot_busy || self.terminal_locked.contains(&chat_id) {
             return Vec::new();
         }
         match self.chats.get_mut(&chat_id).and_then(|s| s.next_start()) {
@@ -398,6 +405,18 @@ impl SendQueue {
     }
 
     /// Explicit user send action resumes auto-drain after a `Paused` hold (doc on `DrainMode::Paused`).
+    pub fn set_terminal_locked(&mut self, chat_id: ChatId, locked: bool) {
+        if locked {
+            self.terminal_locked.insert(chat_id);
+        } else {
+            self.terminal_locked.remove(&chat_id);
+        }
+    }
+
+    pub fn is_terminal_locked(&self, chat_id: ChatId) -> bool {
+        self.terminal_locked.contains(&chat_id)
+    }
+
     pub fn resume_after_explicit_send(&mut self, chat_id: ChatId) {
         let slot = self.chats.entry(chat_id).or_default();
         if slot.mode == DrainMode::Paused {

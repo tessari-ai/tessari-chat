@@ -21,6 +21,13 @@ pub(crate) fn stream_event_to_message(
             false,
         ),
         Ok(StreamEvent::TodoList(tasks)) => (Message::TodoList(tasks), false),
+        Ok(StreamEvent::TerminalChatLocked { chat_id, reason }) => (
+            Message::TerminalChatLockState {
+                chat_id,
+                reason: Some(reason),
+            },
+            false,
+        ),
         Ok(StreamEvent::TodoListFor { chat_id, tasks }) => {
             (Message::TodoListForChat { chat_id, tasks }, false)
         }

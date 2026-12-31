@@ -70,6 +70,12 @@ impl RootView {
             .state
             .current
             .or_else(|| self.state.chats.first().map(|chat| chat.id()));
+        if let Some(target_id) = chat_id {
+            if self.is_chat_terminal_locked(target_id) {
+                cx.notify();
+                return;
+            }
+        }
         // Explicit user composer send is the resume trigger promised by `DrainMode::Paused`.
         if let Some(target_id) = chat_id {
             self.send_queue.resume_after_explicit_send(target_id);
@@ -278,6 +284,10 @@ impl RootView {
             || self.compact_in_flight;
         let target = chat_id.or(self.active_turn_chat);
         if let Some(target_id) = target {
+            if self.is_chat_terminal_locked(target_id) {
+                cx.notify();
+                return;
+            }
             self.send_queue
                 .enqueue_command(target_id, raw_command, attachments);
             if !busy {
@@ -398,6 +408,12 @@ impl RootView {
         skill: Option<(String, String)>,
         cx: &mut Context<Self>,
     ) {
+        if let Some(lock_target) = chat_id.or(self.active_turn_chat) {
+            if self.is_chat_terminal_locked(lock_target) {
+                cx.notify();
+                return;
+            }
+        }
         let busy = self.state.streaming.is_some()
             || self.active_turn_chat.is_some()
             || self.compact_in_flight;
@@ -420,6 +436,12 @@ impl RootView {
         skill: Option<(String, String)>,
         cx: &mut Context<Self>,
     ) {
+        if let Some(lock_id) = chat_id {
+            if self.is_chat_terminal_locked(lock_id) {
+                cx.notify();
+                return;
+            }
+        }
         let store = self.store.clone();
         let mode = self.state.mode;
         let effort = self.state.effort;

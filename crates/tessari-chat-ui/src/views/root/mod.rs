@@ -28,6 +28,8 @@ pub(crate) mod composer_1;
 pub(crate) mod composer_2;
 #[path = "composer/part3.rs"]
 pub(crate) mod composer_3;
+#[path = "composer/terminal_banner.rs"]
+pub(crate) mod composer_terminal_banner;
 #[path = "download_history_ctrl.rs"]
 pub(crate) mod download_history_ctrl;
 #[path = "engines/part1.rs"]
@@ -153,6 +155,8 @@ pub enum StreamEvent {
     },
     /// Non-error notice emitted by a plugin hook (`notify` / hook status).
     PluginHookNotice(String),
+    /// Terminal chat lock state emitted by store when locked chat dispatch attempted.
+    TerminalChatLocked { chat_id: ChatId, reason: String },
     /// Plain text items steered from pending queue into the active/next model turn.
     SteeredTexts {
         /// Chat that received the steered texts.

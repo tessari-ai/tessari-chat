@@ -490,6 +490,13 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<Vec<crate::app::TaskItem>, String> {
         Ok(Vec::new())
     }
+    /// Persisted terminal-overflow lock reason for a chat (None when continuable).
+    async fn chat_terminal_lock_reason(
+        &self,
+        _chat_id: ChatId,
+    ) -> std::result::Result<Option<String>, String> {
+        Ok(None)
+    }
     /// `/compact` with typed outcome and token estimates (default delegates to `compact_chat`).
     async fn compact_chat_report(
         &self,

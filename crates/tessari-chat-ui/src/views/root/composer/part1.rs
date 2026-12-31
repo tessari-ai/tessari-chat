@@ -9,6 +9,7 @@ pub(crate) fn composer_bar(
 ) -> impl IntoElement {
     let t = theme.colors;
     let current_chat = this.state.current_chat().cloned();
+    let composer_locked = this.state.terminal_overflow_reason.is_some();
     v_flex()
         .id("composer-card")
         .debug_selector(|| "composer-card".to_string())
@@ -30,6 +31,7 @@ pub(crate) fn composer_bar(
         .border_color(t.border)
         .p_3()
         .gap(px(theme.space_2))
+        .children(this.render_terminal_lock_banner(theme, cx))
         .capture_action(cx.listener(|this, _: &MoveUp, _window, cx| {
             if this.palette_open {
                 this.move_palette_selection(crate::commands::PaletteKey::Up, cx);
@@ -163,6 +165,7 @@ pub(crate) fn composer_bar(
                         .min_w_0()
                         .child(
                             Textarea::new(&this.composer)
+                                .disabled(composer_locked)
                                 .appearance(false)
                                 .text_color(t.text_primary)
                                 .h(px(64.0))

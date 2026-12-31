@@ -218,6 +218,8 @@ pub struct AppState {
     pub auto_compact_in_flight: bool,
     /// Latest todo checklist of the currently selected chat (persists after turn end).
     pub chat_tasks: Vec<TaskItem>,
+    pub terminal_overflow_reason: Option<String>,
+    pub terminal_overflow_by_chat: std::collections::HashMap<ChatId, String>,
     pub tasks_load_epoch: std::collections::HashMap<ChatId, u64>,
     pub todo_expanded_rows: std::collections::BTreeSet<usize>,
     /// Per-chat cached todo checklists so switching chats shows each chat's list.
@@ -995,6 +997,10 @@ pub enum Message {
         chat_id: ChatId,
         tasks: Vec<TaskItem>,
     },
+    TerminalChatLockState {
+        chat_id: ChatId,
+        reason: Option<String>,
+    },
     /// Assistant reply finished.
     ReplyFinished,
     /// An operation failed; the message is user-facing.
@@ -1122,6 +1128,7 @@ impl AppState {
                 self.compacted_context_estimate = None;
                 self.last_compaction_before_pct = None;
                 self.chat_tasks = self.tasks_by_chat.get(&id).cloned().unwrap_or_default();
+                self.terminal_overflow_reason = self.terminal_overflow_by_chat.get(&id).cloned();
                 self.tasks_popover_open = false;
             }
             Message::NewChat => {
@@ -1131,6 +1138,7 @@ impl AppState {
                 self.compacted_context_estimate = None;
                 self.last_compaction_before_pct = None;
                 self.chat_tasks = Vec::new();
+                self.terminal_overflow_reason = None;
                 self.tasks_popover_open = false;
             }
             Message::DraftChanged(draft) => self.draft = draft,
@@ -1781,6 +1789,19 @@ impl AppState {
             }
             Message::TodoListForChat { chat_id, tasks } => {
                 self.apply_todo_list_for_chat(Some(chat_id), tasks);
+            }
+            Message::TerminalChatLockState { chat_id, reason } => {
+                match &reason {
+                    Some(r) => {
+                        self.terminal_overflow_by_chat.insert(chat_id, r.clone());
+                    }
+                    None => {
+                        self.terminal_overflow_by_chat.remove(&chat_id);
+                    }
+                }
+                if self.current == Some(chat_id) {
+                    self.terminal_overflow_reason = reason;
+                }
             }
             Message::ToggleTodoRowExpanded(idx) => {
                 if !self.todo_expanded_rows.remove(&idx) {

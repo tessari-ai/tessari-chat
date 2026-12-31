@@ -31,6 +31,18 @@ impl RootView {
         chat_id: ChatId,
         cx: &mut Context<Self>,
     ) {
+        if self.is_chat_terminal_locked(chat_id)
+            && !matches!(
+                kind,
+                QueueActionKind::Delete
+                    | QueueActionKind::Edit
+                    | QueueActionKind::Collapse
+                    | QueueActionKind::Expand
+            )
+        {
+            cx.notify();
+            return;
+        }
         let busy = self.state.streaming.is_some()
             || self.active_turn_chat.is_some()
             || self.compact_in_flight;

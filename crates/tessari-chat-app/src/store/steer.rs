@@ -12,10 +12,23 @@ use crate::command_queue::shared::SharedSteerQueue;
 /// non-user notices (`Role::System`) and emits a typed event so UI drops steered queue rows.
 pub(crate) async fn sync_step_boundary_inbox(
     steer_queue: &SharedSteerQueue,
+    settings: &tessari_chat_storage::settings::SettingsService,
     chats: &tessari_chat_storage::chats::ChatService,
     chat_id: ChatId,
     send: &(dyn Fn(std::result::Result<StreamEvent, String>) + Sync),
 ) -> std::result::Result<(), String> {
+    match super::terminal_lock::persistence::load_terminal_lock(settings, chat_id).await {
+        Ok(Some(lock)) => {
+            send(Ok(StreamEvent::TerminalChatLocked {
+                chat_id,
+                reason: lock.reason,
+            }));
+            return Ok(());
+        }
+        Ok(None) => {}
+        Err(error) => return Err(error),
+    }
+
     let jobs = shared_jobs_arc();
     steer_queue.sync_background_jobs(&jobs.terminal_jobs_snapshot_for_owner(&chat_id.to_string()));
 

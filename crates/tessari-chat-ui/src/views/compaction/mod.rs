@@ -9,6 +9,8 @@ use gpui::{
 use gpui_component::v_flex;
 pub(crate) mod command_echo;
 #[cfg(test)]
+mod lock_scenarios;
+#[cfg(test)]
 mod meter_tests;
 pub(crate) mod queue_row;
 #[cfg(test)]

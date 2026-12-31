@@ -22,6 +22,10 @@ impl RootView {
                 self.reload_chats(cx);
                 cx.notify();
             }
+            Message::TerminalChatLockState { chat_id, reason } => {
+                self.send_queue
+                    .set_terminal_locked(*chat_id, reason.is_some());
+            }
             // Opening the Engines or Monitor page refreshes the probe that
             // backs its Ollama row / log view.
             Message::Nav(crate::app::NavSection::Engines) => {
@@ -130,6 +134,7 @@ impl RootView {
             Message::SelectChat(id) => Some(*id),
             _ => None,
         };
+        let refresh_lock = matches!(&message, Message::ChatsLoaded(_) | Message::SelectChat(_));
         let entered_server = matches!(&message, Message::Nav(crate::app::NavSection::Server));
         let engine_changed = matches!(
             &message,
@@ -175,6 +180,11 @@ impl RootView {
                 {
                     self.launch_queued(item, cx);
                 }
+            }
+        }
+        if refresh_lock {
+            if let Some(cid) = self.state.current {
+                self.reload_terminal_lock_for_chat(cid, cx);
             }
         }
         if entered_server {

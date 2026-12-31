@@ -37,6 +37,7 @@ pub(crate) struct QueueWindowStore {
     pub(crate) project_default_dir_calls: ProjectDefaultDirCalls,
     pub(crate) project_default_mode_calls: ProjectDefaultModeCalls,
     pub(crate) project_rows: Mutex<Vec<ChatProject>>,
+    pub(crate) terminal_lock_reason: Mutex<Option<String>>,
 }
 
 impl QueueWindowStore {
@@ -57,6 +58,7 @@ impl QueueWindowStore {
             project_default_dir_calls: Arc::new(Mutex::new(Vec::new())),
             project_default_mode_calls: Arc::new(Mutex::new(Vec::new())),
             project_rows: Mutex::new(Vec::new()),
+            terminal_lock_reason: Mutex::new(None),
         }
     }
 
@@ -450,6 +452,14 @@ impl ChatStore for QueueWindowStore {
 
     async fn delete_chat(&self, chat_id: ChatId) -> Result<(), String> {
         self.inner.delete_chat(chat_id).await
+    }
+
+    async fn chat_terminal_lock_reason(&self, _chat_id: ChatId) -> Result<Option<String>, String> {
+        Ok(self
+            .terminal_lock_reason
+            .lock()
+            .ok()
+            .and_then(|g| g.clone()))
     }
 
     async fn compact_chat(&self, chat_id: ChatId) -> Result<bool, String> {

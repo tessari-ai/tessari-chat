@@ -575,6 +575,11 @@ impl ChatStore for StorageStore {
     async fn chat_tasks(&self, chat_id: ChatId) -> Result<Vec<tessari_chat_ui::TaskItem>, String> {
         StorageStore::chat_tasks_impl(self, chat_id).await
     }
+    async fn chat_terminal_lock_reason(&self, chat_id: ChatId) -> Result<Option<String>, String> {
+        self.chat_terminal_overflow_lock(chat_id)
+            .await
+            .map(|opt| opt.map(|l| l.reason))
+    }
     async fn ollama_status(&self) -> Result<(bool, bool, Vec<String>), String> {
         StorageStore::ollama_status_impl(self).await
     }
