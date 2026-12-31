@@ -270,6 +270,8 @@ pub struct AppState {
     pub strata_variant_choice: Option<String>,
     pub strata_variant_menu_open: bool,
     pub sidebar_more_open: bool,
+    /// Collapsed sidebar rail mode (`false` = expanded Glass sidebar).
+    pub sidebar_collapsed: bool,
     /// MCP management page pure state.
     pub mcp: crate::mcp_state::McpPageState,
     /// Ephemeral local notice for `/mcp status` and `/mcp test` (never persisted to chat).
@@ -783,6 +785,8 @@ pub enum Message {
     StrataCatalogLoaded(Vec<crate::model_tabs::StrataCatalogRow>),
     /// Toggles the sidebar `More` popup menu.
     ToggleSidebarMore,
+    /// Toggles sidebar between expanded Glass panel and collapsed Glass rail.
+    ToggleSidebarCollapsed,
     /// Closes the sidebar `More` popup menu.
     CloseSidebarMore,
     /// Shows the centered `Copied` toast with a new sequence number.
@@ -1494,6 +1498,10 @@ impl AppState {
                 }
             }
             Message::ToggleSidebarMore => self.sidebar_more_open = !self.sidebar_more_open,
+            Message::ToggleSidebarCollapsed => {
+                self.sidebar_collapsed = !self.sidebar_collapsed;
+                self.sidebar_more_open = false;
+            }
             Message::CloseSidebarMore => self.sidebar_more_open = false,
             Message::ShowCopyToast => {
                 self.copy_toast_seq = self.copy_toast_seq.wrapping_add(1);

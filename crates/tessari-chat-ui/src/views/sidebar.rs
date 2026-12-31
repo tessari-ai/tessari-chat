@@ -4,8 +4,10 @@ use gpui::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     StatefulInteractiveElement, Styled,
 };
-use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::{h_flex, v_flex};
+
+mod rail;
+mod shell;
 
 use crate::app::Message;
 use crate::menu_density::{
@@ -22,76 +24,105 @@ pub(super) fn sidebar(
     this: &RootView,
     theme: &Theme,
     cx: &mut Context<RootView>,
-) -> impl IntoElement {
+) -> gpui::AnyElement {
+    if this.state.sidebar_collapsed {
+        return rail::rail_sidebar(this, theme, cx);
+    }
     let t = theme.colors;
-    v_flex()
-        .w(px(260.0))
+    let panel_radius = if theme.is_glass() {
+        theme.glass.panel_radius
+    } else {
+        theme.radius_card
+    };
+    let mut card = div()
+        .id("sidebar-glass-panel")
+        .debug_selector(|| "sidebar-glass-panel".to_string())
+        .w_full()
         .h_full()
-        .bg(t.surface_raised)
-        .border_r_1()
-        .border_color(t.border)
-        .p_4()
-        .gap(px(theme.space_3))
+        .rounded(px(panel_radius))
+        .bg(if theme.is_glass() {
+            t.glass_panel
+        } else {
+            t.surface_raised
+        })
+        .border_1()
+        .border_color(if theme.is_glass() {
+            t.hairline_rim
+        } else {
+            t.border
+        })
+        .px(px(12.0))
+        .pt(px(9.0))
+        .pb(px(12.0))
+        .flex()
+        .flex_col();
+    if theme.is_glass() {
+        card = card.shadow(crate::views::glass::glass_card_shadows(theme));
+    }
+
+    let divider = div()
+        .w_full()
+        .h(px(1.0))
+        .my(px(6.0))
+        .bg(if theme.is_glass() {
+            t.hairline_rim
+        } else {
+            t.border
+        });
+
+    let card = card
         .child(
             h_flex()
+                .w_full()
                 .items_center()
                 .justify_between()
                 .child(
                     h_flex()
                         .items_center()
-                        .gap(px(theme.space_2))
-                        .child(
-                            div()
-                                .id("sidebar-brand-logo")
-                                .debug_selector(|| "sidebar-brand-logo".to_string())
-                                .size(px(26.0))
-                                .flex_none()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .child(
-                                    gpui::svg()
-                                        .data(include_bytes!("../../assets/logo-mark-light.svg"))
-                                        .size(px(26.0)),
-                                ),
-                        )
+                        .gap(px(8.0))
+                        .child(shell::brand_logo_badge(theme, "sidebar-brand-logo"))
                         .child(
                             div()
                                 .id("sidebar-brand-name")
                                 .debug_selector(|| "sidebar-brand-name".to_string())
-                                .text_lg()
-                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_base()
+                                .font_weight(FontWeight::BOLD)
                                 .text_color(t.text_primary)
                                 .child(tessari_chat_constants::APP_NAME),
                         ),
                 )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(t.text_secondary)
-                        .child(tessari_chat_constants::APP_VERSION),
-                ),
+                .child(rail::collapse_button(theme, cx)),
         )
-        // New chat sits above the chat list.
-        .child(
-            Button::new("new-chat")
-                .primary()
-                .child(super::icon_lead("\u{ff0b}", "New chat"))
-                .w_full()
-                .on_click(cx.listener(|this, event, window, cx| this.new_chat(event, window, cx))),
-        )
-        // Chats scroll when there are many.
+        .child(shell::search_pill(this, theme, cx))
+        .child(shell::new_chat_cta(this, theme, cx))
         .child(
             div()
                 .id("chat-list-scroll")
+                .debug_selector(|| "chat-list-scroll".to_string())
                 .flex_1()
                 .min_h(px(64.0))
+                .mt(px(8.0))
                 .overflow_y_scroll()
                 .child(super::chat_tree::chat_tree(this, theme, cx)),
         )
-        // Bottom navigation bar + active model card (active model stays last).
-        .child(bottom_nav_bar(this, theme, cx))
-        .child(loaded_model_block(this, theme, cx))
+        .child(
+            div()
+                .w_full()
+                .mt(px(4.0))
+                .child(bottom_nav_bar(this, theme, cx)),
+        )
+        .child(shell::night_mode_row(this, theme, cx))
+        .child(divider)
+        .child(loaded_model_block(this, theme, cx));
+
+    div()
+        .w(px(276.0))
+        .h_full()
+        .flex_none()
+        .p_2()
+        .flex()
+        .child(card)
+        .into_any_element()
 }
 
 fn bottom_nav_bar(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> impl IntoElement {
@@ -123,7 +154,17 @@ fn vertical_nav_row(
         .role(Role::Button)
         .aria_label(label)
         .w_full()
-        .rounded(px(theme.radius_interactive))
+        .rounded(px(if theme.is_glass() {
+            theme.glass.pill_radius
+        } else {
+            theme.radius_interactive
+        }))
+        .border_1()
+        .border_color(if selected && theme.is_glass() {
+            theme.glass.active_pill_rim
+        } else {
+            gpui::transparent_black()
+        })
         .px(px(row_px_px(theme)))
         .h(px(bottom_row_height_px(theme)))
         .flex()
@@ -132,7 +173,11 @@ fn vertical_nav_row(
         .cursor_pointer()
         .text_sm()
         .bg(if selected {
-            t.surface_hover
+            if theme.is_glass() {
+                t.glass_active_pill
+            } else {
+                t.surface_hover
+            }
         } else {
             gpui::transparent_black()
         })
@@ -401,6 +446,7 @@ fn loaded_model_block(
     };
     let mut block = v_flex()
         .id("loaded-model-block")
+        .debug_selector(|| "loaded-model-block".to_string())
         .role(Role::Button)
         .cursor_pointer()
         .gap(px(2.0))
@@ -445,3 +491,6 @@ mod logo_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -716,6 +716,12 @@ impl RootView {
                     {
                         this.open_chat_msg_search(cx);
                     }
+                    if event.keystroke.key.as_str() == "k"
+                        && event.keystroke.modifiers.platform
+                        && !event.keystroke.modifiers.shift
+                    {
+                        this.open_chat_msg_search(cx);
+                    }
                 }),
             )
             .child(
