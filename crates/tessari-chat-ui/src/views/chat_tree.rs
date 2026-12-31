@@ -207,7 +207,7 @@ fn project_group(
                     })),
             )
             .on_click(cx.listener(move |this, _event, _window, cx| {
-                this.dispatch(Message::ToggleProject(project_id), cx);
+                this.dispatch(Message::OpenProjectDrillIn(project_id), cx);
             })),
     );
     if !collapsed {
@@ -221,7 +221,7 @@ fn project_group(
 }
 
 /// One conversation row: title (or rename editor), rename, delete.
-fn chat_row(
+pub(super) fn chat_row(
     this: &RootView,
     chat_id: ChatId,
     depth: u8,
@@ -342,7 +342,11 @@ fn chat_row(
 
 /// The inline rename editor; Enter commits, Escape cancels (keys are handled
 /// on the wrapping container, like the composer does).
-fn rename_editor(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpui::AnyElement {
+pub(super) fn rename_editor(
+    this: &RootView,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::AnyElement {
     let t = theme.colors;
     div()
         .flex_1()

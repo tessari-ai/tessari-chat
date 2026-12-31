@@ -10,6 +10,8 @@ pub struct ProjectRowClickModel {
     pub expanded: bool,
     pub side_action_count: usize,
     pub header_toggle_count: usize,
+    pub drill_in: bool,
+    pub header_drill_in_count: usize,
 }
 
 impl ProjectRowClickModel {
@@ -18,6 +20,8 @@ impl ProjectRowClickModel {
             expanded,
             side_action_count: 0,
             header_toggle_count: 0,
+            drill_in: false,
+            header_drill_in_count: 0,
         }
     }
 
@@ -30,7 +34,7 @@ impl ProjectRowClickModel {
     }
 
     pub fn click_header(&mut self) {
-        self.header_toggle_count += 1;
-        self.expanded = !self.expanded;
+        self.header_drill_in_count += 1;
+        self.drill_in = true;
     }
 }

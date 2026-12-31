@@ -297,6 +297,8 @@ pub struct AppState {
     pub sidebar_more_open: bool,
     /// Collapsed sidebar rail mode (`false` = expanded Glass sidebar).
     pub sidebar_collapsed: bool,
+    /// Active project drill-in block inside sidebar (`None` = main project/chat overview).
+    pub sidebar_drill_in: Option<ProjectId>,
     /// Hovered rail control for contextual tooltip (`None` when pointer off rail).
     pub rail_hovered: Option<RailItemKey>,
     /// MCP management page pure state.
@@ -781,6 +783,10 @@ pub enum Message {
     ProjectDeleted(ProjectId),
     /// Toggles a project's group between collapsed and expanded.
     ToggleProject(ProjectId),
+    /// Enters project drill-in block inside sidebar for project id (`C11`).
+    OpenProjectDrillIn(ProjectId),
+    /// Exits project drill-in back to main sidebar view (`C11`).
+    CloseProjectDrillIn,
     /// Starts inline-renaming a sidebar item.
     StartRename(RenameSubject),
     /// Cancels an in-progress inline rename.
@@ -1437,6 +1443,13 @@ impl AppState {
                 if !self.collapsed_projects.insert(id) {
                     self.collapsed_projects.remove(&id);
                 }
+            }
+            Message::OpenProjectDrillIn(id) => {
+                self.sidebar_drill_in = Some(id);
+                self.sidebar_more_open = false;
+            }
+            Message::CloseProjectDrillIn => {
+                self.sidebar_drill_in = None;
             }
             Message::StartRename(subject) => self.renaming = Some(subject),
             Message::CancelRename => self.renaming = None,

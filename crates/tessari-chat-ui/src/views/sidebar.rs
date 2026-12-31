@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_component::{h_flex, v_flex};
 
+mod drill_in;
 mod rail;
 mod shell;
 
@@ -104,7 +105,10 @@ pub(super) fn sidebar(
                 .min_h(px(64.0))
                 .mt(px(8.0))
                 .overflow_y_scroll()
-                .child(super::chat_tree::chat_tree(this, theme, cx)),
+                .child(match this.state.sidebar_drill_in {
+                    Some(pid) => drill_in::drill_in_panel(this, pid, theme, cx),
+                    None => super::chat_tree::chat_tree(this, theme, cx).into_any_element(),
+                }),
         )
         .child(
             div()
@@ -504,5 +508,7 @@ mod logo_tests {
     }
 }
 
+#[cfg(test)]
+mod drill_in_tests;
 #[cfg(test)]
 mod tests;
