@@ -41,6 +41,7 @@ pub(crate) fn tasks_toggle_bar(
         if open { "close" } else { "open" }
     );
     let t = theme.colors;
+    let island = super::task_row::tasks_island_style(theme, open);
 
     Some(
         v_flex()
@@ -55,13 +56,17 @@ pub(crate) fn tasks_toggle_bar(
                     .cursor_pointer()
                     .px_2()
                     .py_1()
+                    .h(px(32.0))
                     .rounded(px(theme.radius_interactive))
+                    .border_1()
                     .text_xs()
-                    .text_color(if open {
-                        t.text_primary
-                    } else {
-                        t.text_secondary
-                    })
+                    .whitespace_nowrap()
+                    .flex()
+                    .items_center()
+                    .text_color(island.text)
+                    .bg(island.bg)
+                    .border_color(island.border)
+                    .active(|s| s.opacity(0.9))
                     .hover(|s| s.bg(t.surface_hover))
                     .child(label)
                     .on_click(cx.listener(|this, _event, _window, cx| {

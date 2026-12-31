@@ -76,3 +76,25 @@ pub(super) fn popover_row(
         )
         .child(text_cell)
 }
+
+/// Styling tokens for Tasks island pill (`C15`).
+pub(super) struct TasksIslandStyle {
+    pub(super) bg: gpui::Hsla,
+    pub(super) border: gpui::Hsla,
+    pub(super) text: gpui::Hsla,
+}
+
+/// Pure Tasks island pill style by open state: persistent `surface_raised` fill (queue pill family)
+/// with hairline border at rest and hover fill + accent rim on open (non-color label `[+]`/`[-]` also differs).
+pub(super) fn tasks_island_style(theme: &Theme, open: bool) -> TasksIslandStyle {
+    let t = theme.colors;
+    TasksIslandStyle {
+        bg: if open {
+            t.surface_hover
+        } else {
+            t.surface_raised
+        },
+        border: if open { t.accent } else { t.border },
+        text: t.text_primary,
+    }
+}
