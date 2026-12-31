@@ -277,6 +277,7 @@ impl RootView {
             queue_edit_input,
             appearance_font_input,
             applied_window_bg: None,
+            applied_component_appearance: None,
             queue_edit_error: None,
             tps_refresh_seq: 0,
             worktree_git: std::collections::HashMap::new(),
@@ -336,6 +337,7 @@ impl RootView {
             }
         })
         .detach();
+        view.sync_component_theme_if_needed(cx);
         view
     }
 

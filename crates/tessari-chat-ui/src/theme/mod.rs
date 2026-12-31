@@ -6,6 +6,7 @@ mod colors;
 pub mod fonts;
 pub mod glass;
 mod model;
+mod sync;
 
 #[cfg(test)]
 mod glass_tests;
@@ -14,3 +15,4 @@ pub use colors::ThemeColors;
 pub use fonts::{CodeFontPreset, FontFamilyPreset};
 pub use glass::{AccentPreset, GlassTokens, PlateStyle, ThemePalette};
 pub use model::Theme;
+pub use sync::apply_component_theme;

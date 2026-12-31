@@ -157,6 +157,7 @@ impl RootView {
         );
         let prev_draft_chat = self.state.current;
         self.state.update(message);
+        self.sync_component_theme_if_needed(cx);
         let next_draft_chat = self.state.current;
         if next_draft_chat != prev_draft_chat {
             self.note_draft_chat_switch(prev_draft_chat, next_draft_chat, cx);
@@ -219,6 +220,18 @@ impl RootView {
         }
         self.drain_immediate_sends_if_idle(cx);
         cx.notify();
+    }
+
+    /// Projects appearance changes into `gpui_component::Theme` only when they changed.
+    pub(crate) fn sync_component_theme_if_needed(&mut self, cx: &mut Context<Self>) {
+        let current = self.state.app_settings.appearance.clone();
+        if self.applied_component_appearance.as_ref() != Some(&current) {
+            let theme = self.theme();
+            let font_family = self.applied_font_family();
+            let base_px = self.ui_base_font_px();
+            crate::theme::apply_component_theme(&theme, font_family, base_px, &mut *cx);
+            self.applied_component_appearance = Some(current);
+        }
     }
 
     pub(crate) fn reload_models(&self, cx: &mut Context<Self>) {

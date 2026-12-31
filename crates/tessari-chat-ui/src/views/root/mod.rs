@@ -353,6 +353,8 @@ pub struct RootView {
     pub(crate) appearance_font_input: Entity<InputState>,
     /// Last window background blur mode applied to native window (change-only writes).
     pub(crate) applied_window_bg: Option<gpui::WindowBackgroundAppearance>,
+    /// Last appearance snapshot projected into `gpui_component::Theme` (change-only sync).
+    pub(crate) applied_component_appearance: Option<crate::app_settings::AppearanceSettings>,
     pub(crate) queue_edit_error: Option<String>,
     pub(crate) tps_refresh_seq: u64,
     pub(crate) worktree_git: std::collections::HashMap<ChatId, bool>,
