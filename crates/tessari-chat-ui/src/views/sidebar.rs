@@ -60,6 +60,7 @@ pub(super) fn sidebar(
         card = card.shadow(crate::views::glass::glass_card_shadows(theme));
     }
 
+    let model_plate = crate::views::glass::model_plate_style(theme);
     let divider = div()
         .w_full()
         .h(px(1.0))
@@ -113,7 +114,18 @@ pub(super) fn sidebar(
         )
         .child(shell::night_mode_row(this, theme, cx))
         .child(divider)
-        .child(loaded_model_block(this, theme, cx));
+        .child(
+            div()
+                .id("active-model-glass-backing-el")
+                .debug_selector(|| "active-model-glass-backing".to_string())
+                .rounded(px(model_plate.radius))
+                .bg(model_plate.bg)
+                .border_1()
+                .border_color(model_plate.rim)
+                .p(px(4.0))
+                .shadow_md()
+                .child(loaded_model_block(this, theme, cx)),
+        );
 
     div()
         .w(px(276.0))

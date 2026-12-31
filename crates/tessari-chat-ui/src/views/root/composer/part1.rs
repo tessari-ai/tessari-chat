@@ -5,11 +5,14 @@ use super::*;
 pub(crate) fn composer_bar(
     this: &RootView,
     theme: &crate::theme::Theme,
+    window: &gpui::Window,
     cx: &mut Context<RootView>,
 ) -> impl IntoElement {
     let t = theme.colors;
     let current_chat = this.state.current_chat().cloned();
     let composer_locked = this.state.terminal_overflow_reason.is_some();
+    let composer_focused = gpui::Focusable::focus_handle(&this.composer, cx).is_focused(window);
+    let cplate = crate::views::glass::composer_plate_style(theme, composer_focused);
     v_flex()
         .id("composer-card")
         .debug_selector(|| "composer-card".to_string())
@@ -171,12 +174,24 @@ pub(crate) fn composer_bar(
                         .flex_1()
                         .min_w_0()
                         .child(
-                            Textarea::new(&this.composer)
-                                .disabled(composer_locked)
-                                .appearance(false)
-                                .text_color(t.text_primary)
+                            div()
+                                .id("composer-glass-backing")
+                                .debug_selector(|| "composer-glass-backing".to_string())
+                                .rounded(px(cplate.radius))
+                                .bg(cplate.bg)
+                                .border_1()
+                                .border_color(cplate.rim)
+                                .p(px(4.0))
                                 .h(px(64.0))
-                                .w_full(),
+                                .shadow_md()
+                                .child(
+                                    Textarea::new(&this.composer)
+                                        .disabled(composer_locked)
+                                        .appearance(false)
+                                        .text_color(t.text_primary)
+                                        .h(px(54.0))
+                                        .w_full(),
+                                ),
                         ),
                 )
                 .child(if this.state.streaming.is_some() {

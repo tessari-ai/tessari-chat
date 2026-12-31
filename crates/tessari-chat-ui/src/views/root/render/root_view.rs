@@ -362,7 +362,7 @@ impl RootView {
                         .w_full()
                         .gap(px(theme.space_1))
                         .children(self.revert_banner(&theme, cx))
-                        .child(composer_bar(self, &theme, cx)),
+                        .child(composer_bar(self, &theme, &*_window, cx)),
                 )
                 .into_any_element(),
             None => v_flex()
@@ -398,7 +398,7 @@ impl RootView {
                         .children(crate::views::send_queue_popover::render_send_queue_area(
                             self, &theme, cx,
                         ))
-                        .child(composer_bar(self, &theme, cx)),
+                        .child(composer_bar(self, &theme, &*_window, cx)),
                 )
                 .into_any_element(),
         };
