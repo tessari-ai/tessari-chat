@@ -73,10 +73,11 @@ impl RootView {
                     &message_id.to_string(),
                 )
             } else {
-                gpui::InteractiveText::new(
-                    gpui::SharedString::from(format!("msg-text-{message_id}")),
-                    gpui::StyledText::new(message.content().to_string()),
+                crate::selectable_text::selectable_plain_text(
+                    message.content().to_string(),
+                    t.text_on_accent,
                 )
+                .id(gpui::SharedString::from(format!("msg-text-{message_id}")))
                 .into_any_element()
             })
             .children(
@@ -99,9 +100,22 @@ impl RootView {
                     .into_iter()
                     .flatten(),
             )
-            .on_click(cx.listener(move |this, _event, _window, cx| {
-                this.dispatch(Message::ToggleMessageCollapsed(message_id), cx);
-            }));
+            .on_click(
+                cx.listener(move |this, event: &gpui::ClickEvent, _window, cx| {
+                    let should_toggle = match event {
+                        gpui::ClickEvent::Mouse(mce) => {
+                            crate::selectable_text::bubble_click_toggles_collapse(
+                                mce.down.position,
+                                mce.up.position,
+                            )
+                        }
+                        _ => true,
+                    };
+                    if should_toggle {
+                        this.dispatch(Message::ToggleMessageCollapsed(message_id), cx);
+                    }
+                }),
+            );
         let mut column = v_flex().gap(px(2.0)).child(bubble);
         if !collapsed {
             let copy_id = gpui::SharedString::from(format!("copy-{message_id}"));

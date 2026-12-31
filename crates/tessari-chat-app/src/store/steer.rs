@@ -101,6 +101,36 @@ impl StorageStore {
         self.steer_queue.pending_len()
     }
 
+    pub fn clear_store_queue_for_chat(&self, chat_id: ChatId) -> usize {
+        let _ = chat_id;
+        self.steer_queue.clear_pending()
+    }
+
+    pub fn steer_queue_loss_accounting_holds(&self) -> bool {
+        self.steer_queue.loss_accounting_holds()
+    }
+
+    pub async fn send_now_bypassing_queue(
+        &self,
+        chat_id: ChatId,
+        text: String,
+    ) -> Result<(), String> {
+        use futures::StreamExt as _;
+        use tessari_chat_ui::views::ChatStore as _;
+        let mut stream = self.stream_reply(
+            chat_id,
+            text,
+            Vec::new(),
+            tessari_chat_ui::ComposerMode::ChatOnly,
+            tessari_chat_ui::ComposerEffort::High,
+            None,
+        );
+        while let Some(ev) = stream.next().await {
+            ev.map_err(|e| format!("immediate bypass send failed: {e}"))?;
+        }
+        Ok(())
+    }
+
     /// Callback entry point for reporting a background job completion as a non-user notice.
     pub fn report_background_job_completion(&self, job_id: &str, state: &str, output: &str) {
         self.steer_queue

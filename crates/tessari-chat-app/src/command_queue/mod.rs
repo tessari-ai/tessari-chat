@@ -8,6 +8,8 @@ pub use queue::{EntryKind, QueueItem, SteerBoundary, SteerQueue};
 pub use shared::SharedSteerQueue;
 
 #[cfg(test)]
+mod behavior;
+#[cfg(test)]
 mod integration;
 #[cfg(test)]
 mod scenarios;

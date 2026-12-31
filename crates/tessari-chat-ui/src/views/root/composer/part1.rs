@@ -65,6 +65,12 @@ pub(crate) fn composer_bar(
                 this.handle_palette_enter(window, cx);
             }
         }))
+        .capture_action(cx.listener(
+            |this, _: &crate::composer_keymap::ImmediateSend, window, cx| {
+                cx.stop_propagation();
+                this.immediate_send_draft(window, cx);
+            },
+        ))
         .capture_action(
             cx.listener(|this, _: &gpui_component::input::Paste, window, cx| {
                 let Some(clip) = cx.read_from_clipboard().and_then(|item| item.text()) else {
@@ -137,7 +143,8 @@ pub(crate) fn composer_bar(
                     ComposerMenu::Mode,
                     "\u{3df}",
                     this.state.mode.label(),
-                )),
+                ))
+                .child(crate::composer_keymap::send_hotkey_hint_element(theme)),
         )
         .children(if this.palette_open {
             let rows = this.palette_rows(cx);
@@ -196,6 +203,14 @@ pub(crate) fn composer_bar(
                         t.text_on_accent,
                         "\u{27a4}",
                     )
+                    .tooltip(move |_, cx| {
+                        cx.new(|_| {
+                            gpui_component::tooltip::Tooltip::new(
+                                crate::composer_keymap::SEND_HOTKEY_HINT_TEXT,
+                            )
+                        })
+                        .into()
+                    })
                     .on_click(cx.listener(|this, event, window, cx| this.send(event, window, cx)))
                     .into_any_element()
                 }),

@@ -28,6 +28,8 @@ pub(crate) mod composer_1;
 pub(crate) mod composer_2;
 #[path = "composer/part3.rs"]
 pub(crate) mod composer_3;
+#[path = "composer/immediate.rs"]
+pub(crate) mod composer_immediate;
 #[path = "composer/terminal_banner.rs"]
 pub(crate) mod composer_terminal_banner;
 #[path = "download_history_ctrl.rs"]
@@ -343,6 +345,8 @@ pub struct RootView {
     turn_cancel_kind: TurnCancelKind,
     /// Monotonic turn generation so a stale pump never clobbers a newer one.
     reply_gen: u64,
+    pub(crate) pending_immediate_sends:
+        std::collections::VecDeque<(Option<ChatId>, String, Vec<String>)>,
     /// In-flight download forwarding tasks, keyed by `repo/file`; dropping a
     /// task cancels the download (the store stream aborts on drop).
     download_tasks: std::collections::HashMap<String, gpui::Task<()>>,

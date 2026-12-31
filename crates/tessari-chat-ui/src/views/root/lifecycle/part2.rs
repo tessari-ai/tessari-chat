@@ -206,6 +206,7 @@ impl RootView {
                 _ => self.run_catalog_search(cx),
             }
         }
+        self.drain_immediate_sends_if_idle(cx);
         cx.notify();
     }
 

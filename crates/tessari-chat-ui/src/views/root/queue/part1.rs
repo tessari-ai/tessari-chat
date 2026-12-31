@@ -3,6 +3,21 @@
 use super::*;
 
 impl RootView {
+    /// Clears all pending items for current chat only; never launches or dispatches anything.
+    pub(crate) fn queue_clear_all_current_chat(&mut self, cx: &mut Context<Self>) {
+        let chat_id = self
+            .state
+            .current
+            .or_else(|| self.state.chats.first().map(|c| c.id()))
+            .or(self.active_turn_chat);
+        if let Some(cid) = chat_id {
+            let removed = self.send_queue.clear_all_for_chat(cid);
+            if removed > 0 {
+                cx.notify();
+            }
+        }
+    }
+
     pub(crate) fn queue_toggle_collapse(&mut self, cx: &mut Context<Self>) {
         let next = !self.send_queue.collapsed();
         self.send_queue.set_collapsed(next);

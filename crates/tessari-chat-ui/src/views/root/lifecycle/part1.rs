@@ -270,6 +270,7 @@ impl RootView {
             plugins_hooks_enabled: true,
             turn_cancel_kind: TurnCancelKind::Normal,
             reply_gen: 0,
+            pending_immediate_sends: std::collections::VecDeque::new(),
             download_tasks: std::collections::HashMap::new(),
             download_errors: std::collections::HashMap::new(),
             pack_pending_rev: 0,

@@ -39,6 +39,10 @@ impl SharedSteerQueue {
         self.lock().steer_texts()
     }
 
+    pub fn clear_pending(&self) -> usize {
+        self.lock().clear_pending()
+    }
+
     pub fn return_unsteered_items(&self, items: Vec<QueueItem>) {
         self.lock().return_unsteered_items(items);
     }

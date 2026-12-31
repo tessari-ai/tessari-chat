@@ -71,6 +71,7 @@ pub struct SteerQueue {
     enqueued_total: u64,
     steered_total: u64,
     command_completed_total: u64,
+    cleared_pending_total: u64,
     in_flight_commands: BTreeSet<u64>,
     command_results: Vec<(u64, String)>,
     notices: VecDeque<QueueNotice>,
@@ -92,6 +93,7 @@ impl SteerQueue {
             enqueued_total: 0,
             steered_total: 0,
             command_completed_total: 0,
+            cleared_pending_total: 0,
             in_flight_commands: BTreeSet::new(),
             command_results: Vec::new(),
             notices: VecDeque::new(),
@@ -128,6 +130,14 @@ impl SteerQueue {
         self.pending = remaining;
         self.steered_total = self.steered_total.saturating_add(to_u64(steered.len()));
         steered
+    }
+
+    /// Clears all pending items (keeps in-flight commands tracked); returns removed count.
+    pub fn clear_pending(&mut self) -> usize {
+        let removed = self.pending.len();
+        self.pending.clear();
+        self.cleared_pending_total = self.cleared_pending_total.saturating_add(to_u64(removed));
+        removed
     }
 
     /// Returns items back to the front after a failed persistence step (restores loss accounting).
@@ -218,6 +228,7 @@ impl SteerQueue {
         let accounted = self
             .steered_total
             .saturating_add(self.command_completed_total)
+            .saturating_add(self.cleared_pending_total)
             .saturating_add(to_u64(self.in_flight_commands.len()))
             .saturating_add(to_u64(self.pending.len()));
         self.enqueued_total == accounted

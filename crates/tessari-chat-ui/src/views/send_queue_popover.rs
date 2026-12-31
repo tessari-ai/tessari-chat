@@ -270,6 +270,18 @@ fn render_card(
         }
     }));
 
+    let clear_all_btn = action_button(
+        "queue-clear-all-btn".to_string(),
+        "queue-clear-all".to_string(),
+        "Clear queue",
+        crate::send_queue::clear_queue_aria_label().to_string(),
+        base_style,
+    )
+    .on_click(cx.listener(|this, _ev, _w, cx| {
+        cx.stop_propagation();
+        this.queue_clear_all_current_chat(cx);
+    }));
+
     let collapse_btn = action_button(
         "queue-collapse-btn".to_string(),
         "queue-collapse-toggle".to_string(),
@@ -317,6 +329,7 @@ fn render_card(
                             h_flex()
                                 .gap(px(theme.space_1))
                                 .child(header_all)
+                                .child(clear_all_btn)
                                 .child(collapse_btn),
                         ),
                 )

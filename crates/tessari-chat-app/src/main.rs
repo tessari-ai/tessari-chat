@@ -318,7 +318,8 @@ fn open_main_window(
                 cx.hide();
                 false
             });
-            cx.new(|cx| tessari_chat_ui::views::RootView::new(store, window, cx))
+            let view = cx.new(|cx| tessari_chat_ui::views::RootView::new(store, window, cx));
+            cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
     )
     .detach();

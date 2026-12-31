@@ -35,10 +35,11 @@ pub(crate) fn render_markdown_text(
         .iter()
         .any(|s| matches!(s, MarkdownSegment::Table(_)))
     {
-        return gpui::InteractiveText::new(
-            SharedString::from(format!("msg-text-{table_key}")),
-            gpui::StyledText::new(content.to_string()),
+        return crate::selectable_text::selectable_plain_text(
+            content.to_string(),
+            theme.colors.text_primary,
         )
+        .id(SharedString::from(format!("msg-text-{table_key}")))
         .into_any_element();
     }
 
@@ -49,10 +50,15 @@ pub(crate) fn render_markdown_text(
             MarkdownSegment::Text(txt) => {
                 let clean = txt.trim_matches('\n');
                 if !clean.trim().is_empty() {
-                    col = col.child(gpui::div().w_full().child(gpui::InteractiveText::new(
-                        SharedString::from(format!("msg-text-{table_key}-seg{idx}")),
-                        gpui::StyledText::new(clean.to_string()),
-                    )));
+                    col = col.child(
+                        gpui::div().w_full().child(
+                            crate::selectable_text::selectable_plain_text(
+                                clean.to_string(),
+                                t.text_primary,
+                            )
+                            .id(SharedString::from(format!("msg-text-{table_key}-seg{idx}"))),
+                        ),
+                    );
                 }
             }
             MarkdownSegment::Table(table) => {
@@ -92,7 +98,10 @@ fn build_cell(id_str: String, selector: String, style: CellStyle, text: String) 
     if let Some(w) = style.weight {
         cell = cell.font_weight(w);
     }
-    apply_align(cell, style.align).child(text)
+    apply_align(cell, style.align).child(crate::selectable_text::selectable_plain_text(
+        text,
+        style.text_color,
+    ))
 }
 
 fn render_table(

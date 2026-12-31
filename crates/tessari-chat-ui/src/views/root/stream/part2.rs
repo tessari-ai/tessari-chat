@@ -525,6 +525,9 @@ impl RootView {
         self.reload_chat_tasks_for_chat(chat_id, cx);
         self.active_turn_chat = None;
         let kind = std::mem::replace(&mut self.turn_cancel_kind, TurnCancelKind::Normal);
+        if self.drain_immediate_sends_if_idle(cx) {
+            return;
+        }
         // Queue continuation rule: only explicit human Stop pauses remaining items;
         // hook checkpoint stops and stream errors advance to the next queued command.
         let advance =

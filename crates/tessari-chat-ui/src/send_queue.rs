@@ -405,6 +405,24 @@ impl SendQueue {
     }
 
     /// Explicit user send action resumes auto-drain after a `Paused` hold (doc on `DrainMode::Paused`).
+    pub fn clear_all_for_chat(&mut self, chat_id: ChatId) -> usize {
+        let mut removed = 0usize;
+        if let Some(slot) = self.chats.get_mut(&chat_id) {
+            removed = removed.saturating_add(slot.items.len());
+            slot.items.clear();
+            if slot.ready_now.take().is_some() {
+                removed = removed.saturating_add(1);
+            }
+        }
+        if removed > 0 {
+            self.deleted_total = self
+                .deleted_total
+                .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
+            self.normalize(chat_id);
+        }
+        removed
+    }
+
     pub fn set_terminal_locked(&mut self, chat_id: ChatId, locked: bool) {
         if locked {
             self.terminal_locked.insert(chat_id);
@@ -533,6 +551,11 @@ pub fn rect_intersection_area(a: RectPx, b: RectPx) -> f32 {
     let overlap_w = (a.x + a.w).min(b.x + b.w) - a.x.max(b.x);
     let overlap_h = (a.y + a.h).min(b.y + b.h) - a.y.max(b.y);
     overlap_w.max(0.0) * overlap_h.max(0.0)
+}
+
+/// Accessible label for clear-all queue button.
+pub fn clear_queue_aria_label() -> &'static str {
+    "Clear queue — remove all queued items without sending"
 }
 
 /// Non-color count pill text `Queue: N`.

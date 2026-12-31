@@ -50,6 +50,7 @@ pub mod paste_block;
 pub mod plugin_state;
 pub mod project_row;
 pub mod provider_icons;
+pub mod selectable_text;
 pub mod send_queue;
 #[cfg(test)]
 mod send_queue_tests;
@@ -77,6 +78,8 @@ pub mod tool_diff;
 pub mod tool_icons;
 pub mod tool_presenters;
 pub mod user_questions;
+#[cfg(test)]
+mod w8c_tests;
 pub mod worktree_strategy;
 #[cfg(test)]
 mod worktree_strategy_tests;
