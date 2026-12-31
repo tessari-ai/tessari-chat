@@ -46,13 +46,13 @@ impl RootView {
                     .aria_label("Open search result")
                     .cursor_pointer()
                     .w_full()
-                    .h(px(56.0))
+                    .min_h(px(48.0))
                     .px_3()
                     .py_2()
                     .rounded(px(theme.radius_interactive))
                     .bg(t.surface_hover)
                     .text_color(t.text_primary)
-                    .child(div().text_xs().child(text))
+                    .child(div().w_full().text_xs().line_clamp(2).child(text))
                     .on_click(cx.listener(move |this, _event, window, cx| {
                         this.open_chat_msg_search_hit(idx, window, cx);
                     }))
@@ -68,11 +68,12 @@ impl RootView {
             .absolute()
             .top(px(72.0))
             .left(px(300.0))
-            .w(px(640.0))
+            .w(px(680.0))
             .p_4()
             .flex_col()
             .gap(px(theme.space_3))
-            .bg(t.surface_base)
+            .border_1()
+            .border_color(t.border)
             .text_color(t.text_primary)
             .on_key_down(
                 cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {
@@ -86,6 +87,7 @@ impl RootView {
             )
             .child(
                 div()
+                    .w_full()
                     .flex()
                     .items_center()
                     .justify_between()
@@ -103,6 +105,7 @@ impl RootView {
                             .role(GpuiRole::Button)
                             .aria_label("Close message search")
                             .cursor_pointer()
+                            .flex_none()
                             .rounded(px(theme.radius_interactive))
                             .px_3()
                             .py_1p5()
@@ -117,6 +120,7 @@ impl RootView {
             )
             .child(
                 div()
+                    .w_full()
                     .flex()
                     .items_center()
                     .gap(px(theme.space_2))
@@ -124,7 +128,8 @@ impl RootView {
                         div()
                             .id("chat-msg-search-input")
                             .debug_selector(|| "chat-msg-search-input".to_string())
-                            .w(px(450.0))
+                            .flex_1()
+                            .min_w_0()
                             .child(
                                 Input::new(&self.chat_msg_search_input)
                                     .appearance(false)
@@ -139,6 +144,7 @@ impl RootView {
                             .role(GpuiRole::Button)
                             .aria_label("Run message search")
                             .cursor_pointer()
+                            .flex_none()
                             .rounded(px(theme.radius_interactive))
                             .px_3()
                             .py_1p5()
@@ -153,11 +159,13 @@ impl RootView {
             )
             .child(
                 div()
+                    .w_full()
                     .flex()
                     .items_center()
                     .gap(px(theme.space_3))
                     .child(
                         div()
+                            .flex_none()
                             .id("chat-msg-search-scope")
                             .debug_selector(|| "chat-msg-search-scope".to_string())
                             .role(GpuiRole::Button)
@@ -185,7 +193,9 @@ impl RootView {
                     .children(rows),
             );
 
-        Some(card.into_any_element())
+        Some(crate::views::chat_chrome::surface::popup_surface(
+            card, theme,
+        ))
     }
 
     pub(crate) fn chat_msg_search_target_banner(
