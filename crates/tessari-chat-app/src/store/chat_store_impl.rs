@@ -39,6 +39,77 @@ use tessari_chat_ui::UserQuestionAnswer;
 
 #[async_trait::async_trait]
 impl ChatStore for StorageStore {
+    async fn fork_chat(
+        &self,
+        source_chat_id: tessari_chat_types::ChatId,
+        boundary_message_id: tessari_chat_types::MessageId,
+        include_target: bool,
+    ) -> std::result::Result<tessari_chat_core::chats::Chat, String> {
+        use tessari_chat_core::chats::fork::{fork_message_slice, next_fork_title, ForkBoundary};
+        let source = self
+            .services
+            .chats
+            .get_chat(source_chat_id)
+            .await
+            .map_err(|e| e.to_string())?;
+        let mode = if include_target {
+            ForkBoundary::Through
+        } else {
+            ForkBoundary::Before
+        };
+        let slice_items: Vec<_> = fork_message_slice(source.messages(), boundary_message_id, mode)
+            .map_err(|e| e.to_string())?
+            .to_vec();
+        let mut new_chat = self
+            .services
+            .chats
+            .create_chat(Some(next_fork_title(source.title())), source.project_id())
+            .await
+            .map_err(|e| e.to_string())?;
+        if new_chat.chat_mode() != source.chat_mode() {
+            new_chat = self
+                .services
+                .chats
+                .set_chat_mode(new_chat.id(), source.chat_mode())
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        if let Some(wd) = source.working_dir() {
+            new_chat = self
+                .services
+                .chats
+                .set_chat_working_dir(new_chat.id(), wd.to_string())
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        for m in &slice_items {
+            self.services
+                .chats
+                .append_message_with_reasoning(
+                    new_chat.id(),
+                    m.role(),
+                    m.content(),
+                    m.attachments(),
+                    m.reasoning().map(str::to_string),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        self.services
+            .settings
+            .set(
+                &format!("chat_fork_parent:{}", new_chat.id()),
+                &source_chat_id.to_string(),
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        self.services
+            .chats
+            .get_chat(new_chat.id())
+            .await
+            .map_err(|e| e.to_string())
+    }
+
     async fn load_send_queue_snapshot(
         &self,
         chat_id: tessari_chat_types::ChatId,

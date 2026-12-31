@@ -194,6 +194,20 @@ pub(crate) fn composer_bar(
                         this.turn_cancel_kind = TurnCancelKind::UserStop;
                         this.dispatch(Message::ReplyFinished, cx);
                     }))
+                    .capture_action(cx.listener(
+                        |this, _: &gpui_component::input::MoveUp, window, cx| {
+                            if this.history_recall_prev(window, cx) {
+                                cx.stop_propagation();
+                            }
+                        },
+                    ))
+                    .capture_action(cx.listener(
+                        |this, _: &gpui_component::input::MoveDown, window, cx| {
+                            if this.history_recall_next(window, cx) {
+                                cx.stop_propagation();
+                            }
+                        },
+                    ))
                     .into_any_element()
                 } else {
                     round_action_button(

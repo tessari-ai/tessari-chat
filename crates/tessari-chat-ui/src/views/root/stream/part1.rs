@@ -161,6 +161,22 @@ impl RootView {
                 // The user bubble hugs the right edge —
                 // its actions must sit under it, not on
                 // the far left of the window.
+                actions = actions.child(
+                    div()
+                        .id(gpui::SharedString::from(format!(
+                            "fork-btn-id-{message_id}"
+                        )))
+                        .debug_selector(move || format!("fork-msg-btn-{message_id}"))
+                        .role(gpui::Role::Button)
+                        .aria_label("Fork chat from this message")
+                        .cursor_pointer()
+                        .text_sm()
+                        .child("Fork")
+                        .on_click(cx.listener(move |this, _event, _window, cx| {
+                            cx.stop_propagation();
+                            this.fork_chat_at_message(message_id, true, cx);
+                        })),
+                );
                 actions = actions.justify_end();
             }
             column = column.child(actions);

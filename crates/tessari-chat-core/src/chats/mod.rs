@@ -7,6 +7,8 @@ mod message;
 mod project;
 
 pub mod draft;
+pub mod fork;
+pub mod history;
 pub mod revert;
 
 pub use chat::{Chat, UNTITLED_CHAT};

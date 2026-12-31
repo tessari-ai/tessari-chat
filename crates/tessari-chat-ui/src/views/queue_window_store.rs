@@ -46,6 +46,7 @@ pub(crate) struct QueueWindowStore {
     pub(crate) test_queue_kv: TestQueueKvMap,
     pub(crate) test_task_kv: TestTaskKvMap,
     pub(crate) task_load_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    pub(crate) forked_chats: Mutex<Vec<Chat>>,
 }
 
 impl QueueWindowStore {
@@ -70,6 +71,7 @@ impl QueueWindowStore {
             test_queue_kv: std::sync::Arc::new(Mutex::new(std::collections::BTreeMap::new())),
             test_task_kv: std::sync::Arc::new(Mutex::new(std::collections::BTreeMap::new())),
             task_load_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            forked_chats: Mutex::new(Vec::new()),
         }
     }
 
@@ -127,6 +129,53 @@ impl QueueWindowStore {
 
 #[async_trait::async_trait]
 impl ChatStore for QueueWindowStore {
+    async fn fork_chat(
+        &self,
+        source_chat_id: ChatId,
+        boundary_message_id: tessari_chat_types::MessageId,
+        include_target: bool,
+    ) -> std::result::Result<Chat, String> {
+        let source = self
+            .inner
+            .chats
+            .iter()
+            .find(|c| c.id() == source_chat_id)
+            .cloned()
+            .or_else(|| {
+                self.forked_chats
+                    .lock()
+                    .ok()
+                    .and_then(|list| list.iter().find(|c| c.id() == source_chat_id).cloned())
+            })
+            .ok_or_else(|| "source chat not found".to_string())?;
+        let mode = if include_target {
+            tessari_chat_core::chats::fork::ForkBoundary::Through
+        } else {
+            tessari_chat_core::chats::fork::ForkBoundary::Before
+        };
+        let slice = tessari_chat_core::chats::fork::fork_message_slice(
+            source.messages(),
+            boundary_message_id,
+            mode,
+        )
+        .map_err(|e| e.to_string())?;
+        let now = std::time::SystemTime::now();
+        let mut new_chat = Chat::from_parts(
+            ChatId::new(),
+            tessari_chat_core::chats::fork::next_fork_title(source.title()),
+            now,
+            now,
+            slice.to_vec(),
+            source.project_id(),
+            source.working_dir().map(str::to_string),
+        );
+        new_chat.set_chat_mode(source.chat_mode());
+        if let Ok(mut list) = self.forked_chats.lock() {
+            list.push(new_chat.clone());
+        }
+        Ok(new_chat)
+    }
+
     async fn load_send_queue_snapshot(
         &self,
         chat_id: ChatId,
@@ -691,5 +740,15 @@ impl QueueWindowStore {
     pub(crate) fn task_load_count_for_test(&self) -> usize {
         self.task_load_calls
             .load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
+#[cfg(test)]
+impl QueueWindowStore {
+    pub(crate) fn forked_chats_for_test(&self) -> Vec<Chat> {
+        self.forked_chats
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 }

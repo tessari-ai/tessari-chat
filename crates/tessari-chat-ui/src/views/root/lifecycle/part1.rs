@@ -255,6 +255,7 @@ impl RootView {
             send_queue: SendQueue::new(),
             queue_hydrated_chats: Default::default(),
             tasks_timer_started: false,
+            prompt_history: Default::default(),
             revert_tracker: Default::default(),
             draft_stash: Default::default(),
             pending_composer_apply: None,

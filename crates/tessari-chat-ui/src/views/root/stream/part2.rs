@@ -440,6 +440,7 @@ impl RootView {
         if let Some(cid) = chat_id {
             self.reload_chat_tasks_for_chat(cid, cx);
         }
+        self.record_prompt_for_history(&draft);
         if let Some(lock_id) = chat_id {
             if self.is_chat_terminal_locked(lock_id) {
                 cx.notify();

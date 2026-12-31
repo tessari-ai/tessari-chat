@@ -84,6 +84,8 @@ mod w8c_tests;
 mod w8d_tests;
 #[cfg(test)]
 mod w8e2_tests;
+#[cfg(test)]
+mod w8e3_tests;
 pub mod worktree_strategy;
 #[cfg(test)]
 mod worktree_strategy_tests;

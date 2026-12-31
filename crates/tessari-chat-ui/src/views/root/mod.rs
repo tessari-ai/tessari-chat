@@ -21,6 +21,7 @@ use std::sync::Arc;
 use tessari_chat_core::chats::{Chat, ChatProject};
 use tessari_chat_types::{ChatId, ProjectId};
 
+mod chat_fork;
 mod chat_store_api;
 #[path = "composer/part1.rs"]
 pub(crate) mod composer_1;
@@ -50,6 +51,7 @@ pub(crate) mod lifecycle_2;
 pub(crate) mod palette_1;
 mod persistence_hooks;
 mod project_folder;
+mod prompt_nav;
 #[path = "queue/part1.rs"]
 pub(crate) mod queue_1;
 #[path = "render/part1.rs"]
@@ -330,6 +332,7 @@ pub struct RootView {
     pub(crate) send_queue: SendQueue,
     pub(crate) queue_hydrated_chats: std::collections::BTreeSet<tessari_chat_types::ChatId>,
     pub(crate) tasks_timer_started: bool,
+    pub(crate) prompt_history: tessari_chat_core::chats::history::PromptHistory,
     pub(crate) revert_tracker: tessari_chat_core::chats::revert::RevertTracker,
     pub(crate) draft_stash: tessari_chat_core::chats::draft::DraftStash,
     pub(crate) pending_composer_apply: Option<String>,

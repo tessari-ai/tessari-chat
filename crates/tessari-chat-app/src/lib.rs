@@ -157,3 +157,6 @@ mod w8d_tests;
 
 #[cfg(test)]
 mod w8e2_tests;
+
+#[cfg(test)]
+mod w8e3_tests;

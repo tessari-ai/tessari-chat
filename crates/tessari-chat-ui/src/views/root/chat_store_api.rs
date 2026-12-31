@@ -175,6 +175,16 @@ pub trait ChatStore: Send + Sync {
         file: String,
     ) -> futures::stream::BoxStream<'static, std::result::Result<DownloadEvent, String>>;
 
+    /// Forks `source_chat_id` from `boundary_message_id` into a new persisted chat (Before/Through).
+    async fn fork_chat(
+        &self,
+        _source_chat_id: ChatId,
+        _boundary_message_id: tessari_chat_types::MessageId,
+        _include_target: bool,
+    ) -> std::result::Result<Chat, String> {
+        Err("chat fork unsupported stub".to_string())
+    }
+
     /// Cancels the in-flight reply: the store drops the engine request and
     /// persists whatever text already arrived.
     fn cancel_reply(&self);
