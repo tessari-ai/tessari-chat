@@ -45,6 +45,22 @@ pub const BUILTIN_COMMANDS: &[(&str, &str)] = &[
         "/mcp",
         "Manage MCP servers: /mcp [list|status|test [<server-name>]]",
     ),
+    (
+        "/task-list-add",
+        "Add a local task: /task-list-add <text> [position] (1-based)",
+    ),
+    (
+        "/tasklist-add",
+        "Alias of /task-list-add (local, never sent to model)",
+    ),
+    (
+        "/tasklist-show",
+        "Open current chat Tasks list popover (local)",
+    ),
+    (
+        "/tasklist-update",
+        "Update local tasks: /tasklist-update <pos> [done|open|toggle|new text]",
+    ),
 ];
 
 /// Parses a trimmed draft against the registered `skill_names`. Returns

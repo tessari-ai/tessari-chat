@@ -131,6 +131,9 @@ impl RootView {
         attachments: Vec<String>,
         cx: &mut Context<Self>,
     ) {
+        if self.try_handle_local_tasklist(&raw, chat_id.or(self.state.current), cx) {
+            return;
+        }
         let skill_names: Vec<String> = self
             .state
             .skills

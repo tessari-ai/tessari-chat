@@ -116,6 +116,8 @@ pub(crate) mod stats;
 mod strata_family_view;
 pub(crate) mod switch_controls;
 #[cfg(test)]
+mod tasklist_window_tests;
+#[cfg(test)]
 mod test_store;
 mod tool_blocks_view;
 mod tool_findings_view;

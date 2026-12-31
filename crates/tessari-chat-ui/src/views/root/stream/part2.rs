@@ -76,6 +76,16 @@ impl RootView {
                 return;
             }
         }
+        if self.try_handle_local_tasklist(&draft, chat_id, cx) {
+            self.composer
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.paste_model.clear();
+            self.paste_preview_id = None;
+            self.dispatch(Message::DraftChanged(String::new()), cx);
+            self.close_palette_popup();
+            cx.notify();
+            return;
+        }
         // Explicit user composer send is the resume trigger promised by `DrainMode::Paused`.
         if let Some(target_id) = chat_id {
             self.send_queue.resume_after_explicit_send(target_id);

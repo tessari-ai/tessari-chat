@@ -1034,6 +1034,12 @@ pub enum Message {
         load_epoch: u64,
         revision: u64,
     },
+    OpenTasksPopover,
+    ChatTasksLocalUpdated {
+        chat_id: ChatId,
+        tasks: Vec<TaskItem>,
+        revision: u64,
+    },
     ChatTasksLoaded {
         chat_id: ChatId,
         tasks: Vec<TaskItem>,
@@ -1907,6 +1913,31 @@ impl AppState {
                     }
                     if self.current == Some(chat_id) {
                         self.chat_tasks = tasks;
+                    }
+                }
+            }
+            Message::OpenTasksPopover => {
+                self.tasks_popover_open = true;
+            }
+            Message::ChatTasksLocalUpdated {
+                chat_id,
+                tasks,
+                revision,
+            } => {
+                let _ = self.begin_tasks_load(chat_id);
+                self.tasks_by_chat.insert(chat_id, tasks.clone());
+                let cur_floor = self
+                    .tasks_revision_floor
+                    .get(&chat_id)
+                    .copied()
+                    .unwrap_or(0);
+                if revision > cur_floor {
+                    self.tasks_revision_floor.insert(chat_id, revision);
+                }
+                if self.current == Some(chat_id) {
+                    self.chat_tasks = tasks.clone();
+                    if let Some(reply) = &mut self.streaming {
+                        reply.tasks = tasks;
                     }
                 }
             }

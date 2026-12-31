@@ -65,6 +65,7 @@ pub(crate) mod stream_1;
 pub(crate) mod stream_2;
 #[path = "stream/part3.rs"]
 pub(crate) mod stream_3;
+mod tasklist;
 
 pub use self::chat_store_api::ChatStore;
 pub(crate) use self::composer_1::composer_bar;

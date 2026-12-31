@@ -101,9 +101,6 @@ pub(crate) fn tasks_popover_overlay(
     } else {
         &empty
     };
-    if tasks.is_empty() {
-        return None;
-    }
     let t = theme.colors;
     let done = tasks.iter().filter(|task| task.done).count();
     let total = tasks.len();
@@ -200,8 +197,21 @@ pub(crate) fn tasks_popover_overlay(
         .overflow_y_scroll()
         .gap(px(theme.space_2));
 
-    for (idx, task) in tasks.iter().enumerate() {
-        list = list.child(super::task_row::popover_row(this, idx, task, theme, cx));
+    if tasks.is_empty() {
+        list = list.child(
+            div()
+                .id("tasks-popover-empty")
+                .debug_selector(|| "tasks-popover-empty".to_string())
+                .role(Role::Status)
+                .py_2()
+                .text_xs()
+                .text_color(t.text_secondary)
+                .child("No tasks yet — add one with /task-list-add <text>"),
+        );
+    } else {
+        for (idx, task) in tasks.iter().enumerate() {
+            list = list.child(super::task_row::popover_row(this, idx, task, theme, cx));
+        }
     }
 
     let panel = panel.child(header).child(list);
