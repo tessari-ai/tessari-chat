@@ -211,6 +211,27 @@ pub fn delete_items_safe(
     report
 }
 
+pub fn merge_gallery_flags(
+    manifest: &mut GalleryManifest,
+    flags: &[(String, bool, bool)],
+) -> usize {
+    let lookup: std::collections::HashMap<&str, (bool, bool)> = flags
+        .iter()
+        .map(|(id, p, a)| (id.as_str(), (*p, *a)))
+        .collect();
+    let mut changed = 0usize;
+    for item in &mut manifest.items {
+        if let Some(&(p, a)) = lookup.get(item.id.as_str()) {
+            if item.pinned != p || item.archived != a {
+                item.pinned = p;
+                item.archived = a;
+                changed = changed.saturating_add(1);
+            }
+        }
+    }
+    changed
+}
+
 pub fn copy_export_bytes(src: &Path, dest: &Path) -> Result<CopyOutcome, String> {
     let same = src == dest
         || match (src.canonicalize(), dest.canonicalize()) {

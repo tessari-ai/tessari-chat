@@ -99,3 +99,76 @@ pub(crate) fn input_box(
         .child(inner)
         .into_any_element()
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct GateFlags {
+    pub enabled: bool,
+    pub selected: bool,
+    pub is_switch: bool,
+}
+
+pub(crate) fn gated_button<F>(
+    sel: String,
+    label: &str,
+    flags: GateFlags,
+    theme: &Theme,
+    on_click: F,
+    cx: &mut Context<RootView>,
+) -> gpui::Stateful<gpui::Div>
+where
+    F: Fn(&mut RootView, &mut Window, &mut Context<RootView>) + 'static,
+{
+    let t = theme.colors;
+    let aria = if flags.enabled {
+        label.to_string()
+    } else {
+        format!("{label} (disabled)")
+    };
+    let mut btn = div()
+        .id(gpui::SharedString::from(sel.clone()))
+        .debug_selector(move || sel.clone())
+        .role(if flags.is_switch {
+            gpui::Role::Switch
+        } else {
+            gpui::Role::Button
+        })
+        .aria_label(aria)
+        .aria_selected(flags.selected)
+        .min_h(px(32.0))
+        .min_w(px(32.0))
+        .px(px(10.0))
+        .py(px(6.0))
+        .rounded(px(theme.radius_interactive))
+        .border_1()
+        .border_color(if flags.selected { t.accent } else { t.border })
+        .bg(if flags.selected {
+            t.surface_hover
+        } else {
+            t.surface_base
+        })
+        .text_color(if flags.selected {
+            t.accent
+        } else {
+            t.text_primary
+        })
+        .font_weight(if flags.selected {
+            FontWeight::BOLD
+        } else {
+            FontWeight::NORMAL
+        })
+        .text_sm()
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(6.0))
+        .child(label.to_string());
+    if flags.enabled {
+        btn = btn
+            .cursor_pointer()
+            .active(|s| s.opacity(0.85))
+            .on_click(cx.listener(move |this, _e, w, cx| on_click(this, w, cx)));
+    } else {
+        btn = btn.opacity(0.5);
+    }
+    btn
+}

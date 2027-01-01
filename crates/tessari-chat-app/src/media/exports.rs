@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tessari_chat_ui::views::media::manifest::{
-    copy_export_bytes, delete_items_safe, load_manifest,
+    copy_export_bytes, delete_items_safe, load_manifest, merge_gallery_flags, save_manifest,
+    GalleryItem,
 };
 use tessari_chat_ui::views::media::messages::MediaMsg;
 use tessari_chat_ui::views::media::zipbuild::build_zip_for_items;
@@ -151,4 +152,80 @@ pub(crate) fn frame_index_for_rate(rate: &str, seconds_milli: u32) -> Result<u32
         .ok_or_else(|| "frame index overflow".to_string())?;
     let idx = scaled / den.saturating_mul(1000).max(1);
     u32::try_from(idx).map_err(|_| "frame index exceeds u32".to_string())
+}
+
+pub(crate) fn apply_flags_to_root(
+    root: &Path,
+    flags: &[(String, bool, bool)],
+) -> Result<usize, String> {
+    let mut manifest = load_manifest(root);
+    let changed = merge_gallery_flags(&mut manifest, flags);
+    if changed > 0 {
+        save_manifest(root, &manifest)?;
+    }
+    Ok(changed)
+}
+
+pub(crate) fn sync_flags(b: &Arc<MediaBridge>, items: &[GalleryItem]) {
+    let flags: Vec<(String, bool, bool)> = items
+        .iter()
+        .map(|i| (i.id.clone(), i.pinned, i.archived))
+        .collect();
+    let root = b.gallery_root.clone();
+    let emit = b.emit.clone();
+    tokio_runtime().spawn(async move {
+        let res = tokio::task::spawn_blocking(move || apply_flags_to_root(&root, &flags)).await;
+        match res {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => emit.send(MediaMsg::EffectNotice(format!(
+                "Could not persist pin/archive flags: {e}"
+            ))),
+            Err(e) => emit.send(MediaMsg::EffectNotice(format!(
+                "Flag sync task failed: {e}"
+            ))),
+        }
+    });
+}
+
+#[cfg(test)]
+mod flagtests {
+    use super::{apply_flags_to_root, load_manifest};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use tessari_chat_ui::views::media::manifest::{
+        save_manifest, GalleryItem, GalleryManifest, GALLERY_INDEX_VERSION,
+    };
+    use tessari_chat_ui::views::media::model::ModalityTab;
+
+    static SEQ: AtomicU64 = AtomicU64::new(1);
+
+    #[test]
+    fn flags_persist_across_manifest_reload_without_foreign_items() {
+        let n = SEQ.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!("tessari-flags-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let a = GalleryItem::new_artifact("a", root.join("a.png"), ModalityTab::Images);
+        let b = GalleryItem::new_artifact("b", root.join("b.png"), ModalityTab::Images);
+        save_manifest(
+            &root,
+            &GalleryManifest {
+                schema_version: GALLERY_INDEX_VERSION,
+                items: vec![a, b],
+            },
+        )
+        .expect("save initial manifest");
+
+        let flags = vec![
+            ("a".to_string(), true, true),
+            ("foreign".to_string(), true, true),
+        ];
+        assert_eq!(apply_flags_to_root(&root, &flags), Ok(1));
+        assert_eq!(apply_flags_to_root(&root, &flags), Ok(0));
+
+        let loaded = load_manifest(&root);
+        assert_eq!(loaded.items.len(), 2);
+        assert!(loaded.items[0].pinned && loaded.items[0].archived);
+        assert!(!loaded.items[1].pinned && !loaded.items[1].archived);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

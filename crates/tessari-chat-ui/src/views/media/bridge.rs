@@ -62,14 +62,28 @@ impl RootView {
         cx.notify();
     }
 
-    pub fn apply_media_async(&mut self, msg: MediaMsg, cx: &mut Context<Self>) {
+    fn run_media_update(&mut self, msg: MediaMsg) -> Vec<MediaEffect> {
+        let sync_flags = matches!(
+            msg,
+            MediaMsg::PinToggled { .. } | MediaMsg::ArchiveToggled { .. }
+        );
         let effects = update_model(&mut self.media.model, msg);
+        if sync_flags {
+            if let Some(port) = self.media.runtime.clone() {
+                port.sync_gallery_flags(&self.media.model.gallery_items);
+            }
+        }
+        effects
+    }
+
+    pub fn apply_media_async(&mut self, msg: MediaMsg, cx: &mut Context<Self>) {
+        let effects = self.run_media_update(msg);
         self.handle_media_effects(effects, None, cx);
         cx.notify();
     }
 
     pub(crate) fn apply_media_quiet(&mut self, msg: MediaMsg, cx: &mut Context<Self>) {
-        let effects = update_model(&mut self.media.model, msg);
+        let effects = self.run_media_update(msg);
         if !effects.is_empty() {
             self.handle_media_effects(effects, None, cx);
         }
@@ -82,7 +96,7 @@ impl RootView {
             MediaMsg::NewMediaItemSelected(_) | MediaMsg::RouteOpened
         );
         let leaves_route = matches!(msg, MediaMsg::RouteLeft);
-        let effects = update_model(&mut self.media.model, msg);
+        let effects = self.run_media_update(msg);
         if opens_route && self.state.nav != NavSection::Media {
             self.dispatch(Message::Nav(NavSection::Media), cx);
         }

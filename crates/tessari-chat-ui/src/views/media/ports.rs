@@ -12,6 +12,7 @@ pub type MediaEventSink = Arc<dyn Fn(MediaMsg) + Send + Sync>;
 pub trait MediaRuntimePort: Send + Sync {
     fn execute(&self, effect: MediaEffect, sink: MediaEventSink);
     fn persist_settings(&self, _settings: StudioPersistedSettings) {}
+    fn sync_gallery_flags(&self, _items: &[GalleryItem]) {}
 }
 
 pub trait GalleryMirrorPort: Send + Sync {

@@ -4,11 +4,15 @@ pub(crate) mod bridge;
 pub(crate) mod builderui;
 pub mod coalesce;
 pub mod composer;
+pub(crate) mod confirmview;
 pub mod controls;
 pub mod draft;
 pub(crate) mod editflow;
 pub mod effects;
+pub(crate) mod emptyview;
 pub(crate) mod formflow;
+pub(crate) mod gallery;
+pub(crate) mod gridcards;
 pub(crate) mod icons;
 pub(crate) mod inputsui;
 pub mod jobbuild;
@@ -28,6 +32,7 @@ pub mod page;
 pub(crate) mod panels;
 pub(crate) mod picker;
 pub(crate) mod pickflow;
+pub(crate) mod playview;
 pub mod ports;
 pub(crate) mod promptui;
 pub(crate) mod resultsui;
@@ -35,8 +40,11 @@ pub(crate) mod rowcard;
 pub mod store;
 pub mod text;
 pub mod update;
+pub(crate) mod viewer;
 pub mod zipbuild;
 
+#[cfg(test)]
+mod a11ytests;
 #[cfg(test)]
 mod buildtests;
 #[cfg(test)]
@@ -54,7 +62,13 @@ mod flowtests;
 #[cfg(test)]
 mod formtests;
 #[cfg(test)]
+mod gallerytests;
+#[cfg(test)]
+mod interacttests;
+#[cfg(test)]
 mod jobtests;
+#[cfg(test)]
+mod jobuitests;
 #[cfg(test)]
 mod menutests;
 #[cfg(test)]
@@ -62,8 +76,12 @@ mod msgtests;
 #[cfg(test)]
 mod paneltests;
 #[cfg(test)]
+mod playtests;
+#[cfg(test)]
 mod storetests;
 #[cfg(test)]
 mod testsupport;
+#[cfg(test)]
+mod windowhelp;
 #[cfg(test)]
 mod windowtests;

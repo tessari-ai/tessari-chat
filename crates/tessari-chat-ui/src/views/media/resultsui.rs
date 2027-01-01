@@ -1,45 +1,39 @@
-//! Results pane for W010-B (classified first-use empty state CTA and live job progress header).
+//! Results pane: progress card, classified empty CTA, viewer/gallery body, error and delete dialog.
 
-use gpui::px;
 use gpui::{
-    div, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
+    div, px, relative, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     StatefulInteractiveElement, Styled,
 };
 use gpui_component::{h_flex, v_flex};
 
 use super::messages::MediaMsg;
-use super::model::{JobPhase, ModalityTab};
-use super::{menus, text};
+use super::model::{JobPhase, MediaStudioModel};
+use super::{confirmview, emptyview, gallery, menus, text, viewer};
 use crate::theme::Theme;
-use crate::views::glass::ui_icon;
 use crate::views::RootView;
 
-pub(crate) fn results_pane(
-    this: &RootView,
+fn progress_fraction(step: u32, total: u32) -> f32 {
+    if total == 0 {
+        return 0.0;
+    }
+    let scaled = step.min(total).saturating_mul(1000) / total;
+    let permille = u16::try_from(scaled).unwrap_or(1000).min(1000);
+    f32::from(permille) / 1000.0
+}
+
+fn progress_card(
+    m: &MediaStudioModel,
     theme: &Theme,
     cx: &mut Context<RootView>,
 ) -> gpui::AnyElement {
-    let m = &this.media.model;
     let t = theme.colors;
-    let mut pane = v_flex()
-        .flex_1()
-        .min_w_0()
-        .min_h_0()
-        .h_full()
-        .p(px(16.0))
-        .gap(px(12.0))
-        .rounded(px(theme.radius_card))
-        .border_1()
-        .border_color(t.border)
-        .bg(t.surface_base);
-
-    if m.phase.is_active() || m.phase == JobPhase::Failed {
-        let done_shot = m
-            .completed_items
-            .saturating_add(1)
-            .min(m.total_items.max(1));
-        let total_shots = m.total_items.max(1);
-        let mut prog = v_flex()
+    let done_shot = m
+        .completed_items
+        .saturating_add(1)
+        .min(m.total_items.max(1));
+    let total_shots = m.total_items.max(1);
+    let mut card =
+        v_flex()
             .id("media-progress-card")
             .debug_selector(|| "media-progress-card".to_string())
             .w_full()
@@ -64,7 +58,7 @@ pub(crate) fn results_pane(
                                 m.completed_items, m.active_batch_seed
                             )),
                     )
-                    .child(action_button_stop(this, theme, cx)),
+                    .child(action_button_stop(m, theme, cx)),
             )
             .child(div().text_xs().text_color(t.text_secondary).child(
                 if m.progress_total_steps > 0 {
@@ -76,137 +70,153 @@ pub(crate) fn results_pane(
                     format!("{} · {}s elapsed", m.stage_label, m.elapsed_secs)
                 },
             ));
-        if let Some(err) = &m.error_banner {
-            prog = prog.child(
+
+    if m.progress_total_steps > 0 {
+        let frac = progress_fraction(m.progress_step, m.progress_total_steps);
+        card = card.child(
+            div()
+                .id("media-progress-track")
+                .debug_selector(|| "media-progress-track".to_string())
+                .w_full()
+                .h(px(6.0))
+                .rounded(px(3.0))
+                .bg(t.border)
+                .child(
+                    div()
+                        .id("media-progress-fill")
+                        .debug_selector(|| "media-progress-fill".to_string())
+                        .h_full()
+                        .w(relative(frac))
+                        .rounded(px(3.0))
+                        .bg(t.accent),
+                ),
+        );
+        if let Some(eta) =
+            gallery::eta_text(m.progress_step, m.progress_total_steps, m.elapsed_secs)
+        {
+            card = card.child(
                 div()
-                    .id("media-job-error-text")
+                    .id("media-progress-eta")
+                    .debug_selector(|| "media-progress-eta".to_string())
                     .role(Role::Status)
                     .text_xs()
-                    .text_color(t.error)
-                    .child(err.clone()),
+                    .text_color(t.text_secondary)
+                    .child(eta),
             );
         }
-        pane = pane.child(prog);
-    }
-
-    if !m.phase.is_active() && m.gallery_items.is_empty() {
-        let row = m.selected_catalog_row();
-        let installed_or_local = m.catalog.iter().any(|r| r.installed_locally);
-        let can_dl = row.map(|r| r.can_download()).unwrap_or(false);
-        let cta = text::empty_state_cta_label(installed_or_local, can_dl);
-        pane = pane.child(
-            v_flex()
-                .id("media-empty-state")
-                .debug_selector(|| "media-empty-state".to_string())
-                .w_full()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .gap(px(10.0))
-                .child(
-                    div()
-                        .size(px(56.0))
-                        .rounded(px(theme.radius_card))
-                        .bg(t.surface_raised)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(ui_icon(
-                            match m.modality {
-                                ModalityTab::Images => "image",
-                                ModalityTab::Videos => "film",
-                                ModalityTab::Audios => "music",
-                            },
-                            28.0,
-                            t.accent,
-                        )),
-                )
-                .child(
-                    div()
-                        .text_base()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(t.text_primary)
-                        .child(text::empty_state_title(m.modality)),
-                )
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(t.text_secondary)
-                        .child(text::empty_state_reason(m.modality)),
-                )
-                .child(menus::action_button(
-                    "media-empty-cta",
-                    cta,
-                    false,
-                    false,
-                    theme,
-                    |this, window, cx| {
-                        let msg = match text::empty_state_cta_label(
-                            this.media.model.catalog.iter().any(|r| r.installed_locally),
-                            this.media
-                                .model
-                                .selected_catalog_row()
-                                .map(|r| r.can_download())
-                                .unwrap_or(false),
-                        ) {
-                            text::DOWNLOAD => {
-                                if let Some(r) =
-                                    this.media.model.catalog.iter().find(|r| r.can_download())
-                                {
-                                    MediaMsg::DownloadModelPressed {
-                                        family_id: r.descriptor.family_id.as_str().to_string(),
-                                        quant_idx: r.quant_idx,
-                                    }
-                                } else {
-                                    MediaMsg::ImportLocalModelClicked
-                                }
-                            }
-                            text::SELECT => {
-                                if let Some(r) = this
-                                    .media
-                                    .model
-                                    .catalog
-                                    .iter()
-                                    .find(|r| r.installed_locally)
-                                {
-                                    MediaMsg::ModelSelected {
-                                        family_id: r.descriptor.family_id.as_str().to_string(),
-                                        quant_id: r.current_quant().map(|q| q.id.clone()),
-                                    }
-                                } else {
-                                    MediaMsg::ImportLocalModelClicked
-                                }
-                            }
-                            _ => MediaMsg::ImportLocalModelClicked,
-                        };
-                        this.dispatch_media(msg, window, cx);
-                    },
-                    cx,
-                )),
-        );
-    } else if !m.phase.is_active() {
-        pane = pane.child(
+    } else if m.phase.is_active() {
+        card = card.child(
             div()
-                .id("media-gallery-placeholder")
-                .debug_selector(|| "media-gallery-placeholder".to_string())
-                .text_sm()
+                .id("media-indeterminate-note")
+                .debug_selector(|| "media-indeterminate-note".to_string())
+                .role(Role::Status)
+                .text_xs()
                 .text_color(t.text_secondary)
                 .child(format!(
-                    "{} items ready in manifest.",
-                    m.gallery_items.len()
+                    "{} · {}s elapsed · phase in progress",
+                    m.stage_label, m.elapsed_secs
                 )),
         );
     }
 
+    card.into_any_element()
+}
+
+fn error_banner(
+    m: &MediaStudioModel,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> Option<gpui::AnyElement> {
+    let err = m.error_banner.as_ref()?;
+    Some(
+        h_flex()
+            .w_full()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.0))
+            .child(
+                div()
+                    .id("media-job-error-text")
+                    .debug_selector(|| "media-job-error-text".to_string())
+                    .role(Role::Status)
+                    .text_xs()
+                    .text_color(theme.colors.error)
+                    .child(err.clone()),
+            )
+            .child(menus::action_button(
+                "media-retry-btn",
+                text::RETRY,
+                false,
+                false,
+                theme,
+                |this, window, cx| {
+                    this.dispatch_media(MediaMsg::RetryLastPressed, window, cx);
+                },
+                cx,
+            ))
+            .into_any_element(),
+    )
+}
+
+pub(crate) fn results_pane(
+    this: &RootView,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::AnyElement {
+    let m = &this.media.model;
+    let t = theme.colors;
+    let mut pane = v_flex()
+        .relative()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .h_full()
+        .p(px(16.0))
+        .gap(px(12.0))
+        .rounded(px(theme.radius_card))
+        .border_1()
+        .border_color(t.border)
+        .bg(t.surface_base);
+
+    if m.phase.is_active() || m.phase == JobPhase::Failed {
+        pane = pane.child(progress_card(m, theme, cx));
+    }
+    if let Some(banner) = error_banner(m, theme, cx) {
+        pane = pane.child(banner);
+    }
+
+    let mut body = v_flex()
+        .id("media-results-body")
+        .debug_selector(|| "media-results-body".to_string())
+        .w_full()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .gap(px(12.0));
+    if !m.phase.is_active() && m.gallery_items.is_empty() {
+        body = body.child(emptyview::empty_state(m, theme, cx));
+    } else {
+        if let Some(v) = viewer::viewer_block(this, theme, cx) {
+            body = body.child(v);
+        }
+        if let Some(g) = gallery::gallery_block(this, theme, cx) {
+            body = body.child(g);
+        }
+    }
+    pane = pane.child(body);
+
+    if let Some(d) = confirmview::delete_confirm_dialog(this, theme, cx) {
+        pane = pane.child(d);
+    }
     pane.into_any_element()
 }
 
 fn action_button_stop(
-    this: &RootView,
+    m: &MediaStudioModel,
     theme: &Theme,
     cx: &mut Context<RootView>,
-) -> impl IntoElement {
-    let label = if this.media.model.phase == JobPhase::Stopping {
+) -> gpui::Stateful<gpui::Div> {
+    let label = if m.phase == JobPhase::Stopping {
         text::STOPPING
     } else {
         text::CANCEL

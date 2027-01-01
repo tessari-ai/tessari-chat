@@ -8,6 +8,10 @@ pub mod host;
 pub mod player;
 pub mod recipe;
 pub mod record;
+#[cfg(test)]
+mod smokeio;
+#[cfg(test)]
+mod smoketest;
 pub mod watch;
 pub mod weights;
 
@@ -21,7 +25,7 @@ use futures::StreamExt;
 use gpui::{App, Entity};
 use tessari_chat_daemons::media::policy_for_system_ram;
 use tessari_chat_ui::views::media::effects::MediaEffect;
-use tessari_chat_ui::views::media::manifest::load_manifest;
+use tessari_chat_ui::views::media::manifest::{load_manifest, GalleryItem};
 use tessari_chat_ui::views::media::messages::MediaMsg;
 use tessari_chat_ui::views::media::ports::{MediaEventSink, MediaRuntimePort};
 use tessari_chat_ui::views::media::store::{load_settings, StudioPersistedSettings};
@@ -161,6 +165,12 @@ impl MediaRuntimePort for MediaBridge {
     fn persist_settings(&self, settings: StudioPersistedSettings) {
         if let Some(arc_self) = self.arc_self() {
             effects::persist_settings_async(&arc_self, &settings);
+        }
+    }
+
+    fn sync_gallery_flags(&self, items: &[GalleryItem]) {
+        if let Some(arc_self) = self.arc_self() {
+            exports::sync_flags(&arc_self, items);
         }
     }
 }

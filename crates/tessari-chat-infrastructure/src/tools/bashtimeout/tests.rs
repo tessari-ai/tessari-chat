@@ -69,7 +69,7 @@ fn opencode_bash_timeout_bg_timeout_action_arg_parser_and_schema_prop() {
 #[test]
 fn opencode_bash_timeout_bg_invalid_timeout_action_rejected_by_bash_tool() {
     let dir = temp_workdir("valid-kill-fast");
-    let reg = super::super::job_ops::default_job_registry();
+    let reg = std::sync::Arc::new(super::super::jobs::JobRegistry::new());
     let ok_res = execute_bash_tool(
         &json!({"description":"fast echo","command":"printf 'valid_ta_ok\\n'","timeoutMs":5000,"timeoutAction":"kill"}),
         std::slice::from_ref(&dir),
@@ -103,7 +103,7 @@ fn opencode_bash_timeout_bg_invalid_timeout_action_rejected_by_bash_tool() {
 #[test]
 fn opencode_bash_timeout_bg_default_promotes_with_no_duplicate_instruction() {
     let dir = temp_workdir("default-promote");
-    let reg = super::super::job_ops::default_job_registry();
+    let reg = std::sync::Arc::new(super::super::jobs::JobRegistry::new());
     let res = execute_bash_tool(
         &json!({
             "description":"long print",
@@ -153,7 +153,7 @@ fn opencode_bash_timeout_bg_default_promotes_with_no_duplicate_instruction() {
 #[test]
 fn opencode_bash_timeout_bg_explicit_kill_mode_kills_and_does_not_promote() {
     let dir = temp_workdir("explicit-kill");
-    let reg = super::super::job_ops::default_job_registry();
+    let reg = std::sync::Arc::new(super::super::jobs::JobRegistry::new());
     let start = Instant::now();
     let res = execute_bash_tool(
         &json!({
