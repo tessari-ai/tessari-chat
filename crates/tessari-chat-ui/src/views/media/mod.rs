@@ -1,28 +1,44 @@
 //! Media Studio pure Model–Messages–Update state machine, persistence and GPUI views (R-011).
 
-pub(crate) mod coalesce;
-pub(crate) mod composer;
-pub(crate) mod controls;
-pub(crate) mod draft;
+pub(crate) mod bridge;
+pub(crate) mod builderui;
+pub mod coalesce;
+pub mod composer;
+pub mod controls;
+pub mod draft;
 pub(crate) mod editflow;
-pub(crate) mod effects;
+pub mod effects;
 pub(crate) mod formflow;
-pub(crate) mod jobbuild;
+pub(crate) mod icons;
+pub(crate) mod inputsui;
+pub mod jobbuild;
 pub(crate) mod jobflow;
-pub(crate) mod manifest;
-pub(crate) mod messages;
-pub(crate) mod model;
-pub(crate) mod modes;
+pub mod manifest;
+pub(crate) mod manualui;
+pub(crate) mod memoryui;
+pub(crate) mod menus;
+pub mod messages;
+pub mod model;
+pub mod modes;
 pub(crate) mod navflow;
-pub(crate) mod navtypes;
-pub(crate) mod options;
+pub mod navtypes;
+pub(crate) mod newmedia;
+pub mod options;
+pub mod page;
+pub(crate) mod panels;
+pub(crate) mod picker;
 pub(crate) mod pickflow;
-pub(crate) mod ports;
-pub(crate) mod store;
-pub(crate) mod text;
-pub(crate) mod update;
-pub(crate) mod zipbuild;
+pub mod ports;
+pub(crate) mod promptui;
+pub(crate) mod resultsui;
+pub(crate) mod rowcard;
+pub mod store;
+pub mod text;
+pub mod update;
+pub mod zipbuild;
 
+#[cfg(test)]
+mod buildtests;
 #[cfg(test)]
 mod coalescetests;
 #[cfg(test)]
@@ -34,6 +50,8 @@ mod effecttests;
 #[cfg(test)]
 mod filetests;
 #[cfg(test)]
+mod flowtests;
+#[cfg(test)]
 mod formtests;
 #[cfg(test)]
 mod jobtests;
@@ -42,6 +60,10 @@ mod menutests;
 #[cfg(test)]
 mod msgtests;
 #[cfg(test)]
+mod paneltests;
+#[cfg(test)]
 mod storetests;
 #[cfg(test)]
 mod testsupport;
+#[cfg(test)]
+mod windowtests;

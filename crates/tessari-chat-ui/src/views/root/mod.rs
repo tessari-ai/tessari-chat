@@ -201,6 +201,7 @@ pub(crate) enum TurnCancelKind {
 
 pub struct RootView {
     pub(crate) state: AppState,
+    pub(crate) media: super::media::page::MediaPanelState,
     pub(crate) store: Arc<dyn ChatStore>,
     pub(crate) composer: Entity<TextareaState>,
     pub(crate) duration_tracker: crate::duration_badge::DurationTracker,

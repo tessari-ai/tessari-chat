@@ -218,3 +218,32 @@ impl MediaHostHandle {
             .map_err(|_| Error::backend("worker dropped list reply"))
     }
 }
+
+/// Spawns a standalone media host worker on the current Tokio runtime with bounded channels.
+pub fn spawn_media_host(
+    loader: BackendLoader,
+    policy: MemoryPolicy,
+    capacity: usize,
+    gate: Arc<dyn super::gate::ChatMemoryGate>,
+) -> (
+    MediaHostHandle,
+    watch::Sender<bool>,
+    tokio::task::JoinHandle<()>,
+) {
+    let store = Arc::new(Mutex::new(SessionStore::new()));
+    let unloader_log = Arc::new(StdMutex::new(Vec::<String>::new()));
+    let unloader = super::state::make_unloader(Arc::clone(&store), unloader_log, "unloaded");
+    let arbiter = Arc::new(MediaArbiter::new(gate, policy, unloader));
+    let (ch, ends) = MediaChannels::bundle(capacity.max(1));
+    let handle = MediaHostHandle::from_channels(&ch);
+    let run_log = Arc::new(StdMutex::new(Vec::<String>::new()));
+    let worker = MediaWorker {
+        store,
+        arbiter,
+        policy,
+        loader,
+    };
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let worker_handle = worker.spawn(ends, shutdown_rx, run_log);
+    (handle, shutdown_tx, worker_handle)
+}

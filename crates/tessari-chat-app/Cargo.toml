@@ -13,6 +13,7 @@ tessari-chat-infrastructure.workspace = true
 tessari-chat-observability.workspace = true
 tessari-chat-storage.workspace = true
 tessari-chat-daemons.workspace = true
+tessari-chat-engine.workspace = true
 tessari-chat-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true

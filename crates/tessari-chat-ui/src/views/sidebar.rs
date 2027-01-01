@@ -109,6 +109,7 @@ pub(super) fn sidebar(
         )
         .child(shell::search_pill(this, theme, cx))
         .child(shell::new_chat_cta(this, theme, cx))
+        .child(crate::views::media::newmedia::block(this, theme, cx))
         .child(
             div()
                 .id("chat-list-scroll")

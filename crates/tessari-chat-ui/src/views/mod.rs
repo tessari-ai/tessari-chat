@@ -49,8 +49,7 @@ mod lsp;
 mod mcp_actions;
 #[cfg(test)]
 mod mcp_tabs_consistency_window_tests;
-#[cfg(test)]
-pub(crate) mod media;
+pub mod media;
 #[cfg(test)]
 mod model_companions_window_tests;
 mod model_tab_views;

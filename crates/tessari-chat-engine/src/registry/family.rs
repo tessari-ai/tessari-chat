@@ -34,7 +34,7 @@ pub trait FamilyPlugin: Send + Sync {
 ///
 /// Implementors must release weight buffers in `Drop` (RAII) so dropping an instance
 /// deterministically frees model memory without external process teardown.
-pub trait ModelInstance {
+pub trait ModelInstance: Send {
     fn family_id(&self) -> &FamilyId;
 
     /// Runtime capabilities of this loaded instance (can differ from preview catalog if optional slots absent).

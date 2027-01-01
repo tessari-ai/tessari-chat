@@ -37,8 +37,8 @@ pub struct Qwen3TtsModelInfo {
     pub licence: String,
 }
 
-type FakeFn =
-    dyn FnMut(&Qwen3TtsRequest, &CancelToken, &mut dyn ProgressSink) -> Result<(Vec<f32>, u32)>;
+type FakeFn = dyn FnMut(&Qwen3TtsRequest, &CancelToken, &mut dyn ProgressSink) -> Result<(Vec<f32>, u32)>
+    + Send;
 
 pub struct Qwen3TtsEngine {
     paths: Qwen3TtsPaths,
@@ -78,6 +78,7 @@ impl Qwen3TtsEngine {
     ) -> Self
     where
         F: FnMut(&Qwen3TtsRequest, &CancelToken, &mut dyn ProgressSink) -> Result<(Vec<f32>, u32)>
+            + Send
             + 'static,
     {
         Self {

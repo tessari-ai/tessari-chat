@@ -1,11 +1,11 @@
 //! Media Studio central state struct and catalog row type (pure).
 
-pub(crate) use super::modes::{ModalityTab, StudioMode};
-pub(crate) use super::navtypes::{
+pub use super::modes::{ModalityTab, StudioMode};
+pub use super::navtypes::{
     BuilderTab, CloseReason, DropdownKey, FitBadgeKind, GalleryFilter, JobOutcome, JobPhase,
     NewMediaItem, OpenMenu, StudioSubView,
 };
-pub(crate) use super::options::{
+pub use super::options::{
     AcceleratorChoice, DisabledReason, IdleUnloadChoice, JobPlanSummary, MemoryFreeChoice,
     MemoryOffloadChoice, SeedMode,
 };
@@ -16,7 +16,7 @@ use tessari_chat_engine::contract::ModelDescriptor;
 use tessari_chat_engine::memory::MediaFitVerdict;
 use tessari_chat_engine::prompt::package::GuideLang;
 
-use super::draft::DraftForm;
+pub use super::draft::DraftForm;
 use super::manifest::GalleryItem;
 
 #[derive(Clone, Debug)]

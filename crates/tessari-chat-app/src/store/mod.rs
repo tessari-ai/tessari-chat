@@ -186,3 +186,45 @@ mod store_strata_group_tests;
 
 #[cfg(test)]
 mod compact_bridge_tests;
+
+impl StorageStore {
+    /// Composition-root accessor for the Media Studio bridge (same selection as `stream_reply`).
+    pub(crate) async fn media_chat_runtime(
+        &self,
+    ) -> (
+        std::sync::Arc<dyn tessari_chat_core::engines::Engine>,
+        tessari_chat_types::EngineId,
+        String,
+    ) {
+        let active = self.active.read().await;
+        let (engine, engine_id, active_label) = match &active.engine {
+            Some(e) => (
+                std::sync::Arc::clone(e),
+                active.id.clone(),
+                active.label.clone(),
+            ),
+            None => (
+                std::sync::Arc::clone(&self.engine),
+                self.engine_id.clone(),
+                String::new(),
+            ),
+        };
+        drop(active);
+        let model = if active_label.trim().is_empty() {
+            self.engine_id.as_str().to_string()
+        } else {
+            active_label
+        };
+        (engine, engine_id, model)
+    }
+
+    /// Effective models root honoring the user's saved `models_dir` override.
+    pub(crate) fn media_models_root(&self) -> PathBuf {
+        let setting = self
+            .models_dir_setting
+            .read()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        self.effective_models_root(&setting)
+    }
+}

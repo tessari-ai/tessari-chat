@@ -525,6 +525,8 @@ pub enum NavSection {
     Server,
     /// Cloud providers management page (create, configure and test providers).
     CloudProviders,
+    /// Media Studio: local image, video, music and speech generation studio.
+    Media,
 }
 
 /// Which settings screen is shown in the Settings section.

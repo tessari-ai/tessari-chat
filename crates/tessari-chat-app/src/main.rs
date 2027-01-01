@@ -302,6 +302,7 @@ fn open_main_window(
         .detach();
     }
 
+    let media_app_base = layout.app_base.clone();
     cx.open_window(
         gpui::WindowOptions {
             window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
@@ -313,14 +314,16 @@ fn open_main_window(
             window_background: gpui::WindowBackgroundAppearance::Blurred,
             ..Default::default()
         },
-        |window, cx| {
+        move |window, cx| {
             // Close-to-tray: the red button hides the app instead of tearing the window
             // down; Quit lives in the tray menu (and Cmd+Q still terminates normally).
             window.on_window_should_close(cx, |_, cx| {
                 cx.hide();
                 false
             });
+            let media_store = store.clone();
             let view = cx.new(|cx| tessari_chat_ui::views::RootView::new(store, window, cx));
+            tessari_chat_app::media::attach_media_bridge(&view, media_store, media_app_base, cx);
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
     )

@@ -1,8 +1,7 @@
 //! Unit tests for lazy Qwen3 engine cancellation and backend adapter.
 
-use std::cell::RefCell;
 use std::fs;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use crate::cancel::CancelToken;
 use crate::error::Error;
@@ -19,8 +18,8 @@ use super::TtsModelType;
 
 #[test]
 fn synth_engine_pre_cancel_and_mid_stage_cancel_leave_zero_files() -> Res<()> {
-    let calls_pre = Rc::new(RefCell::new(0usize));
-    let c1 = Rc::clone(&calls_pre);
+    let calls_pre = Arc::new(Mutex::new(0usize));
+    let c1 = Arc::clone(&calls_pre);
     let td1 = TempDirGuard::new("precancel");
     let dir1 = td1.make()?.to_path_buf();
     let mut eng1 = Qwen3TtsEngine::new_with_fake(
@@ -28,7 +27,10 @@ fn synth_engine_pre_cancel_and_mid_stage_cancel_leave_zero_files() -> Res<()> {
         info(TtsModelType::CustomVoice),
         dir1.clone(),
         move |_, _, _| {
-            *c1.borrow_mut() += 1;
+            let mut g = c1
+                .lock()
+                .map_err(|_| Error::validation("fake counter lock poisoned"))?;
+            *g = g.saturating_add(1);
             Ok((vec![0.1f32; 2400], 24000))
         },
     );
@@ -39,11 +41,10 @@ fn synth_engine_pre_cancel_and_mid_stage_cancel_leave_zero_files() -> Res<()> {
         matches!(r1, Err(Error::Cancelled)),
         "expected pre-cancel Cancelled, got {r1:?}"
     );
-    assert_eq!(
-        *calls_pre.borrow(),
-        0,
-        "fake stage must not run on pre-cancel"
-    );
+    let pre_calls = *calls_pre
+        .lock()
+        .map_err(|_| Error::validation("fake counter lock poisoned"))?;
+    assert_eq!(pre_calls, 0, "fake stage must not run on pre-cancel");
     assert_eq!(file_count(&dir1), 0);
 
     let td2 = TempDirGuard::new("midcancel");
@@ -166,8 +167,8 @@ fn synth_base_clone_commit_and_common_tts_backend_mapping() -> Res<()> {
     assert_eq!(sc.mode, "x_vector_only_base_clone");
     assert!(sc.used_voice_ref && sc.x_vector_only);
 
-    let seen = Rc::new(RefCell::new(None));
-    let seen_c = Rc::clone(&seen);
+    let seen = Arc::new(Mutex::new(None));
+    let seen_c = Arc::clone(&seen);
     let td2 = TempDirGuard::new("cv_map");
     let dir2 = td2.make()?.to_path_buf();
     let mut eng_cv = Qwen3TtsEngine::new_with_fake(
@@ -175,7 +176,10 @@ fn synth_base_clone_commit_and_common_tts_backend_mapping() -> Res<()> {
         info(TtsModelType::CustomVoice),
         dir2,
         move |req: &Qwen3TtsRequest, _, _| {
-            *seen_c.borrow_mut() = Some(req.clone());
+            let mut g = seen_c
+                .lock()
+                .map_err(|_| Error::validation("fake seen lock poisoned"))?;
+            *g = Some(req.clone());
             Ok((vec![0.1f32; 2400], 24000))
         },
     );
@@ -191,9 +195,10 @@ fn synth_base_clone_commit_and_common_tts_backend_mapping() -> Res<()> {
     )?;
     let sc2: Qwen3TtsSidecar = serde_json::from_slice(&fs::read(&a2.sidecar_path)?)?;
     let captured = seen
-        .borrow()
+        .lock()
+        .map_err(|_| Error::validation("fake seen lock poisoned"))?
         .clone()
-        .expect("fake backend captured request");
+        .ok_or_else(|| Error::validation("fake backend captured request missing"))?;
     assert_eq!(captured.text, "Привет");
     assert_eq!(captured.language, "ru");
     assert_eq!(captured.instruct.as_deref(), Some("warm voice"));

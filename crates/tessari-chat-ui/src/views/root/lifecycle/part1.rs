@@ -325,6 +325,7 @@ impl RootView {
             pack_pending_rev: 0,
             history_write_rev: 0,
             history_id_seq: 0,
+            media: crate::views::media::page::MediaPanelState::new(window, cx),
             models_root_cache: String::new(),
         };
         view.reload_chats(cx);

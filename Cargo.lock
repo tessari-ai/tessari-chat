@@ -7227,6 +7227,7 @@ dependencies = [
  "tessari-chat-constants",
  "tessari-chat-core",
  "tessari-chat-daemons",
+ "tessari-chat-engine",
  "tessari-chat-infrastructure",
  "tessari-chat-observability",
  "tessari-chat-storage",

@@ -5,11 +5,13 @@ use std::sync::Arc;
 use super::effects::MediaEffect;
 use super::manifest::GalleryItem;
 use super::messages::MediaMsg;
+use super::store::StudioPersistedSettings;
 
 pub type MediaEventSink = Arc<dyn Fn(MediaMsg) + Send + Sync>;
 
 pub trait MediaRuntimePort: Send + Sync {
     fn execute(&self, effect: MediaEffect, sink: MediaEventSink);
+    fn persist_settings(&self, _settings: StudioPersistedSettings) {}
 }
 
 pub trait GalleryMirrorPort: Send + Sync {

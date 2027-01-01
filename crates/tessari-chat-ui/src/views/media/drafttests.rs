@@ -158,6 +158,33 @@ fn local_only_download_never_emits_download_effect() {
 }
 
 #[test]
+fn local_only_quant_with_stale_download_url_still_never_downloads() {
+    let mut m = ts::ready_image(FitLevel::Good);
+    m.catalog[0].installed_locally = false;
+    m.catalog[0].quants[0].download_url = Some("org/repo/weights-q5.gguf".to_string());
+    assert!(!m.catalog[0].installed_locally);
+    assert_eq!(
+        m.catalog[0].quants[0].source_kind,
+        tessari_chat_engine::catalog::QuantSourceKind::LocalOnly
+    );
+    assert!(m.catalog[0].quants[0].download_url.is_some());
+    let fid_local = m.catalog[0].descriptor.family_id.as_str().to_string();
+    let fx = update(
+        &mut m,
+        MediaMsg::DownloadModelPressed {
+            family_id: fid_local,
+            quant_idx: 0,
+        },
+    );
+    assert!(
+        !fx.iter()
+            .any(|e| matches!(e, MediaEffect::StartModelDownload(_))),
+        "LocalOnly quant must never download even if stale download_url present"
+    );
+    assert!(m.inline_error.is_some());
+}
+
+#[test]
 fn field_not_listed_by_model_controls_not_sent() {
     let controls_no_neg = ts::simple_controls(&["steps", "speaker"]);
     let row = ts::make_row(

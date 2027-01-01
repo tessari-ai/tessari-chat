@@ -73,6 +73,7 @@ mod mcp_tool_prefs_tests;
 pub mod mcp_tools;
 #[cfg(test)]
 mod mcp_tools_tests;
+pub mod media;
 mod plugin_fs;
 mod plugin_git;
 #[cfg(test)]

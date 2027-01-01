@@ -499,6 +499,9 @@ impl RootView {
             crate::app::NavSection::CloudProviders => {
                 crate::views::cloud_providers_view::cloud_manage_panel(self, &theme, cx)
             }
+            crate::app::NavSection::Media => {
+                crate::views::media::page::media_studio_panel(self, &theme, _window, cx)
+            }
         };
 
         let error_banner = self.state.last_error.as_ref().map(|error| {

@@ -21,7 +21,12 @@ pub use memory_policy::{
     EvictionPlan, IdleTtl, MemoryPolicy,
 };
 pub use state::HostSnapshot;
-pub use worker::{BackendLoader, MediaChannelEnds, MediaChannels, MediaHostHandle, MediaWorker};
+pub use worker::{
+    spawn_media_host, BackendLoader, MediaChannelEnds, MediaChannels, MediaHostHandle, MediaWorker,
+};
+
+#[cfg(test)]
+mod factorytests;
 
 #[cfg(test)]
 mod admission_tests;
