@@ -213,3 +213,53 @@ fn strict_tracker_clean_missing_orphan_and_allowed_unused_with_parameterized_set
 
     Ok(())
 }
+
+#[test]
+fn sfx_loader_top_and_aux_keys_match_strict_expected_names(
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    use super::ditweights::top_model_key;
+    use super::keymap::{sfx_allow_unused_prefixes_for, sfx_model_expected_keys_for, SfxKeyCounts};
+    let counts = SfxKeyCounts::default();
+    let expected = sfx_model_expected_keys_for(&counts);
+    let allow = sfx_allow_unused_prefixes_for(&counts);
+    assert_eq!(
+        top_model_key("preprocess_conv.weight"),
+        "model_weights/model.model.preprocess_conv.weight"
+    );
+    assert_eq!(
+        top_model_key("transformer.project_in.weight"),
+        "model_weights/model.model.transformer.project_in.weight"
+    );
+    for suffix in [
+        "preprocess_conv.weight",
+        "postprocess_conv.weight",
+        "transformer.project_in.weight",
+        "transformer.project_out.weight",
+        "transformer.memory_tokens",
+        "to_timestep_embed.0.weight",
+        "to_cond_embed.0.weight",
+        "to_global_embed.2.weight",
+        "transformer.global_cond_embedder.0.weight",
+    ] {
+        let k = top_model_key(suffix);
+        assert!(
+            !k.contains("model.model/"),
+            "slash after model.model in {k}"
+        );
+        assert!(
+            expected.contains(&k),
+            "top key {k} not in strict expected set"
+        );
+    }
+    for k in super::sameweights::same_bottleneck_encoder_keys() {
+        assert!(
+            expected.contains(k),
+            "aux key {k} must be in strict expected"
+        );
+        assert!(
+            !allow.iter().any(|p| k.starts_with(p.as_str())),
+            "aux key {k} must not be covered by allow_unused"
+        );
+    }
+    Ok(())
+}

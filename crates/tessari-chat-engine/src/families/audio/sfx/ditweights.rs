@@ -15,6 +15,10 @@ pub struct SfxDitWeights {
     pub layers: Vec<SfxDitLayerWeights>,
 }
 
+pub(crate) fn top_model_key(suffix: &str) -> String {
+    format!("model_weights/model.model.{suffix}")
+}
+
 fn fetch(
     src: &GgufSource,
     key: &str,
@@ -37,7 +41,7 @@ impl SfxDitWeights {
         let io = cfg.io_channels;
         let h = cfg.embed_dim;
         let mm = "model_weights/model.model";
-        let mut tf = |sub: &str| fetch(src, &format!("{mm}/{sub}"), tracker, device);
+        let mut tf = |sub: &str| fetch(src, &top_model_key(sub), tracker, device);
         let top = SfxDitTopWeights {
             preprocess_w: tf("preprocess_conv.weight")?.reshape((io, io))?,
             project_in_w: tf("transformer.project_in.weight")?,

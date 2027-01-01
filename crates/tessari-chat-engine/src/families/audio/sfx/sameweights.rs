@@ -31,6 +31,13 @@ fn fetch(
     Ok(t)
 }
 
+pub(crate) fn same_bottleneck_encoder_keys() -> [&'static str; 2] {
+    [
+        "model_weights/pretransform.model.bottleneck.bias",
+        "model_weights/pretransform.model.bottleneck.scaling_factor",
+    ]
+}
+
 fn load_norm(
     src: &GgufSource,
     base: &str,
@@ -58,6 +65,11 @@ impl SfxSameDecoderWeights {
             tracker,
             device,
         )?;
+        // Encoder-only bottleneck affine parameters are recorded for strict key accounting
+        // and released immediately; the decoder forward path uses running_std only.
+        for k in same_bottleneck_encoder_keys() {
+            drop(fetch(src, k, tracker, device)?);
+        }
         let decoder_in_w = fetch(
             src,
             "model_weights/pretransform.model.decoder.layers.1.weight",

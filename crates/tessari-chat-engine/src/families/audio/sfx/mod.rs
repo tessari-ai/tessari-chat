@@ -104,11 +104,17 @@ mod loop_tests;
 #[cfg(test)]
 mod math_tests;
 #[cfg(test)]
+mod metal_tests;
+#[cfg(test)]
 mod parity_tests;
 #[cfg(test)]
 mod same_tests;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod smoke_helpers_tests;
+#[cfg(test)]
+mod smoke_tests;
 #[cfg(test)]
 mod strictness_tests;
 #[cfg(test)]

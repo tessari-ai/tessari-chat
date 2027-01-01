@@ -104,13 +104,14 @@ pub fn t5_attention(
             "t5_attention sequence lengths or scalar invalid",
         ));
     }
-    let kr = repeat_kv_heads(k, q.dims()[1])?;
-    let vr = repeat_kv_heads(v, q.dims()[1])?;
-    let scale = 1.0 / cfg.query_pre_attn_scalar.sqrt();
-    let scores = q
+    let qf = q.to_dtype(DType::F32)?.contiguous()?;
+    let kr = repeat_kv_heads(k, q.dims()[1])?.to_dtype(DType::F32)?;
+    let vr = repeat_kv_heads(v, q.dims()[1])?
         .to_dtype(DType::F32)?
-        .matmul(&kr.transpose(2, 3)?)?
-        .affine(scale, 0.0)?;
+        .contiguous()?;
+    let kt = kr.transpose(2, 3)?.contiguous()?;
+    let scale = 1.0 / cfg.query_pre_attn_scalar.sqrt();
+    let scores = qf.matmul(&kt)?.affine(scale, 0.0)?;
     let capped = softcap_logits(&scores, cfg.attn_logit_softcap)?;
     let with_mask = if let Some(m) = mask {
         let ml = m
@@ -122,7 +123,7 @@ pub fn t5_attention(
         capped
     };
     let probs = softmax_lastdim_f32(&with_mask)?;
-    let out = probs.matmul(&vr)?;
+    let out = probs.contiguous()?.matmul(&vr)?;
     Ok((out, probs))
 }
 
@@ -162,7 +163,7 @@ pub fn t5_layer_forward(
     let qr = apply_rope_half(&q, &cos, &sin)?;
     let kr = apply_rope_half(&k, &cos, &sin)?;
     let (attn, _probs) = t5_attention(&qr, &kr, &v, cfg, mask)?;
-    let attn_flat = attn.transpose(1, 2)?.reshape((b, l, q_dim))?;
+    let attn_flat = attn.transpose(1, 2)?.contiguous()?.reshape((b, l, q_dim))?;
     let o = linear(&attn_flat, &lw.o_proj, None)?;
     let a2 = gemma_rms_norm(&o, &lw.post_sa_ln, f64::from(cfg.rms_norm_eps))?;
     let h1 = x.to_dtype(DType::F32)?.broadcast_add(&a2)?;
