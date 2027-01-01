@@ -44,6 +44,7 @@ pub(crate) mod mcp_1;
 pub(crate) mod media_models;
 #[path = "plugins/part1.rs"]
 pub(crate) mod plugins_1;
+mod preview_bridge;
 #[path = "remote/part1.rs"]
 pub(crate) mod remote_1;
 #[path = "server/part1.rs"]
@@ -126,6 +127,9 @@ pub struct StorageStore {
     /// Root of the installed engines (`<data root>/engines`).
     engines_root: PathBuf,
     lsp_pool: std::sync::Arc<tessari_chat_infrastructure::lsp::LspPool>,
+    /// Lazily started loopback preview HTTP server (shared across window roots).
+    preview_server:
+        std::sync::OnceLock<std::sync::Arc<tessari_chat_infrastructure::preview::PreviewServer>>,
     /// Folders scanned for system and installed skills (source, dir).
     skill_dirs: Vec<(&'static str, PathBuf)>,
     engine: Arc<dyn Engine>,

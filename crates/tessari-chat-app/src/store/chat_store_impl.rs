@@ -43,6 +43,13 @@ impl ChatStore for StorageStore {
         crate::subagents::shared_subagents().clear_stopping_for_new_prompt(&chat_id.to_string());
     }
 
+    async fn preview_url_for_html_file(
+        &self,
+        file_path: &str,
+    ) -> std::result::Result<String, String> {
+        self.preview_html_url(file_path).await
+    }
+
     async fn fork_chat(
         &self,
         source_chat_id: tessari_chat_types::ChatId,

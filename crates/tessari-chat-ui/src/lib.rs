@@ -5,6 +5,8 @@ mod error;
 mod issue3_tps_tests;
 pub mod theme;
 pub mod views;
+#[doc(hidden)]
+pub use views::preview_panel::{NativePreviewCommand, NativePreviewRect, NativePreviewWebView};
 
 mod app;
 pub mod app_settings;

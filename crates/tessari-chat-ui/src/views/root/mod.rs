@@ -348,6 +348,15 @@ pub struct RootView {
     pub(crate) chat_msg_search_all_chats: bool,
     pub(crate) chat_msg_search_hits: Vec<super::chat_msg_search::ChatMsgSearchItem>,
     pub(crate) chat_msg_search_target: Option<tessari_chat_types::MessageId>,
+    /// Right preview/browser panel state and native `WKWebView` bridge.
+    pub(crate) preview_open: bool,
+    pub(crate) preview_preferred_width: f32,
+    pub(crate) preview_url: Option<String>,
+    pub(crate) preview_error: Option<String>,
+    pub(crate) preview_address: Entity<InputState>,
+    pub(crate) preview_pending_address_sync: Option<String>,
+    pub(crate) preview_next_action: Option<crate::views::preview_panel::NativePreviewCommand>,
+    pub(crate) preview_native: crate::views::preview_panel::NativePreviewWebView,
     pub(crate) draft_stash: tessari_chat_core::chats::draft::DraftStash,
     pub(crate) pending_composer_apply: Option<String>,
     pub(crate) staged_revert_queue_ids:
@@ -410,6 +419,10 @@ impl Render for RootView {
         super::settings_mcp_form::sync_mcp_inputs(self, window, cx);
         super::settings_mcp_market_inputs::sync_market_inputs(self, window, cx);
         super::cloud_providers_inputs::sync_cloud_inputs(self, window, cx);
+        self.sync_preview_address_input(window, cx);
+        if !self.preview_should_mount() || self.preview_overlay_open() {
+            self.preview_native.hide();
+        }
         self.render_root(window, cx)
     }
 }

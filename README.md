@@ -15,6 +15,7 @@
 
 ## Features
 
+- **Side-by-side site and game preview:** when the model builds a site or HTML game and presents an `.html` file, a browser panel opens right beside the chat to show it live — with Back, Forward, Reload, an address bar for `localhost` dev servers and "Open in system browser". Toggle it anytime from the rightmost top-bar icon (`×` or `Esc` closes it back to chat input); only `http`/`https` pages load in an isolated view with no access to app data. Details: [Chat, tools and skills](docs/chat-tools-and-skills.md).
 - **Fast long-chat input and cleaner message detail:** typing and deleting stay responsive in long conversations, tool details and timers use one compact text size below message text, Markdown tables size numeric and status columns to fit their content, and error banners are readable over any background with one-click `Copy`.
 - **Consistent chat actions, settings and light glass:** message actions (`Copy`, `Retry`, `Fork`) share matching monochrome icons with hover tooltips, attached images wrap left to right, `Settings` has Back navigation, live search, icons and grouped controls across Appearance and model, tool and connection pages, and Liquid Glass Light surfaces and tool headers stay readable over bright wallpapers. Details: [Chat, tools and skills](docs/chat-tools-and-skills.md).
 

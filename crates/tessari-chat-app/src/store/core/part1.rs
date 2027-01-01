@@ -85,6 +85,7 @@ impl StorageStore {
                     ..Default::default()
                 },
             )),
+            preview_server: std::sync::OnceLock::new(),
             skill_dirs,
             engine,
             engine_id,

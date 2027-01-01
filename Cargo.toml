@@ -20,6 +20,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 async-trait = "0.1"
 futures = "0.3"
+objc2 = "0.6.5"
+raw-window-handle = "0.6.2"
 sysinfo = "0.30"
 uuid = { version = "1", features = ["v4"] }
 serde = { version = "1", features = ["derive"] }

@@ -929,4 +929,12 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<Option<(String, Option<u64>)>, String> {
         Ok(None)
     }
+
+    /// Resolves a loopback HTTP URL serving an `.html`/`.htm` file in the preview panel.
+    async fn preview_url_for_html_file(
+        &self,
+        _file_path: &str,
+    ) -> std::result::Result<String, String> {
+        Err("Local preview server is unavailable in this store".to_string())
+    }
 }

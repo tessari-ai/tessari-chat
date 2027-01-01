@@ -146,6 +146,14 @@ impl RootView {
         let messages_list = gpui::ListState::new(0, gpui::ListAlignment::Bottom, gpui::px(240.0));
         let settings_nav_search =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search settings…"));
+        let preview_address =
+            cx.new(|cx| InputState::new(window, cx).placeholder("http://localhost:3000"));
+        cx.subscribe(&preview_address, |this, _input, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                this.submit_preview_address_from_input(cx);
+            }
+        })
+        .detach();
         let mut view = Self {
             state: AppState::default(),
             store: store.clone(),
@@ -247,6 +255,14 @@ impl RootView {
             chat_msg_search_input,
             sidebar_search_input,
             settings_nav_search,
+            preview_open: false,
+            preview_preferred_width: 440.0,
+            preview_url: None,
+            preview_error: None,
+            preview_address,
+            preview_pending_address_sync: None,
+            preview_next_action: None,
+            preview_native: crate::views::preview_panel::NativePreviewWebView::default(),
             chat_msg_search_all_chats: true,
             chat_msg_search_hits: Vec::new(),
             chat_msg_search_target: None,

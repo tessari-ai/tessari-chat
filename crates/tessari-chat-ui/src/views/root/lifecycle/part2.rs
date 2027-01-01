@@ -39,6 +39,15 @@ impl RootView {
                 self.refresh_basalt_status(cx);
             }
             Message::Nav(crate::app::NavSection::Monitor) => self.refresh_event_log(cx),
+            Message::ReplyToolFinished {
+                name,
+                output,
+                failed,
+            } => {
+                if name.as_str() == "present" && !*failed {
+                    self.preview_auto_open_from_present(name, output, *failed, cx);
+                }
+            }
             Message::Nav(crate::app::NavSection::CloudProviders) => {
                 self.cloud_refresh_rows(cx);
             }

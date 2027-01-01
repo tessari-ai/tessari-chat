@@ -7371,6 +7371,8 @@ dependencies = [
  "futures",
  "gpui",
  "gpui-component",
+ "objc2 0.6.5",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "sysinfo 0.30.13",

@@ -1,6 +1,7 @@
 //! Root window render body (`render_root`, moved verbatim from `views/root.rs`).
 
 use super::*;
+use crate::views::preview_panel::{preview_panel_element, preview_toggle_button};
 
 impl RootView {
     pub(crate) fn render_root(
@@ -827,22 +828,26 @@ impl RootView {
             .font_family(self.applied_font_family())
             .text_size(px(self.ui_base_font_px()))
             .text_color(t.text_primary)
-            .on_key_down(
-                cx.listener(|this, event: &gpui::KeyDownEvent, _window, cx| {
-                    if event.keystroke.key.as_str() == "f"
-                        && event.keystroke.modifiers.platform
-                        && event.keystroke.modifiers.shift
-                    {
-                        this.open_chat_msg_search(cx);
-                    }
-                    if event.keystroke.key.as_str() == "k"
-                        && event.keystroke.modifiers.platform
-                        && !event.keystroke.modifiers.shift
-                    {
-                        this.open_chat_msg_search(cx);
-                    }
-                }),
-            )
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                if event.keystroke.key.as_str() == "escape"
+                    && this.preview_open
+                    && !this.preview_overlay_open()
+                {
+                    this.close_preview(window, cx);
+                }
+                if event.keystroke.key.as_str() == "f"
+                    && event.keystroke.modifiers.platform
+                    && event.keystroke.modifiers.shift
+                {
+                    this.open_chat_msg_search(cx);
+                }
+                if event.keystroke.key.as_str() == "k"
+                    && event.keystroke.modifiers.platform
+                    && !event.keystroke.modifiers.shift
+                {
+                    this.open_chat_msg_search(cx);
+                }
+            }))
             .child(
                 h_flex()
                     .size_full()
@@ -854,6 +859,7 @@ impl RootView {
                             .min_h_0()
                             .h_full()
                             .relative()
+                            .debug_selector(|| "chat-center-column".to_string())
                             .children(menu_dismiss)
                             .child(
                                 h_flex()
@@ -912,7 +918,8 @@ impl RootView {
                                                     })),
                                             )
                                             .child(top_bar_stats(&self.state, &theme))
-                                            .children(download_badge(&self.state, &theme, cx)),
+                                            .children(download_badge(&self.state, &theme, cx))
+                                            .child(preview_toggle_button(self, &theme, cx)),
                                     ),
                             )
                             .children(error_banner)
@@ -922,6 +929,7 @@ impl RootView {
                             ))
                             .child(conversation),
                     )
+                    .children(preview_panel_element(self, &theme, _window, cx))
                     .children(confirm_dialog)
                     .children(downloads_window_el)
                     .children(project_settings_el)

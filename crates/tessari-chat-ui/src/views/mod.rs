@@ -62,6 +62,7 @@ mod pg2p_plugins_window_tests;
 mod plugins_window_store;
 #[cfg(test)]
 mod plugins_window_store_core;
+pub mod preview_panel;
 pub(crate) mod project_folder;
 pub(crate) mod queue_edit;
 mod root;

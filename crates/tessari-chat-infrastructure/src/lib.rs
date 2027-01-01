@@ -12,6 +12,7 @@ pub mod mcp;
 pub mod models_companions;
 pub mod models_discovery;
 pub mod plugins;
+pub mod preview;
 pub mod server;
 pub mod skills;
 pub mod ssh_config;
