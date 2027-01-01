@@ -9,6 +9,8 @@ pub mod player;
 pub mod recipe;
 pub mod record;
 #[cfg(test)]
+mod sectiontests;
+#[cfg(test)]
 mod smokeio;
 #[cfg(test)]
 mod smoketest;

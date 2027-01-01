@@ -37,6 +37,7 @@ pub mod ports;
 pub(crate) mod promptui;
 pub(crate) mod resultsui;
 pub(crate) mod rowcard;
+pub mod sections;
 pub mod store;
 pub mod text;
 pub mod update;
@@ -64,6 +65,8 @@ mod formtests;
 #[cfg(test)]
 mod gallerytests;
 #[cfg(test)]
+mod grouptests;
+#[cfg(test)]
 mod interacttests;
 #[cfg(test)]
 mod jobtests;
@@ -77,6 +80,8 @@ mod msgtests;
 mod paneltests;
 #[cfg(test)]
 mod playtests;
+#[cfg(test)]
+mod sectiontests;
 #[cfg(test)]
 mod storetests;
 #[cfg(test)]

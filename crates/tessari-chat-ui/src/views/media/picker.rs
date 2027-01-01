@@ -10,6 +10,7 @@ use super::controls;
 use super::menus::{action_button, field_block, section_label};
 use super::messages::MediaMsg;
 use super::model::{CloseReason, OpenMenu, StudioMode};
+use super::sections;
 use super::text;
 use crate::theme::Theme;
 use crate::views::glass::ui_icon;
@@ -118,21 +119,57 @@ pub(crate) fn model_picker(
         .gap(px(8.0))
         .child(section_label(text::AVAILABLE_SECTION, theme));
 
-    let rows: Vec<_> = m
-        .catalog
+    let groups = sections::catalog_sections(&m.catalog, m.modality, m.mode);
+    let total_placed: usize = groups
         .iter()
-        .filter(|r| r.descriptor.modality == m.modality.engine_modality())
-        .collect();
+        .flat_map(|(_, role_groups)| role_groups.iter())
+        .map(|(_, idxs)| idxs.len())
+        .sum();
 
-    if rows.is_empty() {
+    if total_placed == 0 {
         col =
             col.child(div().text_xs().text_color(t.text_secondary).child(
                 "No local models indexed for this modality yet. Download or import weights.",
             ));
     }
 
-    for row in rows {
-        col = col.child(super::rowcard::model_row_card(row, m, theme, cx));
+    for (section, role_groups) in groups {
+        let mut group_col = v_flex()
+            .w_full()
+            .gap(px(6.0))
+            .id(sections::section_group_selector(section))
+            .debug_selector(move || sections::section_group_selector(section).to_string())
+            .role(Role::Group)
+            .aria_label(format!("{} section", section.label()))
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(t.text_primary)
+                    .child(section.label().to_string()),
+            );
+        for (role, idxs) in role_groups {
+            group_col = group_col.child(
+                div()
+                    .id(gpui::SharedString::from(format!(
+                        "media-role-heading-{}-{}",
+                        section.dir_name(),
+                        role.subdir()
+                    )))
+                    .role(Role::Heading)
+                    .aria_label(role.label().to_string())
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(t.text_secondary)
+                    .child(role.label().to_string()),
+            );
+            for idx in idxs {
+                if let Some(row) = m.catalog.get(idx) {
+                    group_col = group_col.child(super::rowcard::model_row_card(row, m, theme, cx));
+                }
+            }
+        }
+        col = col.child(group_col);
     }
 
     let import_leak = "media-import-local";
