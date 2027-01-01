@@ -112,8 +112,8 @@ fn chat_switch_search_overlay_input_button_summary_aligned(cx: &mut TestAppConte
     let input_h = f32::from(input_b.size.height);
     let run_h = f32::from(run_b.size.height);
     assert!(
-        (input_h - 36.0).abs() <= 1.5 && (run_h - 36.0).abs() <= 1.5,
-        "search input and button must both be 36px tall, got {input_h} and {run_h}"
+        (input_h - 40.0).abs() <= 1.5 && (run_h - 40.0).abs() <= 1.5,
+        "search input and button must both be 40px tall, got {input_h} and {run_h}"
     );
     assert!(
         (f32::from(input_b.origin.y) - f32::from(run_b.origin.y)).abs() <= 1.5,

@@ -141,6 +141,8 @@ impl RootView {
         .detach();
         let chat_msg_search_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search messages…"));
+        let sidebar_search_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Search messages…"));
         let mut view = Self {
             state: AppState::default(),
             store: store.clone(),
@@ -235,6 +237,7 @@ impl RootView {
             messages_scroll: gpui::ScrollHandle::default(),
             chat_msg_search_open: false,
             chat_msg_search_input,
+            sidebar_search_input,
             chat_msg_search_all_chats: true,
             chat_msg_search_hits: Vec::new(),
             chat_msg_search_target: None,

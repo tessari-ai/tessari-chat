@@ -127,6 +127,8 @@ pub struct AppState {
     pub current: Option<ChatId>,
     /// Whether user explicitly chose a chat (protects it from background ChatUpserted).
     pub explicit_chat_selection: bool,
+    /// Open flyout menu from collapsed rail (chat list or specific project).
+    pub rail_flyout: Option<RailFlyout>,
     /// Composer draft (ephemeral).
     pub draft: String,
     /// Composer effort selector (strata tools row).
@@ -709,11 +711,19 @@ fn recalc_live_tokens(reply: &mut StreamingReply) {
 }
 
 /// Intent/fact messages; every state write flows through `update`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RailFlyout {
+    Chats,
+    Project(tessari_chat_types::ProjectId),
+}
+
 pub enum Message {
     /// Chat list loaded from storage.
     ChatsLoaded(Vec<Chat>),
     /// A conversation was selected.
     SelectChat(ChatId),
+    ToggleRailFlyout(RailFlyout),
+    CloseRailFlyout,
     /// New chat requested.
     NewChat,
     /// Composer draft changed.
@@ -1176,9 +1186,22 @@ impl AppState {
                 self.chats = chats;
                 self.chats_loaded = true;
             }
+            Message::ToggleRailFlyout(kind) => {
+                self.rail_flyout = if self.rail_flyout == Some(kind) {
+                    None
+                } else {
+                    Some(kind)
+                };
+                self.sidebar_more_open = false;
+                self.rail_hovered = None;
+            }
+            Message::CloseRailFlyout => {
+                self.rail_flyout = None;
+            }
             Message::SelectChat(id) => {
                 self.current = Some(id);
                 self.explicit_chat_selection = true;
+                self.rail_flyout = None;
                 self.session_tokens = (0, 0);
                 self.last_reply_stats = None;
                 self.compacted_context_estimate = None;
@@ -1571,8 +1594,12 @@ impl AppState {
                     }
                 }
             }
-            Message::ToggleSidebarMore => self.sidebar_more_open = !self.sidebar_more_open,
+            Message::ToggleSidebarMore => {
+                self.rail_flyout = None;
+                self.sidebar_more_open = !self.sidebar_more_open;
+            }
             Message::ToggleSidebarCollapsed => {
+                self.rail_flyout = None;
                 self.sidebar_collapsed = !self.sidebar_collapsed;
                 self.sidebar_more_open = false;
                 self.rail_hovered = None;

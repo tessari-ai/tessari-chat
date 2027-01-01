@@ -10,15 +10,29 @@ use crate::theme::Theme;
 use crate::views::glass::glass_pill_switch;
 use crate::views::RootView;
 
-/// Shared `36x36` lime badge carrying our Tessari `T` + mesh brand mark SVG (explicit `text_color` required by GPUI `Svg`).
+/// Brand logo badge using official indigo tile (`#6562E4` from docs/brand/logo.svg) and pale mark (no yellow-lime fill).
 pub(super) fn brand_logo_badge(theme: &Theme, selector: &'static str) -> gpui::Stateful<gpui::Div> {
+    let tile_bg: gpui::Hsla = gpui::Rgba {
+        r: 101.0 / 255.0,
+        g: 98.0 / 255.0,
+        b: 228.0 / 255.0,
+        a: 1.0,
+    }
+    .into();
+    let mark_color: gpui::Hsla = gpui::Rgba {
+        r: 244.0 / 255.0,
+        g: 244.0 / 255.0,
+        b: 1.0,
+        a: 1.0,
+    }
+    .into();
     div()
         .id(selector)
         .debug_selector(move || selector.to_string())
         .size(px(36.0))
         .flex_none()
-        .rounded(px(999.0))
-        .bg(theme.colors.brand_lime)
+        .rounded(px(10.0))
+        .bg(tile_bg)
         .border_1()
         .border_color(theme.colors.hairline_rim)
         .flex()
@@ -30,27 +44,27 @@ pub(super) fn brand_logo_badge(theme: &Theme, selector: &'static str) -> gpui::S
                 .w(px(26.0))
                 .h(px(26.0))
                 .flex_none()
-                .text_color(theme.colors.text_on_lime),
+                .text_color(mark_color),
         )
 }
 
-/// Full-pill search affordance (`36px`) with shortcut chip `⌘K` opening chat message search.
+/// Inline sidebar search input: click focuses input only; Enter opens message search overlay with typed query.
 pub(super) fn search_pill(
-    _this: &RootView,
+    this: &RootView,
     theme: &Theme,
     cx: &mut Context<RootView>,
 ) -> gpui::Stateful<gpui::Div> {
+    use gpui::Focusable as _;
+
     let t = theme.colors;
     div()
         .id("sidebar-search-pill")
         .debug_selector(|| "sidebar-search-pill".to_string())
-        .role(Role::Button)
-        .aria_label("Search chats and messages")
-        .cursor_pointer()
+        .aria_label("Search messages input (Enter to open)")
         .w_full()
         .h(px(36.0))
         .mt(px(12.0))
-        .rounded(px(999.0))
+        .rounded(px(10.0))
         .bg(if theme.is_glass() {
             t.glass_hover_pill
         } else {
@@ -62,20 +76,37 @@ pub(super) fn search_pill(
         } else {
             t.border
         })
-        .px(px(12.0))
+        .px(px(10.0))
         .flex()
         .items_center()
-        .justify_between()
+        .gap(px(8.0))
+        .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+            if event.keystroke.key.as_str() == "enter" {
+                cx.stop_propagation();
+                let q = this.sidebar_search_input.read(cx).value().to_string();
+                this.open_chat_msg_search(cx);
+                this.chat_msg_search_input.update(cx, |inp, icx| {
+                    inp.set_value(q, window, icx);
+                });
+                this.run_chat_msg_search(cx);
+                let fh = this.chat_msg_search_input.focus_handle(cx);
+                fh.focus(window, cx);
+            }
+        }))
+        .child(crate::views::glass::ui_icon(
+            "search",
+            15.0,
+            t.text_secondary,
+        ))
         .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(crate::views::glass::ui_icon(
-                    "search",
-                    15.0,
-                    t.text_secondary,
-                )),
+            div().flex_1().min_w_0().child(
+                gpui_component::input::Input::new(&this.sidebar_search_input)
+                    .appearance(false)
+                    .text_color(t.text_primary)
+                    .h(px(32.0))
+                    .w_full()
+                    .px_0(),
+            ),
         )
         .child(
             div()
@@ -93,9 +124,6 @@ pub(super) fn search_pill(
                 .text_color(t.text_secondary)
                 .child("\u{2318}K"),
         )
-        .on_click(cx.listener(|this, _event, _window, cx| {
-            this.open_chat_msg_search(cx);
-        }))
 }
 
 /// Accent full-pill `New chat` CTA (`new-chat` selector preserved, sits above chat list per `R-004`).

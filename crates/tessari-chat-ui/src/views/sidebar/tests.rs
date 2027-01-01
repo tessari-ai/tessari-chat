@@ -296,6 +296,15 @@ fn glass_sidebar_ui_search_pill_click_opens_message_search_with_kbd_chip() {
     );
 
     click_sel(vtc, "sidebar-search-pill");
+    assert!(
+        vtc.debug_bounds("chat-msg-search-panel").is_none(),
+        "user directive P1-E: clicking sidebar search input focuses inline field without opening overlay"
+    );
+    let wh = vtc.update(|window, _| window.window_handle());
+    vtc.cx.simulate_keystrokes(wh, "enter");
+    for _ in 0..3 {
+        vtc.run_until_parked();
+    }
     assert_present(vtc, "chat-msg-search-panel");
     assert_present(vtc, "chat-msg-search-input");
 }

@@ -53,7 +53,7 @@ pub(super) fn sidebar(
             t.border
         })
         .px(px(12.0))
-        .pt(px(32.0))
+        .pt(px(28.0))
         .pb(px(12.0))
         .flex()
         .flex_col();
@@ -147,7 +147,9 @@ pub(super) fn sidebar(
         .w(px(276.0))
         .h_full()
         .flex_none()
-        .p_2()
+        .px(px(8.0))
+        .pt(px(44.0))
+        .pb(px(8.0))
         .flex()
         .child(card)
         .into_any_element()
@@ -166,7 +168,7 @@ fn bottom_nav_bar(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) ->
     col
 }
 
-fn nav_icon_stem(label: &str) -> &'static str {
+pub(super) fn nav_icon_stem(label: &str) -> &'static str {
     match label {
         "Library" => "folder",
         "Search" => "search",
@@ -346,7 +348,11 @@ fn more_block(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpu
     holder.into_any_element()
 }
 
-fn flyout_canvas(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpui::AnyElement {
+pub(super) fn flyout_canvas(
+    this: &RootView,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::AnyElement {
     use gpui::{point, px as gp_px, Anchor, AvailableSpace};
     let t = theme.colors;
     let mut menu_card = v_flex()
@@ -358,7 +364,7 @@ fn flyout_canvas(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> 
         .rounded(px(theme.radius_interactive))
         .border_1()
         .border_color(t.border)
-        .bg(t.surface_raised)
+        .bg(t.surface_overlay)
         .p(px(outer_inset_px(theme)))
         .gap(px(card_gap_px(theme)))
         .on_mouse_down_out(cx.listener(|this, _event, _window, cx| {

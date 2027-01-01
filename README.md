@@ -15,6 +15,7 @@
 
 ## Features
 
+- **Collapsed rail and quick search polish:** clean indigo brand mark clear of window buttons, larger rail icons with bottom active-model badge and chat/project dropdown menus that open beside the rail, sidebar search that runs on `Enter`, and a well-spaced search dialog with clear input and scope fields.
 - **Reliable chat history and stable navigation:** message timestamps are fixed on write (never shifted on read, and the first message after restart is not lost), explicitly chosen chats stay selected while background updates arrive, Up/Down recalls prompt history in the input, and Markdown tables and text selection work in agent turns with tool calls.
 - **Finer Liquid Glass control:** adjustable main background opacity (from clear `0%` to solid `100%`) alongside Glass strength down to `5%`, subtly visible hairline borders and calmer corner radii, plus a cleaner brand mark and borderless message input field.
 - **Local inference:** run models on llama.cpp-family builds, MLX, Strata, `qwen4_fast` (Apple Silicon Metal packs) or Basalt (NVIDIA Blackwell on Windows/Linux), with built-in engine installers and standalone Strata updates. Pick any installed compatible engine at model start, or let the best match start automatically. On `qwen4_fast`, the context size you pick is applied to the model server and shown in the sidebar and context meter. Long local model thinking runs without a fixed stream timeout, and transport errors report their cause. Details: [Engines and models](docs/engines-and-models.md).

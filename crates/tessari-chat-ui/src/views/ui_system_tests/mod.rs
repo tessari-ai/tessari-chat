@@ -4,3 +4,4 @@ mod close_appearance;
 mod opencode_audit;
 mod queue_and_restart;
 mod sidebar_buttons;
+mod sidebar_p1e;
