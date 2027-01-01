@@ -91,6 +91,7 @@ pub struct SpawnedHost {
     pub handle: MediaHostHandle,
     pub shutdown_tx: watch::Sender<bool>,
     pub worker_handle: tokio::task::JoinHandle<()>,
+    pub chat_sessions: Arc<StdMutex<Vec<ChatSessionInfo>>>,
 }
 
 pub fn spawn_test_host(
@@ -104,6 +105,7 @@ pub fn spawn_test_host(
     let unloader = make_unloader(Arc::clone(&store), unloader_log, "unloaded");
     let chat_state_l = Arc::new(StdMutex::new(initial_sessions));
     let chat_state_e = Arc::clone(&chat_state_l);
+    let chat_state_out = Arc::clone(&chat_state_l);
     let gate: Arc<dyn ChatMemoryGate> = Arc::new(CallbackChatMemoryGate::new(
         move || {
             let s = Arc::clone(&chat_state_l);
@@ -151,6 +153,7 @@ pub fn spawn_test_host(
         handle,
         shutdown_tx,
         worker_handle,
+        chat_sessions: chat_state_out,
     })
 }
 

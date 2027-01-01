@@ -24,6 +24,8 @@ pub use state::HostSnapshot;
 pub use worker::{BackendLoader, MediaChannelEnds, MediaChannels, MediaHostHandle, MediaWorker};
 
 #[cfg(test)]
+mod admission_tests;
+#[cfg(test)]
 mod host_tests;
 #[cfg(test)]
 mod race_tests;
