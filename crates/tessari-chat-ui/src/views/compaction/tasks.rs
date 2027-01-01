@@ -160,26 +160,14 @@ pub(crate) fn tasks_popover_overlay(
                 .text_color(t.text_primary)
                 .child(format!("Todo list · {done}/{total} done")),
         )
-        .child(
-            div()
-                .id("tasks-popover-close")
-                .debug_selector(|| "tasks-popover-close-x".to_string())
-                .role(Role::Button)
-                .aria_label("Close todo list")
-                .cursor_pointer()
-                .flex_none()
-                .px_2()
-                .py_1()
-                .rounded(px(theme.radius_interactive))
-                .text_xs()
-                .text_color(t.text_secondary)
-                .hover(|s| s.bg(t.surface_hover))
-                .active(|s| s.opacity(0.85))
-                .child("\u{00d7}")
-                .on_click(cx.listener(|this, _event, _window, cx| {
-                    this.dispatch(Message::CloseTasksPopover, cx);
-                })),
-        );
+        .child(crate::views::glass::modal_close_button(
+            "tasks-popover-close",
+            "tasks-popover-close-x",
+            "Close todo list",
+            theme,
+            cx,
+            |this, cx| this.dispatch(Message::CloseTasksPopover, cx),
+        ));
 
     let mut list = v_flex()
         .id("tasks-popover-list")

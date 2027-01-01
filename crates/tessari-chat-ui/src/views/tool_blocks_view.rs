@@ -38,35 +38,42 @@ pub(crate) fn render_turn_block(
             render_thinking(*message_id, text, view, theme, cx).into_any_element()
         }
         TurnBlock::Text { message_id, text } => {
-            let body_size = px(view.state.app_settings.chat_font_size.px());
             if let Some(&idx) = positions.get(message_id) {
                 let msg: &ChatMessage = &chat.messages()[idx];
-                if msg.content().starts_with('\u{2692}') {
-                    return div()
-                        .w_full()
-                        .px_2()
-                        .py_1()
-                        .text_size(body_size)
-                        .text_color(theme.colors.text_primary)
-                        .child(text.clone())
-                        .into_any_element();
+                if !msg.content().starts_with('\u{2692}') {
+                    return view.message_row(msg, idx, chat, theme, cx);
                 }
-                return view.message_row(msg, idx, chat, theme, cx);
             }
-            div()
-                .w_full()
-                .px_2()
-                .py_1()
-                .text_size(body_size)
-                .text_color(theme.colors.text_primary)
-                .debug_selector(|| "live-turn-text".to_string())
-                .child(text.clone())
-                .into_any_element()
+            render_turn_markdown_text(*message_id, text, view, theme).into_any_element()
         }
         TurnBlock::ToolGroup(group) => {
             render_group(group, chat, view, theme, cx).into_any_element()
         }
     }
+}
+
+fn render_turn_markdown_text(
+    message_id: MessageId,
+    text: &str,
+    view: &RootView,
+    theme: &Theme,
+) -> gpui::AnyElement {
+    let body_size = px(view.state.app_settings.chat_font_size.px());
+    div()
+        .id(SharedString::from(format!("turn-text-{message_id}")))
+        .debug_selector(move || format!("turn-text-{message_id}"))
+        .w_full()
+        .px_2()
+        .py_1()
+        .text_size(body_size)
+        .text_color(theme.colors.text_primary)
+        .child(crate::markdown_table::render_markdown_text(
+            text,
+            body_size,
+            theme,
+            &message_id.to_string(),
+        ))
+        .into_any_element()
 }
 
 fn render_thinking(

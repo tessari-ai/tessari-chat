@@ -284,7 +284,29 @@ fn appearance_settings_window_code_font_and_opacity_bounds_steppers() {
             .app_settings
             .appearance
             .glass_opacity_pct),
-        25,
-        "opacity - stepper clamps at 25% lower bound"
+        5,
+        "opacity - stepper clamps at 5% lower bound"
+    );
+    for _ in 0..20 {
+        click_sel(&view, vtc, "appearance-main-bg-opacity-dec");
+    }
+    assert_eq!(
+        view.read_with(vtc, |v, _| v
+            .state
+            .app_settings
+            .appearance
+            .main_bg_opacity_pct),
+        0,
+        "main background opacity stepper clamps at 0% lower bound"
+    );
+    click_sel(&view, vtc, "appearance-main-bg-opacity-70");
+    assert_eq!(
+        view.read_with(vtc, |v, _| v
+            .state
+            .app_settings
+            .appearance
+            .main_bg_opacity_pct),
+        70,
+        "main background opacity 70% preset chip applies setting"
     );
 }

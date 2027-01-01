@@ -42,7 +42,7 @@ pub(super) fn sidebar(
         .h_full()
         .rounded(px(panel_radius))
         .bg(if theme.is_glass() {
-            t.glass_panel
+            t.glass_rail
         } else {
             t.surface_raised
         })
@@ -87,10 +87,22 @@ pub(super) fn sidebar(
                             div()
                                 .id("sidebar-brand-name")
                                 .debug_selector(|| "sidebar-brand-name".to_string())
-                                .text_base()
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(t.text_primary)
-                                .child(tessari_chat_constants::APP_NAME),
+                                .flex()
+                                .flex_col()
+                                .gap(px(1.0))
+                                .child(
+                                    div()
+                                        .text_base()
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(t.text_primary)
+                                        .child(tessari_chat_constants::APP_NAME),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(t.text_secondary)
+                                        .child("AI workspace"),
+                                ),
                         ),
                 )
                 .child(rail::collapse_button(theme, cx)),
@@ -154,10 +166,19 @@ fn bottom_nav_bar(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) ->
     col
 }
 
+fn nav_icon_stem(label: &str) -> &'static str {
+    match label {
+        "Library" => "folder",
+        "Search" => "search",
+        "Monitor" => "activity",
+        _ => "settings",
+    }
+}
+
 fn vertical_nav_row(
     this: &RootView,
     label: &'static str,
-    icon: &'static str,
+    _icon: &'static str,
     section: crate::app::NavSection,
     theme: &Theme,
     cx: &mut Context<RootView>,
@@ -207,13 +228,16 @@ fn vertical_nav_row(
                         .id(gpui::SharedString::from(format!("bottom-icon-el-{label}")))
                         .flex()
                         .items_center()
+                        .justify_center()
                         .debug_selector(move || format!("bottom-icon-{label}"))
                         .h(px(slot_inner_box_height_px(theme)))
-                        .text_sm()
                         .w(px(icon_slot_px(theme)))
                         .flex_none()
-                        .text_color(if selected { t.accent } else { t.text_secondary })
-                        .child(icon),
+                        .child(crate::views::glass::ui_icon(
+                            nav_icon_stem(label),
+                            14.0,
+                            if selected { t.accent } else { t.text_secondary },
+                        )),
                 )
                 .child(
                     div()
@@ -256,7 +280,11 @@ fn more_block(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpu
         .cursor_pointer()
         .text_sm()
         .bg(if active {
-            t.surface_hover
+            if theme.is_glass() {
+                t.glass_active_pill
+            } else {
+                t.surface_hover
+            }
         } else {
             gpui::transparent_black()
         })
@@ -270,13 +298,16 @@ fn more_block(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) -> gpu
                         .id("more-trigger-icon-el")
                         .flex()
                         .items_center()
+                        .justify_center()
                         .debug_selector(|| "more-trigger-icon".to_string())
                         .h(px(slot_inner_box_height_px(theme)))
-                        .text_sm()
                         .w(px(icon_slot_px(theme)))
                         .flex_none()
-                        .text_color(if active { t.accent } else { t.text_secondary })
-                        .child("\u{22ef}"),
+                        .child(crate::views::glass::ui_icon(
+                            "more",
+                            14.0,
+                            if active { t.accent } else { t.text_secondary },
+                        )),
                 )
                 .child(
                     div()
@@ -460,29 +491,93 @@ fn loaded_model_block(
     } else {
         "Load a model to start"
     };
-    let mut block = v_flex()
+    let initial = label
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_else(|| "T".to_string());
+    let dot_color = if this.state.streaming.is_some() {
+        t.accent
+    } else if loaded {
+        t.success
+    } else {
+        t.text_secondary
+    };
+    let status_line = match this
+        .state
+        .context_window
+        .filter(|window| *window > 0)
+        .map(super::stats::format_context_tokens)
+    {
+        Some(tokens) => format!("{status} · {tokens} ctx"),
+        None => status.to_string(),
+    };
+    let block = v_flex()
         .id("loaded-model-block")
         .debug_selector(|| "loaded-model-block".to_string())
         .role(Role::Button)
         .cursor_pointer()
-        .gap(px(2.0))
-        .rounded(px(theme.radius_card))
-        .bg(t.surface_hover)
-        .p_3()
+        .w_full()
+        .rounded(px(theme.glass.model_backing_radius))
+        .bg(gpui::transparent_black())
+        .p(px(6.0))
         .child(
-            div()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(t.text_primary)
-                .child(label),
-        )
-        .child(div().text_xs().text_color(t.text_secondary).child(status));
-    if let Some(window) = this.state.context_window.filter(|window| *window > 0) {
-        block = block.child(div().text_xs().text_color(t.text_secondary).child(format!(
-            "{} context",
-            super::stats::format_context_tokens(window)
-        )));
-    }
+            gpui_component::h_flex()
+                .w_full()
+                .items_center()
+                .gap(px(10.0))
+                .child(
+                    div()
+                        .size(px(28.0))
+                        .flex_none()
+                        .rounded(px(999.0))
+                        .bg(t.glass_active_pill)
+                        .border_1()
+                        .border_color(t.hairline_rim)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_xs()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(t.text_primary)
+                        .child(initial),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap(px(2.0))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(t.text_primary)
+                                .whitespace_nowrap()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .child(label),
+                        )
+                        .child(
+                            gpui_component::h_flex()
+                                .items_center()
+                                .gap(px(5.0))
+                                .child(
+                                    div()
+                                        .size(px(6.0))
+                                        .flex_none()
+                                        .rounded(px(999.0))
+                                        .bg(dot_color),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(t.text_secondary)
+                                        .whitespace_nowrap()
+                                        .child(status_line),
+                                ),
+                        ),
+                ),
+        );
     block.on_click(cx.listener(|this, _event, _window, cx| {
         this.dispatch(Message::Nav(crate::app::NavSection::ActiveModel), cx);
     }))

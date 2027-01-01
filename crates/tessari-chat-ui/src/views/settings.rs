@@ -180,13 +180,14 @@ pub(super) fn settings_panel(
 
 pub(super) fn section_card(title: impl Into<SharedString>, theme: &Theme) -> gpui::Div {
     let t = theme.colors;
+    let cs = crate::views::glass::glass_card_style(theme, true);
     v_flex()
         .w_full()
         .gap(px(theme.space_3))
-        .rounded(px(theme.radius_card))
+        .rounded(px(cs.radius))
         .border_1()
-        .border_color(t.border)
-        .bg(t.surface_raised)
+        .border_color(cs.rim)
+        .bg(cs.bg)
         .p_4()
         .child(
             div()

@@ -7,14 +7,18 @@ use super::glass::{clamp_opacity_pct, GLASS_OPACITY_MAX_PCT};
 /// Panel glass alpha derived monotonically from user opacity percent (`0.20 + 0.60*p`, bounded).
 pub fn panel_alpha(pct: u8) -> f32 {
     let p = clamp_opacity_pct(pct);
-    (0.20 + 0.60 * (f32::from(p) / 100.0)).clamp(0.15, 0.95)
+    if p <= 25 {
+        0.08 + (f32::from(p) - 5.0) * 0.0135
+    } else {
+        (0.20 + 0.60 * (f32::from(p) / 100.0)).clamp(0.15, 0.95)
+    }
 }
 
 /// Hairline rim alpha — rises as glass gets clearer (lower opacity setting).
 pub fn rim_alpha(pct: u8) -> f32 {
     let p = clamp_opacity_pct(pct);
     let clear_fraction = (f32::from(GLASS_OPACITY_MAX_PCT) - f32::from(p)) / 100.0;
-    (0.18 + clear_fraction * 0.45).clamp(0.18, 0.62)
+    (0.06 + clear_fraction * 0.04).clamp(0.06, 0.10)
 }
 
 fn srgb_to_linear(channel: f32) -> f32 {

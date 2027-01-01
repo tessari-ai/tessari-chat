@@ -82,8 +82,8 @@ fn apply_appearance(
 fn glass_transparency_alpha_curves_monotonic_bounded_and_rim_inverse() {
     let points = [25u8, 50, 75, 78, 100];
     assert!(
-        (panel_alpha(0) - panel_alpha(25)).abs() < 1e-6,
-        "below-min opacity must clamp to 25"
+        (panel_alpha(0) - panel_alpha(5)).abs() < 1e-6,
+        "below-min opacity must clamp to 5"
     );
     assert!(
         (panel_alpha(200) - panel_alpha(100)).abs() < 1e-6,

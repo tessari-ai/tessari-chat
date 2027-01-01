@@ -1,7 +1,7 @@
 //! Liquid Glass controls: iOS capsule switches, circular glass buttons and icon squircle tiles.
 
 use gpui::{
-    div, px, Context, Div, FontWeight, Hsla, InteractiveElement, ParentElement, Role, SharedString,
+    div, px, Context, Div, Hsla, InteractiveElement, ParentElement, Role, SharedString,
     StatefulInteractiveElement, Styled,
 };
 
@@ -175,18 +175,17 @@ pub fn glass_swatch(
         .role(Role::Button)
         .aria_label(label_owned)
         .cursor_pointer()
-        .w(px(58.0))
-        .py_1()
-        .rounded(px(theme.radius_interactive))
+        .size(px(44.0))
+        .flex_none()
+        .rounded(px(999.0))
         .flex()
-        .flex_col()
         .items_center()
-        .gap(px(4.0))
+        .justify_center()
         .child(
             div()
                 .id(outer_id)
                 .debug_selector(move || outer_sel.clone())
-                .size(px(34.0))
+                .size(px(38.0))
                 .flex_none()
                 .rounded(px(999.0))
                 .flex()
@@ -194,15 +193,23 @@ pub fn glass_swatch(
                 .justify_center()
                 .border_2()
                 .border_color(if selected {
-                    theme.colors.accent
+                    theme.colors.text_primary
                 } else {
                     theme.colors.hairline_rim
+                })
+                .shadow(if selected {
+                    vec![
+                        gpui::BoxShadow::new(px(0.0), px(0.0), theme.colors.accent.opacity(0.30))
+                            .blur_radius(px(10.0)),
+                    ]
+                } else {
+                    Vec::new()
                 })
                 .child(
                     div()
                         .id(inner_id)
                         .debug_selector(move || inner_sel.clone())
-                        .size(px(24.0))
+                        .size(px(26.0))
                         .flex_none()
                         .rounded(px(999.0))
                         .border_1()
@@ -213,17 +220,6 @@ pub fn glass_swatch(
                         })
                         .bg(color),
                 ),
-        )
-        .child(
-            div()
-                .text_xs()
-                .font_weight(if selected {
-                    FontWeight::BOLD
-                } else {
-                    FontWeight::NORMAL
-                })
-                .text_color(theme.colors.text_primary)
-                .child(label.to_string()),
         )
         .active(|s| s.opacity(0.92))
         .on_click(cx.listener(move |this, _event, _window, cx| {

@@ -232,7 +232,7 @@ impl Theme {
                     space_4: 16.0,
                     space_6: 24.0,
                     space_8: 32.0,
-                    radius_interactive: 12.0,
+                    radius_interactive: 9.0,
                     radius_card: g.inner_group_radius,
                     radius_composer: g.composer_backing_radius,
                     duration_ui_ms: 144,
@@ -244,6 +244,20 @@ impl Theme {
     /// Whether this theme uses Liquid Glass material tokens.
     pub fn is_glass(&self) -> bool {
         self.palette.is_glass()
+    }
+
+    /// Applies main canvas background opacity percent (Glass only; Classic themes stay opaque).
+    pub fn with_main_bg_opacity(mut self, pct: u8) -> Self {
+        if self.is_glass() {
+            let alpha = f32::from(pct.min(100)) / 100.0;
+            let mut s: gpui::Rgba = self.glass.scrim.into();
+            s.a = alpha;
+            self.glass.scrim = s.into();
+            let mut b: gpui::Rgba = self.colors.surface_base.into();
+            b.a = alpha;
+            self.colors.surface_base = b.into();
+        }
+        self
     }
 
     /// Clamped glass opacity percent recorded on this theme.

@@ -31,6 +31,7 @@ pub(super) fn chat_tree(
                 .child(
                     div()
                         .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
                         .text_color(t.text_secondary)
                         .child("PROJECTS"),
                 )
@@ -58,6 +59,7 @@ pub(super) fn chat_tree(
                 .px_3()
                 .py_1()
                 .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(t.text_secondary)
                 .child("CHATS"),
         )
@@ -87,7 +89,7 @@ fn project_group(
     project_id: ProjectId,
     theme: &Theme,
     cx: &mut Context<RootView>,
-) -> impl IntoElement {
+) -> gpui::Div {
     let t = theme.colors;
     let Some(project) = this
         .state
@@ -96,11 +98,136 @@ fn project_group(
         .find(|project| project.id() == project_id)
         .cloned()
     else {
-        return v_flex().into_any_element();
+        return v_flex();
     };
-    let collapsed = this.state.collapsed_projects.contains(&project_id);
     let renaming = this.state.renaming == Some(RenameSubject::Project(project_id));
     let count = this.state.visible_chats_in(project_id).count();
+    let dot_color = match project_id
+        .to_string()
+        .bytes()
+        .fold(0u32, |acc, b| acc.wrapping_add(u32::from(b)))
+        % 4
+    {
+        0 => t.accent,
+        1 => t.brand_lime,
+        2 => t.success,
+        _ => t.warning,
+    };
+
+    let collapsed = this.state.collapsed_projects.contains(&project_id);
+    let btn_add = div()
+        .id(SharedString::from(format!("project-add-{project_id}")))
+        .debug_selector(move || format!("project-add-{project_id}"))
+        .role(Role::Button)
+        .cursor_pointer()
+        .w(px(14.0))
+        .h(px(22.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.0))
+        .text_xs()
+        .text_color(t.text_secondary)
+        .child("+")
+        .on_click(cx.listener(move |this, _event, window, cx| {
+            if crate::project_row::routing::side_button_stop_propagation() {
+                cx.stop_propagation();
+            }
+            this.new_chat_in(Some(project_id), window, cx);
+        }));
+
+    let btn_ren = div()
+        .id(SharedString::from(format!("project-rename-{project_id}")))
+        .debug_selector(move || format!("project-rename-{project_id}"))
+        .role(Role::Button)
+        .cursor_pointer()
+        .w(px(14.0))
+        .h(px(22.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.0))
+        .on_click(cx.listener(move |this, _event, window, cx| {
+            if crate::project_row::routing::side_button_stop_propagation() {
+                cx.stop_propagation();
+            }
+            this.begin_rename(RenameSubject::Project(project_id), window, cx);
+        }))
+        .child(crate::views::glass::ui_icon("edit", 11.0, t.text_secondary));
+
+    let btn_set = div()
+        .id(SharedString::from(format!(
+            "project-settings-btn-{project_id}"
+        )))
+        .debug_selector(move || format!("project-settings-{project_id}"))
+        .role(Role::Button)
+        .aria_label("Project settings")
+        .cursor_pointer()
+        .w(px(14.0))
+        .h(px(22.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.0))
+        .on_click(cx.listener(move |this, _event, _window, cx| {
+            cx.stop_propagation();
+            this.open_project_settings(project_id, cx);
+        }))
+        .child(crate::views::glass::ui_icon(
+            "settings",
+            11.0,
+            t.text_secondary,
+        ));
+
+    let btn_fold = div()
+        .id(SharedString::from(format!("project-toggle-{project_id}")))
+        .debug_selector(move || format!("project-toggle-{project_id}"))
+        .role(Role::Button)
+        .aria_label("Toggle project chats")
+        .cursor_pointer()
+        .w(px(10.0))
+        .h(px(22.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_xs()
+        .text_color(t.text_secondary)
+        .child(if collapsed { "▸" } else { "▾" })
+        .on_click(cx.listener(move |this, _event, _window, cx| {
+            if crate::project_row::routing::side_button_stop_propagation() {
+                cx.stop_propagation();
+            }
+            this.dispatch(Message::ToggleProject(project_id), cx);
+        }));
+
+    let btn_del = div()
+        .id(SharedString::from(format!("project-del-{project_id}")))
+        .debug_selector(move || format!("project-del-{project_id}"))
+        .role(Role::Button)
+        .cursor_pointer()
+        .w(px(14.0))
+        .h(px(22.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.0))
+        .text_xs()
+        .text_color(t.text_secondary)
+        .child("\u{2715}")
+        .on_click(cx.listener(move |this, _event, _window, cx| {
+            if crate::project_row::routing::side_button_stop_propagation() {
+                cx.stop_propagation();
+            }
+            this.dispatch(
+                Message::ConfirmDelete(DeleteSubject::Project(project_id)),
+                cx,
+            );
+        }));
 
     let mut group = v_flex().gap(px(theme.space_1)).child(
         h_flex()
@@ -108,16 +235,17 @@ fn project_group(
             .debug_selector(move || format!("project-{project_id}"))
             .role(Role::Button)
             .rounded(px(theme.radius_interactive))
-            .px_3()
-            .py_2()
+            .px(px(6.0))
+            .py(px(6.0))
             .cursor_pointer()
             .items_center()
-            .gap(px(theme.space_2))
+            .gap(px(5.0))
             .child(
                 div()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child(if collapsed { "▸" } else { "▾" }),
+                    .size(px(7.0))
+                    .flex_none()
+                    .rounded(px(999.0))
+                    .bg(dot_color),
             )
             .child(if renaming {
                 rename_editor(this, theme, cx)
@@ -125,86 +253,38 @@ fn project_group(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
                     .text_sm()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(FontWeight::SEMIBOLD)
                     .text_color(t.text_primary)
                     .child(project.name().to_string())
                     .into_any_element()
             })
             .child(
-                div()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child(count.to_string()),
-            )
-            .child(
-                div()
-                    .id(SharedString::from(format!("project-add-{project_id}")))
-                    .debug_selector(move || format!("project-add-{project_id}"))
-                    .role(Role::Button)
-                    .cursor_pointer()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child("+")
-                    .on_click(cx.listener(move |this, _event, window, cx| {
-                        if crate::project_row::routing::side_button_stop_propagation() {
-                            cx.stop_propagation();
-                        }
-                        this.new_chat_in(Some(project_id), window, cx);
-                    })),
-            )
-            .child(
-                div()
-                    .id(SharedString::from(format!("project-rename-{project_id}")))
-                    .debug_selector(move || format!("project-rename-{project_id}"))
-                    .role(Role::Button)
-                    .cursor_pointer()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child("✎")
-                    .on_click(cx.listener(move |this, _event, window, cx| {
-                        if crate::project_row::routing::side_button_stop_propagation() {
-                            cx.stop_propagation();
-                        }
-                        this.begin_rename(RenameSubject::Project(project_id), window, cx);
-                    })),
-            )
-            .child(
-                div()
-                    .id(SharedString::from(format!(
-                        "project-settings-btn-{project_id}"
-                    )))
-                    .debug_selector(move || format!("project-settings-{project_id}"))
-                    .role(Role::Button)
-                    .aria_label("Project settings")
-                    .cursor_pointer()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child("\u{2699}")
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        cx.stop_propagation();
-                        this.open_project_settings(project_id, cx);
-                    })),
-            )
-            .child(
-                div()
-                    .id(SharedString::from(format!("project-del-{project_id}")))
-                    .debug_selector(move || format!("project-del-{project_id}"))
-                    .role(Role::Button)
-                    .cursor_pointer()
-                    .text_xs()
-                    .text_color(t.text_secondary)
-                    .child("✕")
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        if crate::project_row::routing::side_button_stop_propagation() {
-                            cx.stop_propagation();
-                        }
-                        this.dispatch(
-                            Message::ConfirmDelete(DeleteSubject::Project(project_id)),
-                            cx,
-                        );
-                    })),
+                h_flex()
+                    .items_center()
+                    .gap(px(2.0))
+                    .flex_none()
+                    .child(
+                        div()
+                            .px(px(4.0))
+                            .py(px(1.0))
+                            .rounded(px(999.0))
+                            .bg(if theme.is_glass() {
+                                t.glass_active_pill
+                            } else {
+                                t.surface_hover
+                            })
+                            .text_xs()
+                            .text_color(t.text_primary)
+                            .child(count.to_string()),
+                    )
+                    .child(btn_fold)
+                    .child(btn_add)
+                    .child(btn_ren)
+                    .child(btn_set)
+                    .child(btn_del),
             )
             .on_click(cx.listener(move |this, _event, _window, cx| {
                 this.dispatch(Message::OpenProjectDrillIn(project_id), cx);
@@ -217,7 +297,7 @@ fn project_group(
                 .map(|chat| chat_row(this, chat.id(), 1, theme, cx)),
         );
     }
-    group.into_any_element()
+    group
 }
 
 /// One conversation row: title (or rename editor), rename, delete.
@@ -255,17 +335,28 @@ pub(super) fn chat_row(
         .debug_selector(move || format!("chat-{chat_id}"))
         .role(Role::Button)
         .rounded(px(theme.radius_interactive))
-        .px_3()
-        .py_2()
+        .px(px(8.0))
+        .py(px(0.0))
+        .h(px(34.0))
         .ml(indent)
+        .border_1()
+        .border_color(if selected && theme.is_glass() {
+            theme.glass.active_pill_rim
+        } else {
+            gpui::transparent_black()
+        })
         .cursor_pointer()
         .bg(if selected {
-            t.surface_hover
+            if theme.is_glass() {
+                t.glass_active_pill
+            } else {
+                t.surface_hover
+            }
         } else {
             gpui::transparent_black()
         })
         .items_center()
-        .gap(px(theme.space_2))
+        .gap(px(4.0))
         .child(if renaming {
             rename_editor(this, theme, cx)
         } else {
@@ -273,6 +364,7 @@ pub(super) fn chat_row(
             div()
                 .flex_1()
                 .min_w_0()
+                .mr(px(5.0))
                 .overflow_hidden()
                 .text_color(t.text_primary)
                 .text_sm()
@@ -303,11 +395,16 @@ pub(super) fn chat_row(
                 .id(SharedString::from(format!("chat-rename-{chat_id}")))
                 .debug_selector(move || format!("chat-rename-{chat_id}"))
                 .flex_none()
+                .w(px(14.0))
+                .h(px(20.0))
+                .flex()
+                .items_center()
+                .justify_center()
                 .role(Role::Button)
                 .cursor_pointer()
                 .text_xs()
                 .text_color(t.text_secondary)
-                .child("\u{270e}")
+                .child(crate::views::glass::ui_icon("edit", 11.0, t.text_secondary))
                 .on_click(cx.listener(move |this, _event, window, cx| {
                     this.begin_rename(RenameSubject::Chat(chat_id), window, cx);
                 })),
@@ -317,6 +414,11 @@ pub(super) fn chat_row(
                 .id(SharedString::from(format!("chat-del-{chat_id}")))
                 .debug_selector(move || format!("chat-del-{chat_id}"))
                 .flex_none()
+                .w(px(14.0))
+                .h(px(20.0))
+                .flex()
+                .items_center()
+                .justify_center()
                 .role(Role::Button)
                 .cursor_pointer()
                 .text_xs()

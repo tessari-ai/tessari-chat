@@ -8,6 +8,8 @@ use crate::theme::{AccentPreset, CodeFontPreset, FontFamilyPreset, Theme, ThemeP
 pub const UI_SCALE_MIN_PCT: u8 = 85;
 /// UI chrome font scale maximum percent.
 pub const UI_SCALE_MAX_PCT: u8 = 125;
+/// Default main canvas background opacity percent (higher = denser, lower = clearer).
+pub const MAIN_BG_OPACITY_DEFAULT_PCT: u8 = 28;
 
 /// Persisted appearance preferences (every field filled from defaults when missing).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -18,6 +20,8 @@ pub struct AppearanceSettings {
     pub accent_preset: AccentPreset,
     /// Glass opacity percent (`100%` = denser glass, `25%` = clearer glass).
     pub glass_opacity_pct: u8,
+    /// Main canvas background opacity percent (`0` = clear, `100` = solid).
+    pub main_bg_opacity_pct: u8,
     /// UI font family preset.
     pub font_preset: FontFamilyPreset,
     /// Custom UI font family text (used when `font_preset == Custom`; `""` = system).
@@ -34,6 +38,7 @@ impl Default for AppearanceSettings {
             theme_palette: ThemePalette::GlassDark,
             accent_preset: AccentPreset::LiquidBlue,
             glass_opacity_pct: GLASS_OPACITY_DEFAULT_PCT,
+            main_bg_opacity_pct: MAIN_BG_OPACITY_DEFAULT_PCT,
             font_preset: FontFamilyPreset::SystemDefault,
             ui_font_family: String::new(),
             code_font: CodeFontPreset::Menlo,
@@ -49,6 +54,7 @@ struct RawAppearanceSettings {
     theme_palette: ThemePalette,
     accent_preset: AccentPreset,
     glass_opacity_pct: u8,
+    main_bg_opacity_pct: u8,
     font_preset: FontFamilyPreset,
     ui_font_family: String,
     code_font: CodeFontPreset,
@@ -62,6 +68,7 @@ impl Default for RawAppearanceSettings {
             theme_palette: d.theme_palette,
             accent_preset: d.accent_preset,
             glass_opacity_pct: d.glass_opacity_pct,
+            main_bg_opacity_pct: d.main_bg_opacity_pct,
             font_preset: d.font_preset,
             ui_font_family: d.ui_font_family,
             code_font: d.code_font,
@@ -77,6 +84,7 @@ impl<'de> serde::Deserialize<'de> for AppearanceSettings {
             theme_palette: raw.theme_palette,
             accent_preset: raw.accent_preset,
             glass_opacity_pct: Self::clamped_opacity_value(raw.glass_opacity_pct),
+            main_bg_opacity_pct: Self::clamped_main_bg_opacity_value(raw.main_bg_opacity_pct),
             font_preset: raw.font_preset,
             ui_font_family: raw.ui_font_family.chars().take(80).collect(),
             code_font: raw.code_font,
@@ -91,6 +99,11 @@ impl AppearanceSettings {
         clamp_opacity_pct(pct)
     }
 
+    /// Clamp main background opacity into `0..=100`.
+    pub fn clamped_main_bg_opacity_value(pct: u8) -> u8 {
+        pct.min(100)
+    }
+
     /// Clamp UI font scale into `[85, 125]`.
     pub fn clamped_scale_value(pct: u8) -> u8 {
         pct.clamp(UI_SCALE_MIN_PCT, UI_SCALE_MAX_PCT)
@@ -99,6 +112,11 @@ impl AppearanceSettings {
     /// Effective clamped glass opacity percent of this struct.
     pub fn clamped_opacity(&self) -> u8 {
         Self::clamped_opacity_value(self.glass_opacity_pct)
+    }
+
+    /// Effective clamped main background opacity percent of this struct.
+    pub fn clamped_main_bg_opacity_pct(&self) -> u8 {
+        Self::clamped_main_bg_opacity_value(self.main_bg_opacity_pct)
     }
 
     /// Effective clamped UI font scale percent of this struct.
@@ -133,6 +151,7 @@ impl AppearanceSettings {
             self.clamped_scale_pct(),
             self.code_font,
         )
+        .with_main_bg_opacity(self.clamped_main_bg_opacity_pct())
     }
 
     /// `Night mode` switch state: dark palette selected.

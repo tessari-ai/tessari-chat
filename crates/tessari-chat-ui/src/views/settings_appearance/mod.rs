@@ -29,5 +29,6 @@ pub(crate) fn appearance_screen(
         .child(fonts::ui_scale_card(this, theme, cx))
         .child(fonts::font_family_card(this, theme, cx))
         .child(opacity::glass_opacity_card(this, theme, cx))
+        .child(opacity::main_background_opacity_card(this, theme, cx))
         .child(cards::accent_card(theme, cx))
 }

@@ -148,48 +148,6 @@ impl RootView {
                                         )
                                         .into_any_element()
                                 }))
-                                .children(
-                                    self.send_queue
-                                        .items(chat.id())
-                                        .into_iter()
-                                        .enumerate()
-                                        .map(|(pos, item)| {
-                                            let qid = item.id;
-                                            div()
-                                                .id(gpui::SharedString::from(format!(
-                                                    "queued-user-bubble-el-{qid}"
-                                                )))
-                                                .debug_selector(move || {
-                                                    format!("queued-user-bubble-{qid}")
-                                                })
-                                                .w_full()
-                                                .rounded(px(theme.radius_card))
-                                                .px_4()
-                                                .py_3()
-                                                .border_1()
-                                                .border_color(t.border)
-                                                .bg(if theme.is_glass() {
-                                                    t.glass_active_pill
-                                                } else {
-                                                    t.surface_raised
-                                                })
-                                                .text_color(t.text_primary)
-                                                .flex()
-                                                .flex_col()
-                                                .gap(px(4.0))
-                                                .child(
-                                                    div()
-                                                        .text_xs()
-                                                        .text_color(t.text_secondary)
-                                                        .child(format!(
-                                                            "In queue · position {}",
-                                                            pos + 1
-                                                        )),
-                                                )
-                                                .child(item.display_text().to_string())
-                                        })
-                                        .collect::<Vec<_>>(),
-                                )
                                 .children(self.state.streaming.as_ref().map(|reply| {
                                     let live_positions: std::collections::HashMap<
                                         tessari_chat_types::MessageId,

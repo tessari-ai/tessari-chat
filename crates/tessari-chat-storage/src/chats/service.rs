@@ -85,19 +85,26 @@ impl ChatService {
         reasoning: Option<String>,
     ) -> Result<ChatMessage> {
         let content = content.into();
-        let now = now_millis()?;
+        let now = now_millis()?.max(1);
         // Message keys sort by (created_at_millis, uuid v4); equal wall-clock
         // milliseconds would order adjacent appends by random uuid bytes.
         // The counter's RMW is the linearization point (Relaxed: publishes no
         // other memory, per-location modification order gives unique tickets).
-        let created_at = self
+        let mut prev = self
             .last_message_millis
-            .try_update(
+            .load(std::sync::atomic::Ordering::Relaxed);
+        let created_at = loop {
+            let next = now.max(prev.saturating_add(1)).max(1);
+            match self.last_message_millis.compare_exchange_weak(
+                prev,
+                next,
                 std::sync::atomic::Ordering::Relaxed,
                 std::sync::atomic::Ordering::Relaxed,
-                |prev| Some(now.max(prev.saturating_add(1))),
-            )
-            .unwrap_or(now);
+            ) {
+                Ok(_) => break next,
+                Err(cur) => prev = cur,
+            }
+        };
         let entity = MessageEntity {
             id: MessageId::new().to_string(),
             chat_id: chat_id.to_string(),

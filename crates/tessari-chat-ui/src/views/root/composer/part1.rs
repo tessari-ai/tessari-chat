@@ -35,15 +35,19 @@ pub(crate) fn composer_bar(
         .p_3()
         .gap(px(theme.space_2))
         .children(this.render_terminal_lock_banner(theme, cx))
-        .capture_action(cx.listener(|this, _: &MoveUp, _window, cx| {
+        .capture_action(cx.listener(|this, _: &MoveUp, window, cx| {
             if this.palette_open {
                 this.move_palette_selection(crate::commands::PaletteKey::Up, cx);
                 cx.stop_propagation();
+            } else if this.history_recall_prev(window, cx) {
+                cx.stop_propagation();
             }
         }))
-        .capture_action(cx.listener(|this, _: &MoveDown, _window, cx| {
+        .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
             if this.palette_open {
                 this.move_palette_selection(crate::commands::PaletteKey::Down, cx);
+                cx.stop_propagation();
+            } else if this.history_recall_next(window, cx) {
                 cx.stop_propagation();
             }
         }))
@@ -182,8 +186,6 @@ pub(crate) fn composer_bar(
                                 .debug_selector(|| "composer-glass-backing".to_string())
                                 .rounded(px(cplate.radius))
                                 .bg(cplate.bg)
-                                .border_1()
-                                .border_color(cplate.rim)
                                 .p(px(4.0))
                                 .h(px(64.0))
                                 .shadow_md()
@@ -212,20 +214,6 @@ pub(crate) fn composer_bar(
                         this.turn_cancel_kind = TurnCancelKind::UserStop;
                         this.dispatch(Message::ReplyFinished, cx);
                     }))
-                    .capture_action(cx.listener(
-                        |this, _: &gpui_component::input::MoveUp, window, cx| {
-                            if this.history_recall_prev(window, cx) {
-                                cx.stop_propagation();
-                            }
-                        },
-                    ))
-                    .capture_action(cx.listener(
-                        |this, _: &gpui_component::input::MoveDown, window, cx| {
-                            if this.history_recall_next(window, cx) {
-                                cx.stop_propagation();
-                            }
-                        },
-                    ))
                     .into_any_element()
                 } else {
                     round_action_button(

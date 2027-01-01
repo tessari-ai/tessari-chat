@@ -13,8 +13,6 @@ use crate::theme::Theme;
 use crate::views::page_tabs::page_tab_button;
 use crate::views::RootView;
 
-const CLOSE_GLYPH: &str = "\u{2715}";
-
 /// Modal width capped at 480px and 92% of viewport width (like the Downloads modal).
 pub(crate) fn project_settings_panel_width(viewport_w: f32) -> f32 {
     480.0_f32.min(viewport_w * 0.92).min(viewport_w).max(0.0)
@@ -129,27 +127,14 @@ pub(crate) fn project_settings_modal(
                                         .child(project.name().to_string()),
                                 ),
                         )
-                        .child(
-                            div()
-                                .id("close-project-settings")
-                                .debug_selector(|| "project-settings-close".to_string())
-                                .role(Role::Button)
-                                .aria_label("Close project settings")
-                                .cursor_pointer()
-                                .flex_none()
-                                .w(px(28.0))
-                                .h(px(28.0))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded(px(theme.radius_interactive))
-                                .text_sm()
-                                .text_color(t.text_secondary)
-                                .child(CLOSE_GLYPH)
-                                .on_click(cx.listener(|this, _event, _window, cx| {
-                                    this.close_project_settings(cx);
-                                })),
-                        ),
+                        .child(crate::views::glass::modal_close_button(
+                            "close-project-settings",
+                            "project-settings-close",
+                            "Close project settings",
+                            theme,
+                            cx,
+                            |this, cx| this.close_project_settings(cx),
+                        )),
                 )
                 .child(
                     v_flex()

@@ -189,3 +189,6 @@ mod engine_choice_window_tests;
 
 #[cfg(test)]
 mod strata_engine_window_tests;
+
+#[cfg(test)]
+mod ui_system_tests;

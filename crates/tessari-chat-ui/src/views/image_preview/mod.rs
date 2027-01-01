@@ -15,8 +15,6 @@ use crate::views::RootView;
 pub(crate) const THUMB_W: f32 = 220.0;
 pub(crate) const THUMB_H: f32 = 160.0;
 
-const CLOSE_GLYPH: &str = "\u{2715}";
-
 #[cfg(test)]
 mod tests;
 
@@ -187,27 +185,14 @@ pub(crate) fn image_preview_modal(
                                 .text_color(t.text_primary)
                                 .child(file_name),
                         )
-                        .child(
-                            div()
-                                .id("close-image-preview")
-                                .debug_selector(|| "image-preview-close".to_string())
-                                .role(Role::Button)
-                                .aria_label("Close image preview")
-                                .cursor_pointer()
-                                .flex_none()
-                                .w(px(28.0))
-                                .h(px(28.0))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded(px(theme.radius_interactive))
-                                .text_sm()
-                                .text_color(t.text_secondary)
-                                .child(CLOSE_GLYPH)
-                                .on_click(cx.listener(|this, _event, _window, cx| {
-                                    this.close_image_preview(cx);
-                                })),
-                        ),
+                        .child(crate::views::glass::modal_close_button(
+                            "close-image-preview",
+                            "image-preview-close",
+                            "Close image preview",
+                            theme,
+                            cx,
+                            |this, cx| this.close_image_preview(cx),
+                        )),
                 )
                 .child(
                     div()

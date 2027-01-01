@@ -55,6 +55,46 @@ fn action_button(
     }
 }
 
+fn pause_toggle_button(
+    dom_id: &str,
+    mode: DrainMode,
+    theme: &crate::theme::Theme,
+    cx: &mut Context<RootView>,
+) -> gpui::Stateful<gpui::Div> {
+    let is_paused = mode == DrainMode::Paused;
+    let t = theme.colors;
+    let label = if is_paused { "Resume" } else { "Pause" };
+    let aria = if is_paused {
+        "Resume paused queue"
+    } else {
+        "Pause queue auto-drain"
+    };
+    action_button(
+        dom_id.to_string(),
+        "queue-pause-toggle".to_string(),
+        label,
+        aria.to_string(),
+        BtnStyle {
+            bg: if is_paused {
+                t.accent
+            } else {
+                t.surface_raised
+            },
+            fg: if is_paused {
+                t.text_on_accent
+            } else {
+                t.text_primary
+            },
+            radius: theme.radius_interactive,
+            tooltip: None,
+        },
+    )
+    .on_click(cx.listener(|this, _ev, _w, cx| {
+        cx.stop_propagation();
+        this.queue_toggle_pause(cx);
+    }))
+}
+
 fn item_row(
     item: &QueuedItem,
     position: usize,
@@ -215,6 +255,12 @@ pub(crate) fn render_pill_chip(
                 .text_color(t.text_primary)
                 .child(queue_state_label(count, mode)),
         )
+        .child(pause_toggle_button(
+            "queue-pause-toggle-pill-el",
+            mode,
+            theme,
+            cx,
+        ))
         .child(
             action_button(
                 "queue-expand-btn".to_string(),
@@ -328,6 +374,12 @@ fn render_card(
                         .child(
                             h_flex()
                                 .gap(px(theme.space_1))
+                                .child(pause_toggle_button(
+                                    "queue-pause-toggle-card-el",
+                                    mode,
+                                    theme,
+                                    cx,
+                                ))
                                 .child(header_all)
                                 .child(clear_all_btn)
                                 .child(collapse_btn),

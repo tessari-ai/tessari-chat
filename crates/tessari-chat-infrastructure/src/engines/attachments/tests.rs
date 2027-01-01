@@ -192,3 +192,57 @@ fn test_prepare_binary_missing_and_directory_paths_report_honest_detail() {
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn prepare_attachments_cache_serves_second_turn_without_disk_touch() {
+    let dir = temp_dir("session-cache");
+    let file = dir.join("cached-note.txt");
+    std::fs::write(&file, b"FIRST-TURN-ATTACHMENT-BODY").unwrap_or_else(|e| panic!("write: {e}"));
+    let p = path_str(&file);
+
+    let first = prepare_attachments_blocking(std::slice::from_ref(&p));
+    let e1 = first.get(&p).expect("first entry");
+    assert_eq!(
+        e1.text_content.as_deref(),
+        Some("FIRST-TURN-ATTACHMENT-BODY")
+    );
+
+    // Remove the file from disk entirely: a session cache hit must NOT touch the path on disk.
+    std::fs::remove_file(&file).unwrap_or_else(|e| panic!("remove: {e}"));
+    let second = prepare_attachments_blocking(std::slice::from_ref(&p));
+    let e2 = second.get(&p).expect("cached second entry");
+    assert_eq!(
+        e2.text_content.as_deref(),
+        Some("FIRST-TURN-ATTACHMENT-BODY"),
+        "second turn must reuse session-cached attachment without re-opening disk path"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn prepare_attachments_unreadable_miss_is_not_cached() {
+    let dir = temp_dir("no-negative-cache");
+    let file = dir.join("granted-later.txt");
+    let p = path_str(&file);
+
+    let missing = prepare_attachments_blocking(std::slice::from_ref(&p));
+    assert!(
+        missing
+            .get(&p)
+            .expect("missing entry")
+            .text_content
+            .is_none(),
+        "missing file has no inline content"
+    );
+
+    // User grants access / file appears: must be readable on next turn (no negative caching).
+    std::fs::write(&file, b"NOW-ACCESSIBLE").unwrap_or_else(|e| panic!("write later: {e}"));
+    let later = prepare_attachments_blocking(std::slice::from_ref(&p));
+    assert_eq!(
+        later.get(&p).expect("later entry").text_content.as_deref(),
+        Some("NOW-ACCESSIBLE"),
+        "previously unreadable file must be re-checked on later turns"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

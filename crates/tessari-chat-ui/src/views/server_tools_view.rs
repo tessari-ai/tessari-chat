@@ -227,13 +227,16 @@ fn review_modal(
                 .items_center()
                 .justify_between()
                 .child(card_title("Connect \u{2014} review configuration", theme))
-                .child(
-                    text_button("server-review-close", "Close", false, theme).on_click(
-                        cx.listener(|this, _e, _w, cx| {
-                            this.dispatch(crate::app::Message::ServerCloseToolModals, cx);
-                        }),
-                    ),
-                ),
+                .child(crate::views::glass::modal_close_button(
+                    "server-review-close",
+                    "server-review-close",
+                    "Close",
+                    theme,
+                    cx,
+                    |this, cx| {
+                        this.dispatch(crate::app::Message::ServerCloseToolModals, cx);
+                    },
+                )),
         )
         .child(caption(
             format!("{} \u{00b7} {} tool", tool.name, tool.kind),
@@ -443,13 +446,16 @@ fn guide_modal(
                 .items_center()
                 .justify_between()
                 .child(card_title("Manual setup guide", theme))
-                .child(
-                    text_button("server-guide-close", "Close", false, theme).on_click(cx.listener(
-                        |this, _e, _w, cx| {
-                            this.dispatch(crate::app::Message::ServerCloseToolModals, cx);
-                        },
-                    )),
-                ),
+                .child(crate::views::glass::modal_close_button(
+                    "server-guide-close",
+                    "server-guide-close",
+                    "Close",
+                    theme,
+                    cx,
+                    |this, cx| {
+                        this.dispatch(crate::app::Message::ServerCloseToolModals, cx);
+                    },
+                )),
         )
         .child(caption(
             format!(

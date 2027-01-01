@@ -29,3 +29,6 @@ pub(crate) use tessarikv::TessariKvChatRepository;
 pub(crate) fn keyspace_options() -> ::tessarikv::KeyspaceOptions {
     ::tessarikv::KeyspaceOptions::point_lookup()
 }
+
+#[cfg(test)]
+mod epoch_guard_tests;

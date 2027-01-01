@@ -125,6 +125,8 @@ pub struct AppState {
     pub confirm_delete: Option<DeleteSubject>,
     /// Currently open conversation.
     pub current: Option<ChatId>,
+    /// Whether user explicitly chose a chat (protects it from background ChatUpserted).
+    pub explicit_chat_selection: bool,
     /// Composer draft (ephemeral).
     pub draft: String,
     /// Composer effort selector (strata tools row).
@@ -1176,6 +1178,7 @@ impl AppState {
             }
             Message::SelectChat(id) => {
                 self.current = Some(id);
+                self.explicit_chat_selection = true;
                 self.session_tokens = (0, 0);
                 self.last_reply_stats = None;
                 self.compacted_context_estimate = None;
@@ -1186,6 +1189,7 @@ impl AppState {
             }
             Message::NewChat => {
                 self.current = None;
+                self.explicit_chat_selection = false;
                 self.session_tokens = (0, 0);
                 self.last_reply_stats = None;
                 self.compacted_context_estimate = None;
@@ -1417,7 +1421,9 @@ impl AppState {
                 });
                 self.chats.retain(|existing| existing.id() != id);
                 self.chats.insert(0, merged);
-                self.current = Some(self.chats[0].id());
+                if !self.explicit_chat_selection {
+                    self.current = Some(self.chats[0].id());
+                }
                 self.last_error = None;
                 if pending_persisted {
                     self.pending_user = None;
@@ -1437,6 +1443,7 @@ impl AppState {
                 self.chats.retain(|existing| existing.id() != id);
                 if self.current == Some(id) {
                     self.current = None;
+                    self.explicit_chat_selection = false;
                 }
                 if self.renaming == Some(RenameSubject::Chat(id)) {
                     self.renaming = None;

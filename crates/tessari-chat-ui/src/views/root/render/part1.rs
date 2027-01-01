@@ -40,7 +40,7 @@ pub(crate) fn download_badge(
 }
 
 /// Flat text-presentation close glyph used by compact modal close controls (R-003).
-pub(crate) const DOWNLOADS_CLOSE_GLYPH: &str = "\u{2715}";
+pub(crate) const DOWNLOADS_CLOSE_GLYPH: &str = crate::views::glass::MODAL_CLOSE_GLYPH;
 
 /// Modal panel width bounded both by a pixel cap and a fraction of the viewport width.
 pub(crate) fn downloads_panel_width(viewport_w: f32) -> f32 {
@@ -258,27 +258,22 @@ pub(crate) fn downloads_window(
                                 .text_color(t.text_primary)
                                 .child("Downloads"),
                         )
-                        .child(
-                            div()
-                                .id("close-downloads")
-                                .debug_selector(|| "close-downloads".to_string())
-                                .role(gpui::Role::Button)
-                                .aria_label("Close downloads")
-                                .cursor_pointer()
-                                .flex_none()
-                                .w(px(28.0))
-                                .h(px(28.0))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded(px(theme.radius_interactive))
-                                .text_sm()
-                                .text_color(t.text_secondary)
-                                .child(DOWNLOADS_CLOSE_GLYPH)
-                                .on_click(cx.listener(|this, _event, _window, cx| {
+                        .child({
+                            debug_assert_eq!(
+                                DOWNLOADS_CLOSE_GLYPH,
+                                crate::views::glass::MODAL_CLOSE_GLYPH
+                            );
+                            crate::views::glass::modal_close_button(
+                                "close-downloads",
+                                "close-downloads",
+                                "Close downloads",
+                                theme,
+                                cx,
+                                |this, cx| {
                                     this.dispatch(Message::ToggleDownloadsWindow, cx);
-                                })),
-                        ),
+                                },
+                            )
+                        }),
                 )
                 .child(if empty {
                     div()

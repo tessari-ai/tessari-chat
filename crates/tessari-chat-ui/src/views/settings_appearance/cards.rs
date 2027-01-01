@@ -8,6 +8,7 @@ use gpui_component::h_flex;
 
 use crate::app::Message;
 use crate::theme::{AccentPreset, Theme, ThemePalette};
+use crate::views::glass::{ui_button_style, ButtonSize, ButtonVariant};
 
 use super::super::settings::section_card;
 use super::super::RootView;
@@ -20,33 +21,44 @@ pub(super) fn option_chip(
     theme: &Theme,
     action: impl Fn(&mut RootView, &mut Context<RootView>) + 'static,
 ) -> gpui::Stateful<gpui::Div> {
-    let t = theme.colors;
     let sel = selector.to_string();
     let label_owned = label.to_string();
+    let st = ui_button_style(
+        if selected {
+            ButtonVariant::Primary
+        } else {
+            ButtonVariant::Secondary
+        },
+        ButtonSize::Sm,
+        selected,
+        theme,
+    );
     div()
         .id(SharedString::from(selector.to_string()))
         .debug_selector(move || sel.clone())
         .role(Role::Button)
         .aria_label(label_owned)
         .cursor_pointer()
-        .rounded(px(theme.radius_interactive))
-        .px_3()
-        .py_1()
+        .rounded(px(st.radius))
+        .h(px(st.height))
+        .min_w(px(96.0))
+        .px(px(st.pad_x))
+        .flex()
+        .items_center()
+        .justify_center()
+        .whitespace_nowrap()
         .text_xs()
-        .font_weight(if selected {
+        .font_weight(if st.bold {
             FontWeight::BOLD
         } else {
             FontWeight::NORMAL
         })
         .border_1()
-        .border_color(if selected { t.accent } else { t.border })
-        .bg(if selected { t.accent } else { t.surface_raised })
-        .text_color(if selected {
-            t.text_on_accent
-        } else {
-            t.text_primary
-        })
+        .border_color(st.rim)
+        .bg(st.bg)
+        .text_color(st.text)
         .child(label.to_string())
+        .active(|s| s.opacity(0.9))
         .on_click(cx.listener(move |this, _event, _window, cx| {
             action(this, cx);
         }))
@@ -105,18 +117,19 @@ pub(super) fn accent_card(theme: &Theme, cx: &mut Context<RootView>) -> AnyEleme
                 .justify_between()
                 .child(
                     div()
-                        .text_sm()
+                        .text_xs()
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(theme.colors.text_primary)
-                        .child("Accent colour"),
+                        .text_color(theme.colors.text_secondary)
+                        .child("Active preset"),
                 )
                 .child(
                     div()
                         .id("appearance-accent-name")
                         .debug_selector(|| "appearance-accent-name".to_string())
-                        .text_xs()
+                        .text_sm()
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.colors.text_secondary)
+                        .text_color(theme.colors.text_primary)
+                        .whitespace_nowrap()
                         .child(active_label),
                 ),
         )
@@ -124,7 +137,7 @@ pub(super) fn accent_card(theme: &Theme, cx: &mut Context<RootView>) -> AnyEleme
             h_flex()
                 .w_full()
                 .flex_wrap()
-                .gap(px(theme.space_2))
+                .gap(px(theme.space_4))
                 .items_center()
                 .children(AccentPreset::all().into_iter().map(|preset| {
                     let selected = current_preset_selected(preset);

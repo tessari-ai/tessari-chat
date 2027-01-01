@@ -9,8 +9,6 @@ use gpui_component::{h_flex, v_flex};
 use crate::theme::Theme;
 use crate::views::root::RootView;
 
-const CLOSE_GLYPH: &str = "\u{2715}";
-
 pub(crate) fn queue_edit_panel_width(viewport_w: f32) -> f32 {
     480.0_f32.min(viewport_w * 0.92).min(viewport_w).max(0.0)
 }
@@ -149,27 +147,14 @@ pub(crate) fn queue_edit_modal(
                                 .text_color(t.text_primary)
                                 .child("Edit queued message"),
                         )
-                        .child(
-                            div()
-                                .id(SharedString::from("close-queue-edit-btn"))
-                                .debug_selector(|| "queue-edit-close".to_string())
-                                .role(Role::Button)
-                                .aria_label("Close edit queued message")
-                                .cursor_pointer()
-                                .flex_none()
-                                .w(px(28.0))
-                                .h(px(28.0))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded(px(theme.radius_interactive))
-                                .text_sm()
-                                .text_color(t.text_secondary)
-                                .child(CLOSE_GLYPH)
-                                .on_click(cx.listener(|this, _event, _window, cx| {
-                                    this.close_queue_edit_modal(cx);
-                                })),
-                        ),
+                        .child(crate::views::glass::modal_close_button(
+                            "close-queue-edit-btn",
+                            "queue-edit-close",
+                            "Close edit queued message",
+                            theme,
+                            cx,
+                            |this, cx| this.close_queue_edit_modal(cx),
+                        )),
                 )
                 .child(body)
                 .child(

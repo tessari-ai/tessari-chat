@@ -44,13 +44,16 @@ pub(super) fn connect_modal(
                 .items_center()
                 .justify_between()
                 .child(card_title("Connect Tessari Chat to an app", theme))
-                .child(
-                    text_button("server-connect-close", "Close", false, theme)
-                        .aria_label("Close connect dialog")
-                        .on_click(cx.listener(|this, _e, _w, cx| {
-                            this.dispatch(crate::app::Message::SetServerConnectModal(false), cx);
-                        })),
-                ),
+                .child(crate::views::glass::modal_close_button(
+                    "server-connect-close",
+                    "server-connect-close",
+                    "Close connect dialog",
+                    theme,
+                    cx,
+                    |this, cx| {
+                        this.dispatch(crate::app::Message::SetServerConnectModal(false), cx);
+                    },
+                )),
         );
 
     let tabs = h_flex()

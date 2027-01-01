@@ -8,7 +8,7 @@ pub use super::color_math::{
 };
 
 /// Minimum glass opacity percent (higher % = more opaque glass).
-pub const GLASS_OPACITY_MIN_PCT: u8 = 25;
+pub const GLASS_OPACITY_MIN_PCT: u8 = 5;
 /// Maximum glass opacity percent.
 pub const GLASS_OPACITY_MAX_PCT: u8 = 100;
 /// Default glass opacity percent (matches the reference frosted feel).
@@ -201,9 +201,9 @@ impl GlassTokens {
         let switch_on_thumb = rgba8(0x10, 0x15, 0x07, 1.0);
         if palette.is_dark() {
             Self {
-                panel_radius: 24.0,
-                liquid_outer_radius: 26.0,
-                inner_group_radius: 18.0,
+                panel_radius: 21.0,
+                liquid_outer_radius: 23.0,
+                inner_group_radius: 16.0,
                 pill_radius: 999.0,
                 rail_radius: 999.0,
                 kbd_chip_radius: 6.0,
@@ -212,7 +212,7 @@ impl GlassTokens {
                 model_backing_radius: 15.0,
                 panel: rgba8(0x16, 0x20, 0x31, pa),
                 inner_card: rgba8(0x10, 0x18, 0x24, (pa + 0.10).min(0.92)),
-                rail: rgba8(0x16, 0x20, 0x31, (pa - 0.03).max(0.32)),
+                rail: rgba8(0x16, 0x20, 0x31, (0.16 + 0.24 * pa).max(0.28)),
                 active_pill: rgba8(0x26, 0x35, 0x50, (pa + 0.08).min(0.95)),
                 active_pill_rim: rgba8(0xEE, 0xF4, 0xFF, (ra * 2.0).clamp(0.50, 0.85)),
                 hover_pill: rgba8(0x1C, 0x28, 0x3D, (pa - 0.08).clamp(0.36, 0.90)),
@@ -220,7 +220,7 @@ impl GlassTokens {
                 tooltip_text: rgba8(0x17, 0x1D, 0x29, 1.0),
                 scrim: rgba8(0x0B, 0x12, 0x20, 0.58),
                 rim: rgba8(0xD8, 0xE4, 0xF8, ra),
-                specular_rim: rgba8(0xEE, 0xF4, 0xFF, (ra * 1.85).min(0.85)),
+                specular_rim: rgba8(0xEE, 0xF4, 0xFF, (ra + 0.05).clamp(0.12, 0.20)),
                 brand_lime,
                 text_on_lime,
                 accent,
@@ -236,9 +236,9 @@ impl GlassTokens {
             }
         } else {
             Self {
-                panel_radius: 24.0,
-                liquid_outer_radius: 26.0,
-                inner_group_radius: 18.0,
+                panel_radius: 21.0,
+                liquid_outer_radius: 23.0,
+                inner_group_radius: 16.0,
                 pill_radius: 999.0,
                 rail_radius: 999.0,
                 kbd_chip_radius: 6.0,
@@ -247,7 +247,7 @@ impl GlassTokens {
                 model_backing_radius: 15.0,
                 panel: rgba8(0xF6, 0xF5, 0xF0, pa),
                 inner_card: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.10).min(0.95)),
-                rail: rgba8(0xF6, 0xF5, 0xF0, (pa - 0.03).max(0.38)),
+                rail: rgba8(0xF6, 0xF5, 0xF0, (0.20 + 0.24 * pa).max(0.30)),
                 active_pill: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.10).min(0.95)),
                 active_pill_rim: rgba8(0x3E, 0x4C, 0x64, (ra * 2.2).clamp(0.75, 0.88)),
                 hover_pill: rgba8(0xEC, 0xEB, 0xE6, (pa - 0.06).clamp(0.45, 0.92)),
@@ -255,7 +255,7 @@ impl GlassTokens {
                 tooltip_text: rgba8(0x1B, 0x20, 0x2B, 1.0),
                 scrim: rgba8(0xF3, 0xF1, 0xEC, 0.62),
                 rim: rgba8(0x8A, 0x94, 0xA6, ra),
-                specular_rim: rgba8(0xFF, 0xFF, 0xFF, (ra * 1.85).min(0.85)),
+                specular_rim: rgba8(0xFF, 0xFF, 0xFF, (ra + 0.05).clamp(0.12, 0.20)),
                 brand_lime,
                 text_on_lime,
                 accent,

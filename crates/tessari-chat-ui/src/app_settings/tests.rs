@@ -118,9 +118,9 @@ fn appearance_settings_defaults_and_legacy_json_missing_fields() {
 #[test]
 fn appearance_settings_clamps_out_of_range_transparency_and_scale() {
     assert_eq!(
-        AppearanceSettings::clamped_opacity_value(5),
-        25,
-        "opacity 5 clamps to min 25"
+        AppearanceSettings::clamped_opacity_value(1),
+        5,
+        "opacity 1 clamps to min 5"
     );
     assert_eq!(
         AppearanceSettings::clamped_opacity_value(250),
@@ -147,8 +147,8 @@ fn appearance_settings_clamps_out_of_range_transparency_and_scale() {
         serde_json::from_str(r#"{"glass_opacity_pct":5,"ui_font_scale_pct":10}"#)
             .unwrap_or_else(|e| panic!("parse low opacity: {e}"));
     assert_eq!(
-        low.glass_opacity_pct, 25,
-        "deserialized low opacity clamped to 25"
+        low.glass_opacity_pct, 5,
+        "deserialized low opacity keeps 5 with new floor 5"
     );
     assert_eq!(
         low.ui_font_scale_pct, 85,
@@ -175,6 +175,7 @@ fn appearance_settings_serialization_round_trip_preserves_all_fields() {
         theme_palette: ThemePalette::GlassLight,
         accent_preset: AccentPreset::ElectricMint,
         glass_opacity_pct: 64,
+        main_bg_opacity_pct: 42,
         font_preset: FontFamilyPreset::Inter,
         ui_font_family: String::new(),
         code_font: CodeFontPreset::Monaco,

@@ -87,6 +87,7 @@ fn appearance_settings_save_load_roundtrip_and_defaults_on_real_store() {
             theme_palette: ThemePalette::GlassLight,
             accent_preset: AccentPreset::ElectricMint,
             glass_opacity_pct: 62,
+            main_bg_opacity_pct: 36,
             font_preset: FontFamilyPreset::Inter,
             ui_font_family: String::new(),
             code_font: CodeFontPreset::Monaco,
@@ -187,6 +188,7 @@ fn appearance_settings_disk_reopen_after_restart_restores_and_applies_theme() {
             theme_palette: ThemePalette::GlassLight,
             accent_preset: AccentPreset::WarmYellow,
             glass_opacity_pct: 64,
+            main_bg_opacity_pct: 38,
             font_preset: FontFamilyPreset::AvenirNext,
             ui_font_family: String::new(),
             code_font: CodeFontPreset::SfMono,
@@ -251,8 +253,8 @@ fn appearance_settings_out_of_range_transparency_clamped_on_store_load() {
             .unwrap_or_else(|e| panic!("seed out-of-range json: {e}"));
         let loaded = store.load_app_settings().await;
         assert_eq!(
-            loaded.appearance.glass_opacity_pct, 25,
-            "store load clamps opacity 5 -> 25"
+            loaded.appearance.glass_opacity_pct, 5,
+            "store load keeps 5 at new floor 5"
         );
         assert_eq!(
             loaded.appearance.ui_font_scale_pct, 125,

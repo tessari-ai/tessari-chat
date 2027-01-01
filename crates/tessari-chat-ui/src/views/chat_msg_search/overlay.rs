@@ -72,6 +72,8 @@ impl RootView {
             .p_4()
             .flex_col()
             .gap(px(theme.space_3))
+            .rounded(px(theme.radius_card))
+            .bg(t.surface_raised)
             .border_1()
             .border_color(t.border)
             .text_color(t.text_primary)
@@ -98,25 +100,14 @@ impl RootView {
                             .text_color(t.text_primary)
                             .child("Search in messages"),
                     )
-                    .child(
-                        div()
-                            .id("chat-msg-search-close")
-                            .debug_selector(|| "chat-msg-search-close".to_string())
-                            .role(GpuiRole::Button)
-                            .aria_label("Close message search")
-                            .cursor_pointer()
-                            .flex_none()
-                            .rounded(px(theme.radius_interactive))
-                            .px_3()
-                            .py_1p5()
-                            .text_xs()
-                            .bg(t.surface_hover)
-                            .text_color(t.text_primary)
-                            .child("Close")
-                            .on_click(cx.listener(|this, _event, _window, cx| {
-                                this.close_chat_msg_search(cx);
-                            })),
-                    ),
+                    .child(crate::views::glass::modal_close_button(
+                        "chat-msg-search-close",
+                        "chat-msg-search-close",
+                        "Close message search",
+                        theme,
+                        cx,
+                        |this, cx| this.close_chat_msg_search(cx),
+                    )),
             )
             .child(
                 div()
@@ -130,7 +121,9 @@ impl RootView {
                             .debug_selector(|| "chat-msg-search-input".to_string())
                             .flex_1()
                             .min_w_0()
-                            .px_2()
+                            .h(px(36.0))
+                            .flex()
+                            .items_center()
                             .rounded(px(theme.radius_interactive))
                             .bg(t.surface_hover)
                             .child(
@@ -149,8 +142,11 @@ impl RootView {
                             .cursor_pointer()
                             .flex_none()
                             .rounded(px(theme.radius_interactive))
+                            .h(px(36.0))
                             .px_3()
-                            .py_1p5()
+                            .flex()
+                            .items_center()
+                            .justify_center()
                             .text_xs()
                             .bg(t.accent)
                             .text_color(t.text_on_accent)
@@ -165,7 +161,7 @@ impl RootView {
                     .w_full()
                     .flex()
                     .items_center()
-                    .gap(px(theme.space_3))
+                    .gap(px(theme.space_4))
                     .child(
                         div()
                             .flex_none()
@@ -186,7 +182,14 @@ impl RootView {
                                 this.set_chat_msg_search_scope_all(next, cx);
                             })),
                     )
-                    .child(div().text_xs().text_color(t.text_secondary).child(summary)),
+                    .child(
+                        div()
+                            .id("chat-msg-search-summary")
+                            .debug_selector(|| "chat-msg-search-summary".to_string())
+                            .text_xs()
+                            .text_color(t.text_secondary)
+                            .child(summary),
+                    ),
             )
             .child(
                 div()

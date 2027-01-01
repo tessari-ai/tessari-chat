@@ -399,6 +399,21 @@ impl SendQueue {
         self.kick_if_idle(chat_id, busy)
     }
 
+    /// Explicit user Pause/Resume toggle on a chat queue.
+    pub fn toggle_paused(&mut self, chat_id: ChatId, busy: bool) -> Vec<QueueEffect> {
+        if self.terminal_locked.contains(&chat_id) {
+            return Vec::new();
+        }
+        self.bump_epoch(chat_id);
+        if self.mode(chat_id) == DrainMode::Paused {
+            self.chats.entry(chat_id).or_default().mode = DrainMode::Auto;
+            self.kick_if_idle(chat_id, busy)
+        } else {
+            self.chats.entry(chat_id).or_default().mode = DrainMode::Paused;
+            Vec::new()
+        }
+    }
+
     /// Deletes only the specified item; returns whether it was present.
     pub fn delete(&mut self, chat_id: ChatId, item_id: u64) -> bool {
         let Some(pos) = self.position_of(chat_id, item_id) else {

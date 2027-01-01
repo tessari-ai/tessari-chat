@@ -40,6 +40,30 @@ impl RootView {
         }
     }
 
+    pub(crate) fn queue_toggle_pause(&mut self, cx: &mut Context<Self>) {
+        if let Some(cid) = self
+            .state
+            .current
+            .or_else(|| self.state.chats.first().map(|c| c.id()))
+        {
+            if self.is_chat_terminal_locked(cid) {
+                cx.notify();
+                return;
+            }
+            let busy = self.state.streaming.is_some()
+                || self.active_turn_chat.is_some()
+                || self.compact_in_flight;
+            let effs = self.send_queue.toggle_paused(cid, busy);
+            for eff in effs {
+                if let QueueEffect::Start(item) = eff {
+                    self.launch_queued(item, cx);
+                }
+            }
+            self.flush_send_queue_persistence(cx);
+            cx.notify();
+        }
+    }
+
     pub(crate) fn queue_action_for_chat(
         &mut self,
         kind: QueueActionKind,

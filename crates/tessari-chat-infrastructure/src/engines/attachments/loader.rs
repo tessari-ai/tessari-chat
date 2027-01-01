@@ -1,8 +1,9 @@
 //! Off-thread attachment loader producing typed `PreparedAttachment` entries.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::path::Path;
+use std::sync::{Mutex, OnceLock};
 
 use tessari_chat_core::engines::PreparedAttachment;
 
@@ -261,6 +262,37 @@ fn read_capped(path: &Path, cap: usize) -> std::io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+const MAX_SESSION_ATTACHMENT_CACHE: usize = 128;
+
+// Mutex<HashMap> over DashMap: no dashmap dep in this crate (Cargo.toml frozen);
+// critical section is pure in-memory get/clone or insert, never over disk I/O or `.await`.
+fn session_attachment_cache() -> &'static Mutex<HashMap<String, PreparedAttachment>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, PreparedAttachment>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn cached_attachment(raw_path: &str) -> Option<PreparedAttachment> {
+    if is_secret_like_path(raw_path) {
+        return None;
+    }
+    session_attachment_cache()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(raw_path).cloned())
+}
+
+fn cache_prepared_attachment(raw_path: &str, entry: &PreparedAttachment) {
+    if entry.image_data_url.is_none() && entry.text_content.is_none() {
+        return;
+    }
+    if let Ok(mut map) = session_attachment_cache().lock() {
+        if map.len() >= MAX_SESSION_ATTACHMENT_CACHE {
+            map.clear();
+        }
+        map.insert(raw_path.to_string(), entry.clone());
+    }
+}
+
 /// Prepares every unique attachment path once on a blocking worker.
 pub fn prepare_attachments_blocking(paths: &[String]) -> BTreeMap<String, PreparedAttachment> {
     let mut out: BTreeMap<String, PreparedAttachment> = BTreeMap::new();
@@ -268,6 +300,22 @@ pub fn prepare_attachments_blocking(paths: &[String]) -> BTreeMap<String, Prepar
 
     for raw_path in paths {
         if out.contains_key(raw_path) {
+            continue;
+        }
+        if let Some(cached) = cached_attachment(raw_path) {
+            if let Some(tc) = cached.text_content.as_ref() {
+                if text_budget == 0 {
+                    let mut budget_entry = cached;
+                    budget_entry.text_content = None;
+                    budget_entry.detail = format!(
+                        "inline text budget ({MAX_TOTAL_INLINE_TEXT_BYTES} bytes) exhausted; path kept"
+                    );
+                    out.insert(raw_path.clone(), budget_entry);
+                    continue;
+                }
+                text_budget = text_budget.saturating_sub(tc.len());
+            }
+            out.insert(raw_path.clone(), cached);
             continue;
         }
         let mut entry = PreparedAttachment {
@@ -325,6 +373,7 @@ pub fn prepare_attachments_blocking(paths: &[String]) -> BTreeMap<String, Prepar
                     }
                 }
             }
+            cache_prepared_attachment(raw_path, &entry);
             out.insert(raw_path.clone(), entry);
             continue;
         }
@@ -369,6 +418,7 @@ pub fn prepare_attachments_blocking(paths: &[String]) -> BTreeMap<String, Prepar
                 entry.detail = format!("file read failed: {e}");
             }
         }
+        cache_prepared_attachment(raw_path, &entry);
         out.insert(raw_path.clone(), entry);
     }
 

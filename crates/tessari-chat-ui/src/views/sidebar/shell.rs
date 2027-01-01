@@ -26,7 +26,7 @@ pub(super) fn brand_logo_badge(theme: &Theme, selector: &'static str) -> gpui::S
         .justify_center()
         .child(
             gpui::svg()
-                .data(include_bytes!("../../../assets/logo-mark.svg"))
+                .data(include_bytes!("../../../assets/logo-mark-clean.svg"))
                 .w(px(26.0))
                 .h(px(26.0))
                 .flex_none()
@@ -71,13 +71,11 @@ pub(super) fn search_pill(
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(t.text_secondary)
-                        .child("\u{2315}"),
-                )
-                .child(div().text_sm().text_color(t.text_secondary).child("Search")),
+                .child(crate::views::glass::ui_icon(
+                    "search",
+                    15.0,
+                    t.text_secondary,
+                )),
         )
         .child(
             div()
@@ -86,11 +84,10 @@ pub(super) fn search_pill(
                 .px(px(6.0))
                 .py(px(1.0))
                 .rounded(px(theme.glass.kbd_chip_radius))
-                .border_1()
-                .border_color(if theme.is_glass() {
-                    t.hairline_rim
+                .bg(if theme.is_glass() {
+                    t.glass_hover_pill
                 } else {
-                    t.border
+                    gpui::transparent_black()
                 })
                 .text_xs()
                 .text_color(t.text_secondary)
@@ -144,7 +141,7 @@ pub(super) fn night_mode_row(
         .w_full()
         .h(px(32.0))
         .mt(px(4.0))
-        .px(px(4.0))
+        .px(px(crate::menu_density::row_px_px(theme)))
         .flex()
         .items_center()
         .justify_between()
@@ -152,12 +149,18 @@ pub(super) fn night_mode_row(
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(px(crate::menu_density::icon_label_gap_px(theme)))
                 .child(
                     div()
-                        .text_xs()
-                        .text_color(t.text_secondary)
-                        .child("\u{263e}"),
+                        .id("night-mode-icon-slot")
+                        .debug_selector(|| "night-mode-icon".to_string())
+                        .w(px(crate::menu_density::icon_slot_px(theme)))
+                        .h(px(crate::menu_density::slot_inner_box_height_px(theme)))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(crate::views::glass::ui_icon("moon", 14.0, t.text_secondary)),
                 )
                 .child(
                     div()

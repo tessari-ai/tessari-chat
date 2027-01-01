@@ -290,9 +290,16 @@ fn queue_restart_safety_queued_message_is_visible_in_chat_history_area(cx: &mut 
         v.send_queue.items(a_id).first().map(|i| i.id).unwrap_or(0)
     });
     assert!(qid > 0, "sanity: message is queued while turn busy");
-    let selector = format!("queued-user-bubble-{qid}");
+    // User directive 2027-01-01 (verbatim: «что вот эта за хрень в чате я никогде не хочу это так видеть в чате»):
+    // queue items never render as message cards in chat; they remain visible in the compact queue bar/popover.
     assert!(
-        vtc.debug_bounds(selector.leak()).is_some(),
-        "a message the user sent must immediately appear in chat view as a queued bubble, never vanish from chat"
+        vtc.debug_bounds("send-queue-pill").is_some()
+            || vtc.debug_bounds("send-queue-popover").is_some(),
+        "queued message must be visible via compact queue bar/popover (never vanish from view)"
+    );
+    assert_eq!(
+        view.read_with(vtc, |v, _| v.send_queue.items(a_id).len()),
+        1,
+        "queued item remains in queue"
     );
 }
