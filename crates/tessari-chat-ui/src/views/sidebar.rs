@@ -53,7 +53,7 @@ pub(super) fn sidebar(
             t.border
         })
         .px(px(12.0))
-        .pt(px(9.0))
+        .pt(px(32.0))
         .pb(px(12.0))
         .flex()
         .flex_col();

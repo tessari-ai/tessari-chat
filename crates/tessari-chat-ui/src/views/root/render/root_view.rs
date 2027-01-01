@@ -743,7 +743,7 @@ impl RootView {
         div()
             .size_full()
             .bg(if theme.is_glass() {
-                theme.glass.scrim
+                gpui::transparent_black()
             } else {
                 t.surface_base
             })

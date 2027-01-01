@@ -26,6 +26,11 @@ pub fn apply_component_theme(
     }
 
     let t = theme.colors;
+    let component_bg = if theme.is_glass() {
+        theme.glass.scrim
+    } else {
+        t.surface_base
+    };
     let accent = t.accent;
     let accent_fg = t.text_on_accent;
     let accent_hover = accent.opacity(0.9);
@@ -53,7 +58,7 @@ pub fn apply_component_theme(
         gt.radius = radius;
         gt.radius_lg = radius_lg;
 
-        gt.colors.background = t.surface_base;
+        gt.colors.background = component_bg;
         gt.colors.foreground = text_primary;
         gt.colors.popover = t.surface_overlay;
         gt.colors.popover_foreground = text_primary;

@@ -286,9 +286,9 @@ fn glass_transparency_night_mode_and_accent_sync_component_theme_no_stale_tokens
         );
         assert_hsla_close(
             gt.colors.background,
-            t1.colors.surface_base,
+            t1.glass.scrim,
             0.03,
-            "light component background",
+            "light component background follows glass scrim window tint",
         );
         assert_hsla_close(
             gt.colors.primary,
@@ -391,4 +391,116 @@ fn glass_transparency_opacity_and_font_scale_changes_rebuild_component_theme_liv
         assert_hsla_close(gt.colors.border, t100.colors.hairline_rim, 0.03, "component border at opacity 100");
         assert!((f32::from(gt.font_size) - base_px100).abs() < 0.2, "component font_size must rebuild to 14.0 at 100% scale, got {}", f32::from(gt.font_size));
     });
+}
+
+#[test]
+fn glass_window_transparency_component_background_translucent_on_glass_opaque_on_classic() {
+    let mut cx = TestAppContext::single();
+    let (_store, view, vtc) = mount_root(&mut cx);
+
+    let t0 = view.read_with(vtc, |v, _| v.theme());
+    assert_eq!(t0.palette, ThemePalette::GlassDark);
+    vtc.update(|_window, cx| {
+        let gt = gpui_component::Theme::global(cx);
+        assert_hsla_close(
+            gt.colors.background,
+            t0.glass.scrim,
+            0.01,
+            "Glass Dark component root background must be the single glass scrim tint layer",
+        );
+        assert!(
+            gt.colors.background.a < 1.0,
+            "Glass component background must be non-opaque"
+        );
+    });
+
+    apply_appearance(&view, vtc, |a| a.theme_palette = ThemePalette::ClassicDark);
+    let tc = view.read_with(vtc, |v, _| v.theme());
+    vtc.update(|_window, cx| {
+        let gt = gpui_component::Theme::global(cx);
+        assert_hsla_close(
+            gt.colors.background,
+            tc.colors.surface_base,
+            0.001,
+            "Classic Dark component background stays opaque surface_base",
+        );
+        assert!(
+            (gt.colors.background.a - 1.0).abs() < 1e-5,
+            "Classic background must remain alpha 1.0"
+        );
+    });
+
+    apply_appearance(&view, vtc, |a| a.theme_palette = ThemePalette::GlassLight);
+    let tgl = view.read_with(vtc, |v, _| v.theme());
+    vtc.update(|_window, cx| {
+        let gt = gpui_component::Theme::global(cx);
+        assert_hsla_close(
+            gt.colors.background,
+            tgl.glass.scrim,
+            0.01,
+            "Glass Light component root background must be glass scrim tint layer",
+        );
+        assert!(
+            gt.colors.background.a < 1.0,
+            "Glass Light component background must be non-opaque"
+        );
+    });
+}
+
+#[test]
+fn glass_window_transparency_native_window_titlebar_and_single_tint_contract() {
+    let main_src = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tessari-chat-app/src/main.rs"
+    ));
+    let opts_start = main_src
+        .find("gpui::WindowOptions {")
+        .expect("main.rs has gpui::WindowOptions literal");
+    let opts_rest = &main_src[opts_start..];
+    let opts_end = opts_rest
+        .find("..Default::default()")
+        .expect("WindowOptions ends with ..Default::default()");
+    let opts_block = &opts_rest[..opts_end];
+    assert!(
+        opts_block.contains("appears_transparent: true"),
+        "main window titlebar must set appears_transparent: true so native opaque grey bar is not drawn"
+    );
+    assert!(
+        opts_block.contains("traffic_light_position"),
+        "main window titlebar must set explicit traffic_light_position inside reserved top inset"
+    );
+    assert!(
+        opts_block.contains("WindowBackgroundAppearance::Blurred"),
+        "main window must create window_background Blurred so NSVisualEffectView blur view is attached from frame 0"
+    );
+
+    let rv_src = include_str!("../root/render/root_view.rs");
+    let font_pos = rv_src
+        .find(".font_family(self.applied_font_family())")
+        .expect("root container applies font family directly after background");
+    let bg_slice = &rv_src[font_pos.saturating_sub(240)..font_pos];
+    assert!(
+        bg_slice.contains("transparent_black") && !bg_slice.contains("glass.scrim"),
+        "RootView root div on Glass must be transparent_black (single scrim layer lives on component root), got slice: {bg_slice}"
+    );
+}
+
+#[test]
+fn glass_window_transparency_sidebar_brand_clears_macos_window_buttons() {
+    let mut cx = TestAppContext::single();
+    let (_store, _view, vtc) = mount_root(&mut cx);
+    draw_now(vtc);
+    let panel = vtc
+        .debug_bounds("sidebar-glass-panel")
+        .expect("sidebar-glass-panel bounds");
+    let logo = vtc
+        .debug_bounds("sidebar-brand-logo")
+        .expect("sidebar-brand-logo bounds");
+    let panel_top = f32::from(panel.origin.y);
+    let logo_top = f32::from(logo.origin.y);
+    let gap = logo_top - panel_top;
+    assert!(
+        gap >= 28.0,
+        "brand logo must sit below macOS traffic-light band (top gap inside panel {gap} < 28px)"
+    );
 }

@@ -307,8 +307,10 @@ fn open_main_window(
             window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
             titlebar: Some(gpui::TitlebarOptions {
                 title: Some(gpui::SharedString::from(tessari_chat_constants::APP_NAME)),
-                ..Default::default()
+                appears_transparent: true,
+                traffic_light_position: Some(gpui::point(gpui::px(14.0), gpui::px(13.0))),
             }),
+            window_background: gpui::WindowBackgroundAppearance::Blurred,
             ..Default::default()
         },
         |window, cx| {
