@@ -336,8 +336,8 @@ fn p1f_fork_button_is_compact_icon_with_tooltip_not_word(cx: &mut TestAppContext
     let w = f32::from(b.size.width);
     let h = f32::from(b.size.height);
     assert!(
-        (24.0..=30.0).contains(&w) && (w - h).abs() <= 1.5,
-        "fork button must be compact ~26x26 square icon target, got {w}x{h}"
+        (23.5..=24.5).contains(&w) && (w - h).abs() <= 0.5,
+        "fork button must be compact 24x24 square icon target, got {w}x{h}"
     );
 
     let src = include_str!("../root/stream/part1.rs");
@@ -367,11 +367,11 @@ fn p1f_fork_button_is_compact_icon_with_tooltip_not_word(cx: &mut TestAppContext
         .expect("shared message action icon button helper");
     let helper = &src[helper_start..];
     assert!(
-        helper.contains("ui_icon(icon_stem, 16.0")
+        helper.contains("ui_icon(icon_stem, 10.5")
             && helper.contains(".tooltip(")
-            && helper.contains(".w(px(26.0))")
-            && helper.contains(".h(px(26.0))"),
-        "shared action icon button helper must render 16px ui_icon in 26x26 box with tooltip"
+            && helper.contains(".w(px(24.0))")
+            && helper.contains(".h(px(24.0))"),
+        "shared action icon button helper must render 10.5px ui_icon in 24x24 box with tooltip"
     );
 }
 
@@ -1405,7 +1405,9 @@ fn p1f_footer_icons_uniform_svg_size_and_tooltips_on_copy_retry_fork(cx: &mut Te
             );
         }
 
-        // 3) Rendered button bounds (26x26 square) and inner SVG icon bounds (16x16).
+        // 3) Rendered button bounds (24x24 accessible target) and inner SVG icon bounds (10.67x10.67,
+        // 1.5x smaller than 16px per explicit user directive; GPUI half-pixel grid 10.5px), with tight grouping.
+        let mut row_boxes: Vec<(f32, f32, f32)> = Vec::with_capacity(specs.len());
         for (_kind, btn_sel, icon_sel, _tooltip_text) in &specs {
             let bb = vtc
                 .debug_bounds(Box::leak(btn_sel.clone().into_boxed_str()))
@@ -1413,9 +1415,14 @@ fn p1f_footer_icons_uniform_svg_size_and_tooltips_on_copy_retry_fork(cx: &mut Te
             let bw = f32::from(bb.size.width);
             let bh = f32::from(bb.size.height);
             assert!(
-                (bw - 26.0).abs() <= 0.5 && (bh - 26.0).abs() <= 0.5,
-                "{label} button {btn_sel} must be 26x26 icon target like Fork, got {bw}x{bh}"
+                (bw - 24.0).abs() <= 0.5 && (bh - 24.0).abs() <= 0.5,
+                "{label} button {btn_sel} must be 24x24 accessible icon target, got {bw}x{bh}"
             );
+            row_boxes.push((
+                f32::from(bb.origin.x),
+                f32::from(bb.origin.x) + bw,
+                f32::from(bb.origin.x) + bw / 2.0,
+            ));
             let ib = vtc
                 .debug_bounds(Box::leak(icon_sel.clone().into_boxed_str()))
                 .unwrap_or_else(|| {
@@ -1424,8 +1431,21 @@ fn p1f_footer_icons_uniform_svg_size_and_tooltips_on_copy_retry_fork(cx: &mut Te
             let iw = f32::from(ib.size.width);
             let ih = f32::from(ib.size.height);
             assert!(
-                (iw - 16.0).abs() <= 0.5 && (ih - 16.0).abs() <= 0.5,
-                "{label} icon {icon_sel} must be 16x16 SVG like fork icon, got {iw}x{ih}"
+                (iw - 10.5).abs() <= 0.01 && (ih - 10.5).abs() <= 0.01,
+                "{label} icon {icon_sel} must be 10.5x10.5 SVG (~1.5x smaller than 16px per user request), got {iw}x{ih}"
+            );
+        }
+        row_boxes.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for pair in row_boxes.windows(2) {
+            let gap = pair[1].0 - pair[0].1;
+            let pitch = pair[1].2 - pair[0].2;
+            assert!(
+                (1.0..=6.0).contains(&gap),
+                "{label} adjacent footer action buttons must have compact gap in 1..=6px (was 12px), got {gap}px"
+            );
+            assert!(
+                pitch < 32.0,
+                "{label} adjacent icon center pitch must be <32px (was 38px), got {pitch}px"
             );
         }
     }

@@ -134,7 +134,7 @@ impl RootView {
             let retry_id = gpui::SharedString::from(format!("retry-{message_id}"));
             let mut actions = h_flex()
                 .w_full()
-                .gap(px(theme.space_3))
+                .gap(px(4.0))
                 .items_center()
                 .children(
                     crate::copy_actions::copy_action_visible(message.role(), message.content())
@@ -469,8 +469,8 @@ impl RootView {
     }
 }
 
-/// Shared 26x26 monochrome outline icon button for message footer actions
-/// (identical box size, 16px SVG pack icon and hover tooltip on every action).
+/// Shared 24x24 monochrome outline icon button for message footer actions
+/// (identical box size, 10.5px SVG pack icon (~1.5x smaller than 16px) and hover tooltip on every action).
 fn msg_action_icon_button(
     id: gpui::SharedString,
     debug_sel: String,
@@ -488,8 +488,8 @@ fn msg_action_icon_button(
         .role(gpui::Role::Button)
         .aria_label(label)
         .cursor_pointer()
-        .w(px(26.0))
-        .h(px(26.0))
+        .w(px(24.0))
+        .h(px(24.0))
         .flex_none()
         .rounded(px(theme.radius_interactive))
         .flex()
@@ -498,7 +498,7 @@ fn msg_action_icon_button(
         .hover(move |s| s.bg(hover_bg))
         .active(|s| s.opacity(0.85))
         .child(
-            crate::views::glass::ui_icon(icon_stem, 16.0, t.text_secondary)
+            crate::views::glass::ui_icon(icon_stem, 10.5, t.text_secondary)
                 .debug_selector(move || icon_sel),
         )
         .tooltip(move |_, cx| {
