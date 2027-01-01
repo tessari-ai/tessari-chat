@@ -31,6 +31,23 @@ pub fn builtin_plugins() -> Vec<Arc<dyn FamilyPlugin>> {
     if let Ok(p) = crate::families::audio::chatterbox::plugin::ChatterboxFamilyPlugin::new() {
         plugins.push(Arc::new(p));
     }
+    #[cfg(feature = "audio")]
+    if let Ok(p) = crate::families::audio::sfx::SfxFamilyPlugin::new() {
+        plugins.push(Arc::new(p));
+    }
+    #[cfg(feature = "audio")]
+    {
+        use crate::families::audio::qwen3_tts::Qwen3FamilyPlugin;
+        if let Ok(p) = Qwen3FamilyPlugin::custom_voice() {
+            plugins.push(Arc::new(p));
+        }
+        if let Ok(p) = Qwen3FamilyPlugin::base() {
+            plugins.push(Arc::new(p));
+        }
+        if let Ok(p) = Qwen3FamilyPlugin::voice_design() {
+            plugins.push(Arc::new(p));
+        }
+    }
     plugins
 }
 

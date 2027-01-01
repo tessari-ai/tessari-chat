@@ -2,11 +2,16 @@
 
 use std::path::PathBuf;
 
-use crate::contract::{ModelDescriptor, ModelFileSpec, RuntimeCapabilities};
+use crate::contract::{
+    validate_files_for_slots, ModelDescriptor, ModelFileSpec, RuntimeCapabilities,
+};
 use crate::error::{Error, Result};
 use crate::registry::{FamilyPlugin, LoadContext, ModelInstance};
 
 use super::config::TtsModelType;
+use super::descriptor::{
+    qwen3_base_descriptor, qwen3_customvoice_descriptor, qwen3_voicedesign_descriptor,
+};
 use super::instance::Qwen3Instance;
 
 #[derive(Clone, Debug)]
@@ -17,19 +22,38 @@ pub struct Qwen3FamilyPlugin {
 
 impl Qwen3FamilyPlugin {
     pub fn custom_voice() -> Result<Self> {
-        Err(Error::validation("stub Qwen3FamilyPlugin::custom_voice"))
+        Ok(Self {
+            desc: qwen3_customvoice_descriptor()?,
+            variant: TtsModelType::CustomVoice,
+        })
     }
 
     pub fn base() -> Result<Self> {
-        Err(Error::validation("stub Qwen3FamilyPlugin::base"))
+        Ok(Self {
+            desc: qwen3_base_descriptor()?,
+            variant: TtsModelType::Base,
+        })
     }
 
     pub fn voice_design() -> Result<Self> {
-        Err(Error::validation("stub Qwen3FamilyPlugin::voice_design"))
+        Ok(Self {
+            desc: qwen3_voicedesign_descriptor()?,
+            variant: TtsModelType::VoiceDesign,
+        })
     }
 
-    pub fn model_paths_from_files(&self, _files: &[ModelFileSpec]) -> Result<Vec<PathBuf>> {
-        Ok(Vec::new())
+    /// Pure slot/format validation and path extraction — performs zero file I/O.
+    pub fn model_paths_from_files(&self, files: &[ModelFileSpec]) -> Result<Vec<PathBuf>> {
+        validate_files_for_slots(&self.desc.slots, files)?;
+        let paths: Vec<PathBuf> = files
+            .iter()
+            .filter(|f| f.slot_key == "model")
+            .map(|f| f.path.clone())
+            .collect();
+        if paths.is_empty() {
+            return Err(Error::validation("required Qwen3 model GGUF slot missing"));
+        }
+        Ok(paths)
     }
 }
 
@@ -38,17 +62,21 @@ impl FamilyPlugin for Qwen3FamilyPlugin {
         &self.desc
     }
 
-    fn load(&self, _files: &[ModelFileSpec], ctx: &LoadContext) -> Result<Box<dyn ModelInstance>> {
+    fn load(&self, files: &[ModelFileSpec], ctx: &LoadContext) -> Result<Box<dyn ModelInstance>> {
+        let paths = self.model_paths_from_files(files)?;
+        let gguf_path = paths
+            .first()
+            .cloned()
+            .ok_or_else(|| Error::validation("Qwen3 model path missing after slot validation"))?;
         let caps = RuntimeCapabilities {
             available_tasks: self.desc.tasks.clone(),
             max_batch: 1,
             supports_cancel: true,
         };
-        let path = PathBuf::from("model.gguf");
         Ok(Box::new(Qwen3Instance::new_lazy(
             self.desc.family_id.clone(),
             caps,
-            path,
+            gguf_path,
             self.variant,
             ctx.device.clone(),
         )))

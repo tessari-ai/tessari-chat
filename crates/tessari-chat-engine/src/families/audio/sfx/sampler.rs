@@ -1,5 +1,6 @@
 //! SFX duration-to-latent shape, padding mask and postprocess math.
 
+use candle_core::{Device, Tensor};
 use num_traits::ToPrimitive;
 
 use crate::error::{Error, Result};
@@ -143,6 +144,49 @@ pub fn postprocess_audio(
             ));
         }
         out.push(v.clamp(-1.0, 1.0));
+    }
+    Ok(out)
+}
+
+pub(crate) fn time_features_tensor(t: f32, width: usize, dev: &Device) -> Result<Tensor> {
+    let half = width / 2;
+    if half == 0 || !width.is_multiple_of(2) {
+        return Err(Error::validation(
+            "time feature width must be even positive",
+        ));
+    }
+    let ln_min = 0.5_f64.ln();
+    let ln_max = 10000.0_f64.ln();
+    let denom = (half - 1).max(1).to_f64().unwrap_or(1.0);
+    let mut freqs = Vec::with_capacity(half);
+    for i in 0..half {
+        let ramp = i.to_f64().unwrap_or(0.0) / denom;
+        freqs.push((ramp * (ln_max - ln_min) + ln_min).exp() * 2.0 * std::f64::consts::PI);
+    }
+    let mut vals = Vec::with_capacity(width);
+    for &f in &freqs {
+        vals.push((f * f64::from(t)).cos().to_f32().unwrap_or(0.0));
+    }
+    for &f in &freqs {
+        vals.push((f * f64::from(t)).sin().to_f32().unwrap_or(0.0));
+    }
+    Ok(Tensor::from_vec(vals, (1, width), dev)?)
+}
+
+pub(crate) fn interleave_planar(planar: &[f32], channels: usize) -> Result<Vec<f32>> {
+    if channels == 0 || !planar.len().is_multiple_of(channels) {
+        return Err(Error::validation("decoded channel sample count invalid"));
+    }
+    let frames = planar.len() / channels;
+    let mut out = Vec::with_capacity(planar.len());
+    for frame in 0..frames {
+        for ch in 0..channels {
+            let idx = ch
+                .checked_mul(frames)
+                .and_then(|v| v.checked_add(frame))
+                .ok_or_else(|| Error::validation("interleave index overflow"))?;
+            out.push(planar[idx]);
+        }
     }
     Ok(out)
 }

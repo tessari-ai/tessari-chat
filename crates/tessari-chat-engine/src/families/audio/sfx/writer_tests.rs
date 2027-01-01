@@ -59,7 +59,7 @@ fn atomic_writer_stereo_wav_sidecar_sha_and_typed_record() -> Res<()> {
         .samples::<f32>()
         .map(|s| s.map_err(|e| format!("wav read: {e}")))
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("{e}"))?;
+        .map_err(|e| e.to_string())?;
     assert_eq!(decoded.len(), samples.len());
     assert_eq!(decoded[1], -0.25);
 

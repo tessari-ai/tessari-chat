@@ -65,6 +65,24 @@ pub use units::{
     SfxSameNormWeights,
 };
 
+mod descriptor;
+mod engine;
+mod instance;
+mod pipeline;
+mod plugin;
+mod runner;
+mod sidecar;
+
+pub use self::descriptor::{sfx_descriptor, SFX_FAMILY_ID};
+pub use self::engine::{SfxBackend, SfxEngine};
+pub use self::instance::{sfx_request_from_job, SfxInstance};
+pub use self::pipeline::{run_sfx_phases, SfxPhaseHooks, SfxPhaseState};
+pub use self::plugin::SfxFamilyPlugin;
+pub use self::sidecar::{
+    write_sfx_outputs_atomic, SfxSidecarRecord, SFX_ATTRIBUTION, SFX_LICENSE_NAME,
+    SFX_LICENSE_NOTICE, SFX_LICENSE_URL,
+};
+
 #[cfg(test)]
 mod accounting_tests;
 #[cfg(test)]
@@ -97,21 +115,6 @@ mod strictness_tests;
 mod t5golden;
 #[cfg(test)]
 mod testkit;
-
-mod descriptor;
-mod instance;
-mod pipeline;
-mod plugin;
-mod sidecar;
-
-pub use self::descriptor::{sfx_descriptor, SFX_FAMILY_ID};
-pub use self::instance::{sfx_request_from_job, SfxInstance};
-pub use self::pipeline::{run_sfx_phases, SfxPhaseHooks, SfxPhaseState};
-pub use self::plugin::SfxFamilyPlugin;
-pub use self::sidecar::{
-    write_sfx_outputs_atomic, SfxSidecarRecord, SFX_ATTRIBUTION, SFX_LICENSE_NAME,
-    SFX_LICENSE_NOTICE, SFX_LICENSE_URL,
-};
 
 #[cfg(test)]
 mod glue_tests;

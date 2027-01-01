@@ -1,11 +1,13 @@
 //! Atomic stereo WAV and JSON sidecar writer for SFX outputs with attribution and licence notice.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use num_traits::ToPrimitive;
 use serde::{Deserialize, Serialize};
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::families::audio::chatterbox::AudioArtifact;
+use crate::families::audio::qwen3_tts::sha256_file_hex;
 
 pub const SFX_LICENSE_NAME: &str = "Stability AI Community License (stable-audio-community)";
 pub const SFX_LICENSE_URL: &str = "https://stability.ai/community-license";
@@ -59,27 +61,106 @@ impl Default for SfxSidecarRecord {
     }
 }
 
+/// Writes interleaved 32-bit float WAV and typed JSON sidecar atomically (validated before FS writes).
 pub fn write_sfx_outputs_atomic(
     output_dir: &Path,
-    _samples: &[f32],
+    samples: &[f32],
     sample_rate: u32,
     channels: u16,
     mut record: SfxSidecarRecord,
 ) -> Result<(AudioArtifact, SfxSidecarRecord)> {
+    let ch = usize::from(channels);
+    if sample_rate == 0 || channels == 0 {
+        return Err(Error::validation(
+            "WAV sample_rate and channels must be positive",
+        ));
+    }
+    if samples.is_empty() {
+        return Err(Error::validation("refusing to write empty WAV"));
+    }
+    if !samples.len().is_multiple_of(ch) {
+        return Err(Error::validation(
+            "sample count is not a whole number of frames",
+        ));
+    }
+    if !samples.iter().all(|s| s.is_finite()) {
+        return Err(Error::validation(
+            "refusing to write non-finite samples to WAV",
+        ));
+    }
+
+    std::fs::create_dir_all(output_dir)?;
     let id = uuid::Uuid::new_v4().simple().to_string();
-    let _ = id;
-    record.channels = channels;
-    record.sample_rate = sample_rate;
-    record.sha256_wav.clear();
-    let path: PathBuf = output_dir.join("stub.wav");
-    let sidecar_path = output_dir.join("stub.json");
+    let tmp_wav = output_dir.join(format!(".tmp_{id}.wav"));
+    let tmp_json = output_dir.join(format!(".tmp_{id}.json"));
+    let final_wav = output_dir.join(format!("{id}.wav"));
+    let final_json = output_dir.join(format!("{id}.json"));
+
+    let write_res = write_float_wav_tmp(&tmp_wav, samples, sample_rate, channels)
+        .and_then(|()| std::fs::rename(&tmp_wav, &final_wav).map_err(Error::from));
+    if let Err(e) = write_res {
+        let _ = std::fs::remove_file(&tmp_wav);
+        let _ = std::fs::remove_file(&final_wav);
+        return Err(e);
+    }
+
+    let commit_res = (|| -> Result<SfxSidecarRecord> {
+        let sha = sha256_file_hex(&final_wav)?;
+        record.channels = channels;
+        record.sample_rate = sample_rate;
+        record.synthetic_media = true;
+        record.sha256_wav = sha;
+        let json_bytes = serde_json::to_vec_pretty(&record)
+            .map_err(|e| Error::validation(format!("serialize SFX sidecar failed: {e}")))?;
+        std::fs::write(&tmp_json, &json_bytes)?;
+        std::fs::rename(&tmp_json, &final_json)?;
+        Ok(record)
+    })();
+
+    let committed_record = match commit_res {
+        Ok(rec) => rec,
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp_json);
+            let _ = std::fs::remove_file(&final_json);
+            let _ = std::fs::remove_file(&final_wav);
+            return Err(e);
+        }
+    };
+
+    let frames = samples.len() / ch;
+    let frames_f64 = frames.to_f64().unwrap_or(0.0);
     let art = AudioArtifact {
-        path,
+        path: final_wav,
         sample_rate,
         channels,
-        duration_sec: record.duration_sec,
-        sha256: String::new(),
-        sidecar_path,
+        duration_sec: frames_f64 / f64::from(sample_rate),
+        sha256: committed_record.sha256_wav.clone(),
+        sidecar_path: final_json,
     };
-    Ok((art, record))
+    Ok((art, committed_record))
+}
+
+fn write_float_wav_tmp(
+    tmp_path: &Path,
+    samples: &[f32],
+    sample_rate: u32,
+    channels: u16,
+) -> Result<()> {
+    let spec = hound::WavSpec {
+        channels,
+        sample_rate,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut writer = hound::WavWriter::create(tmp_path, spec)
+        .map_err(|e| Error::validation(format!("cannot create WAV temp file: {e}")))?;
+    for &s in samples {
+        writer
+            .write_sample(s)
+            .map_err(|e| Error::validation(format!("WAV sample write failed: {e}")))?;
+    }
+    writer
+        .finalize()
+        .map_err(|e| Error::validation(format!("WAV finalize failed: {e}")))?;
+    Ok(())
 }
