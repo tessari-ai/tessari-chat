@@ -13,6 +13,7 @@ use crate::app::Message;
 use crate::app_settings::LspDiagnosticsSettings;
 use crate::theme::Theme;
 
+use crate::views::chat_typography::settings_caption_px;
 use crate::views::settings::{caption, section_card};
 use crate::views::settings_plugins_widgets::plugin_button;
 use crate::views::RootView;
@@ -209,14 +210,14 @@ pub(crate) fn lsp_diagnostics_card(
                     div()
                         .id("lsp-diagnostics-status")
                         .debug_selector(|| "lsp-diagnostics-status".to_string())
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .text_color(t.text_secondary)
                         .child(if enabled { "Enabled" } else { "Disabled" }),
                 ),
         )
         .child(
             div()
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.text_primary)
                 .child("Trusted local folders (only files inside these folders are checked):"),
@@ -237,7 +238,7 @@ pub(crate) fn lsp_diagnostics_card(
                     div()
                         .flex_1()
                         .min_w(px(0.0))
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .text_color(t.text_primary)
                         .child(root.clone()),
                 )
@@ -271,7 +272,7 @@ pub(crate) fn lsp_diagnostics_card(
         )
         .child(
             div()
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.text_primary)
                 .child("Language servers - click Install to download/install into the app folder:"),
@@ -280,7 +281,7 @@ pub(crate) fn lsp_diagnostics_card(
             div()
                 .id("lsp-install-folder")
                 .debug_selector(|| "lsp-install-folder".to_string())
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .text_color(t.text_secondary)
                 .child(lsp_install_folder_line(&managed_root)),
         );
@@ -312,6 +313,7 @@ pub(crate) fn lsp_diagnostics_card(
 
         let mut row = v_flex()
             .w_full()
+            .py(px(6.0))
             .gap(px(theme.space_1))
             .child(
                 h_flex()
@@ -321,7 +323,7 @@ pub(crate) fn lsp_diagnostics_card(
                     .gap(px(theme.space_2))
                     .child(
                         div()
-                            .text_xs()
+                            .text_size(px(settings_caption_px()))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(t.text_primary)
                             .child(title),
@@ -344,7 +346,7 @@ pub(crate) fn lsp_diagnostics_card(
                 div()
                     .id(SharedString::from(note_id.clone()))
                     .debug_selector(move || note_id.clone())
-                    .text_xs()
+                    .text_size(px(settings_caption_px()))
                     .text_color(t.text_secondary)
                     .child(note_text.clone()),
             );

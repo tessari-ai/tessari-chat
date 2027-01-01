@@ -10,6 +10,7 @@ use crate::plugin_state::PluginsTab;
 use crate::theme::Theme;
 use crate::views::RootView;
 
+use super::chat_typography::settings_caption_px;
 use super::settings::{caption, section_card};
 use super::settings_plugins_actions::PluginActionRequest;
 use super::settings_plugins_widgets::{plugin_button, plugin_input};
@@ -65,11 +66,22 @@ pub(crate) fn plugins_screen(
                 .justify_between()
                 .gap(px(theme.space_3))
                 .child(
-                    div()
-                        .text_sm()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(t.text_primary)
-                        .child(status_label),
+                    v_flex()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .gap(px(3.0))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(t.text_primary)
+                                .child(status_label),
+                        )
+                        .child(caption(
+                            "Declarative and trusted-command hooks run only for enabled plugins."
+                                .to_string(),
+                            theme,
+                        )),
                 )
                 .child(
                     super::switch_controls::ios_switch(
@@ -95,10 +107,11 @@ pub(crate) fn plugins_screen(
                 .rounded(px(theme.radius_interactive))
                 .border_1()
                 .border_color(t.error)
+                .bg(t.surface_overlay)
                 .p_3()
                 .text_sm()
                 .font_weight(FontWeight::BOLD)
-                .text_color(t.error)
+                .text_color(t.text_primary)
                 .child(format!("Error: {err}")),
         );
     }
@@ -107,7 +120,7 @@ pub(crate) fn plugins_screen(
             div()
                 .id("plugins-notice")
                 .debug_selector(|| "plugins-notice".to_string())
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .text_color(t.text_secondary)
                 .child(note.clone()),
         );
@@ -240,7 +253,7 @@ fn marketplaces_tab(_this: &RootView, theme: &Theme, cx: &mut Context<RootView>)
                             "market-unsupported-{midx}-{eidx}"
                         )))
                         .debug_selector(move || format!("market-unsupported-{midx}-{eidx}"))
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .font_weight(FontWeight::BOLD)
                         .text_color(t.text_secondary)
                         .child(format!(

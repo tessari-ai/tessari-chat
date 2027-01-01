@@ -10,6 +10,8 @@ use gpui_component::{h_flex, v_flex};
 use crate::ssh_state::{SshManualForm, ADD_HOST_BUTTON, EMPTY_HELPER, EMPTY_TITLE};
 use crate::theme::Theme;
 
+use super::chat_typography::settings_caption_px;
+use super::glass::{field_style, glass_card_style, ui_button_style, ButtonSize, ButtonVariant};
 use super::RootView;
 
 /// Text input entities for the manual Add host form and remote directory picker.
@@ -76,7 +78,16 @@ pub(crate) fn small_button(
     cx: &mut Context<RootView>,
     on_click: impl Fn(&mut RootView, &mut Context<RootView>) + 'static,
 ) -> impl IntoElement {
-    let t = theme.colors;
+    let st = ui_button_style(
+        if primary {
+            ButtonVariant::Primary
+        } else {
+            ButtonVariant::Secondary
+        },
+        ButtonSize::Sm,
+        false,
+        theme,
+    );
     div()
         .id(SharedString::from(dom_id))
         .debug_selector(move || selector.clone())
@@ -84,25 +95,27 @@ pub(crate) fn small_button(
         .aria_label(label.clone())
         .cursor_pointer()
         .flex_none()
-        .px_2p5()
-        .py_1()
-        .rounded(px(theme.radius_interactive))
-        .bg(if primary {
-            t.surface_hover
-        } else {
-            t.surface_base
-        })
+        .h(px(st.height))
+        .px(px(st.pad_x))
+        .rounded(px(st.radius))
+        .flex()
+        .items_center()
+        .justify_center()
+        .whitespace_nowrap()
+        .bg(st.bg)
         .border_1()
-        .border_color(t.border)
+        .border_color(st.rim)
+        .hover(|s| s.opacity(0.92))
+        .active(|s| s.opacity(0.85))
         .child(
             div()
-                .text_xs()
-                .font_weight(if primary {
+                .text_size(px(settings_caption_px()))
+                .font_weight(if st.bold {
                     FontWeight::BOLD
                 } else {
-                    FontWeight::NORMAL
+                    FontWeight::MEDIUM
                 })
-                .text_color(t.text_primary)
+                .text_color(st.text)
                 .child(label),
         )
         .on_click(cx.listener(move |this, _ev, _window, cx| {
@@ -126,22 +139,32 @@ pub(crate) fn labeled_input(
         .gap(px(2.0))
         .child(
             div()
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.text_primary)
                 .child(label.to_string()),
         )
-        .child(
+        .child({
+            let fs = field_style(theme, false);
             div()
                 .id(SharedString::from(dom_id))
                 .debug_selector(move || sel.clone())
                 .w_full()
+                .min_h(px(36.0))
+                .flex()
+                .items_center()
+                .px_2()
+                .rounded(px(fs.radius))
+                .border_1()
+                .border_color(fs.rim)
+                .bg(fs.bg)
                 .child(
                     Input::new(entity)
                         .appearance(false)
+                        .w_full()
                         .text_color(t.text_primary),
-                ),
-        )
+                )
+        })
 }
 
 /// Renders the Settings `SSH` page (`SSH hosts` or `Add host` flow).
@@ -165,6 +188,7 @@ pub(crate) fn ssh_screen(
     }
 
     let t = theme.colors;
+    let cs = glass_card_style(theme, true);
     let header = h_flex()
         .w_full()
         .items_center()
@@ -198,7 +222,13 @@ pub(crate) fn ssh_screen(
             div()
                 .id("ssh-general-error")
                 .w_full()
-                .text_xs()
+                .rounded(px(theme.radius_interactive))
+                .border_1()
+                .border_color(t.error)
+                .bg(t.surface_overlay)
+                .px_3()
+                .py_2()
+                .text_size(px(settings_caption_px()))
                 .text_color(t.text_primary)
                 .child(format!("Error: {err}")),
         );
@@ -211,10 +241,10 @@ pub(crate) fn ssh_screen(
                 .debug_selector(|| "ssh-empty-card".to_string())
                 .w_full()
                 .gap(px(theme.space_2))
-                .rounded(px(theme.radius_card))
+                .rounded(px(cs.radius))
                 .border_1()
-                .border_color(t.border)
-                .bg(t.surface_raised)
+                .border_color(cs.rim)
+                .bg(cs.bg)
                 .p_4()
                 .child(
                     div()
@@ -231,7 +261,7 @@ pub(crate) fn ssh_screen(
                         .id("ssh-empty-helper")
                         .debug_selector(|| "ssh-empty-helper".to_string())
                         .w_full()
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .text_color(t.text_secondary)
                         .child(EMPTY_HELPER),
                 ),
@@ -248,10 +278,10 @@ pub(crate) fn ssh_screen(
                 .debug_selector(move || card_sel.clone())
                 .w_full()
                 .gap(px(theme.space_2))
-                .rounded(px(theme.radius_card))
+                .rounded(px(cs.radius))
                 .border_1()
-                .border_color(t.border)
-                .bg(t.surface_raised)
+                .border_color(cs.rim)
+                .bg(cs.bg)
                 .p_3()
                 .child(
                     h_flex()
@@ -269,9 +299,16 @@ pub(crate) fn ssh_screen(
                                         .text_color(t.text_primary)
                                         .child(host.name.clone()),
                                 )
-                                .child(div().text_xs().text_color(t.text_secondary).child(
-                                    format!("{}  port {}", host.ssh_destination(), host.port),
-                                )),
+                                .child(
+                                    div()
+                                        .text_size(px(settings_caption_px()))
+                                        .text_color(t.text_secondary)
+                                        .child(format!(
+                                            "{}  port {}",
+                                            host.ssh_destination(),
+                                            host.port
+                                        )),
+                                ),
                         )
                         .child(
                             h_flex()
@@ -307,47 +344,50 @@ pub(crate) fn ssh_screen(
                         .id(SharedString::from(format!("ssh-status-dom-{hid}")))
                         .debug_selector(move || status_sel.clone())
                         .w_full()
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(t.text_secondary)
                         .child(status),
                 );
 
             if confirm_open {
-                card =
-                    card.child(
-                        v_flex()
-                            .w_full()
-                            .gap(px(theme.space_2))
-                            .child(div().w_full().text_xs().text_color(t.text_primary).child(
-                                format!(
+                card = card.child(
+                    v_flex()
+                        .w_full()
+                        .gap(px(theme.space_2))
+                        .child(
+                            div()
+                                .w_full()
+                                .text_size(px(settings_caption_px()))
+                                .text_color(t.text_primary)
+                                .child(format!(
                                 "Delete '{}' from host registry? Remote files are never touched.",
                                 host.name
-                            ),
-                            ))
-                            .child(
-                                h_flex()
-                                    .gap(px(theme.space_2))
-                                    .child(small_button(
-                                        format!("ssh-confirm-dom-{hid}"),
-                                        format!("ssh-confirm-delete-{hid}"),
-                                        "Delete host".to_string(),
-                                        true,
-                                        theme,
-                                        cx,
-                                        |this, cx| this.ssh_confirm_delete(cx),
-                                    ))
-                                    .child(small_button(
-                                        format!("ssh-cancel-del-dom-{hid}"),
-                                        format!("ssh-cancel-delete-{hid}"),
-                                        "Cancel".to_string(),
-                                        false,
-                                        theme,
-                                        cx,
-                                        |this, cx| this.ssh_cancel_delete(cx),
-                                    )),
-                            ),
-                    );
+                            )),
+                        )
+                        .child(
+                            h_flex()
+                                .gap(px(theme.space_2))
+                                .child(small_button(
+                                    format!("ssh-confirm-dom-{hid}"),
+                                    format!("ssh-confirm-delete-{hid}"),
+                                    "Delete host".to_string(),
+                                    true,
+                                    theme,
+                                    cx,
+                                    |this, cx| this.ssh_confirm_delete(cx),
+                                ))
+                                .child(small_button(
+                                    format!("ssh-cancel-del-dom-{hid}"),
+                                    format!("ssh-cancel-delete-{hid}"),
+                                    "Cancel".to_string(),
+                                    false,
+                                    theme,
+                                    cx,
+                                    |this, cx| this.ssh_cancel_delete(cx),
+                                )),
+                        ),
+                );
             }
             body = body.child(card);
         }

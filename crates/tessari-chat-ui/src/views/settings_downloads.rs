@@ -4,7 +4,6 @@ use gpui::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     Styled,
 };
-use gpui_component::button::Button;
 use gpui_component::{h_flex, v_flex};
 
 use crate::app::{DeleteSubject, Message};
@@ -13,6 +12,9 @@ use crate::model_packs::pending::find_engine_pack_by_download_key;
 use crate::model_tabs::format_byte_size;
 use crate::theme::Theme;
 
+use super::chat_typography::settings_caption_px;
+use super::glass::ButtonVariant;
+use super::settings_rows::{settings_action_button, SettingsActionSpec};
 use super::RootView;
 
 pub(crate) fn downloads_screen(
@@ -62,14 +64,19 @@ pub(crate) fn downloads_screen(
                                 .text_color(t.text_primary)
                                 .child(format!("{} · {}", dl.file_name, dl.engine)),
                         )
-                        .child(div().text_xs().text_color(t.text_secondary).child(format!(
-                                "{} · {} of {}",
-                                status_text,
-                                format_byte_size(dl.downloaded),
-                                dl.total
-                                    .map(format_byte_size)
-                                    .unwrap_or_else(|| "unknown".to_string())
-                            ))),
+                        .child(
+                            div()
+                                .text_size(px(settings_caption_px()))
+                                .text_color(t.text_secondary)
+                                .child(format!(
+                                    "{} · {} of {}",
+                                    status_text,
+                                    format_byte_size(dl.downloaded),
+                                    dl.total
+                                        .map(format_byte_size)
+                                        .unwrap_or_else(|| "unknown".to_string())
+                                )),
+                        ),
                 )
                 .child(
                     div()
@@ -79,38 +86,39 @@ pub(crate) fn downloads_screen(
                         .gap(px(theme.space_2))
                         .children(if can_resume {
                             let rkey = key.clone();
-                            Some(
-                                Button::new(SharedString::from(format!(
-                                    "settings-dl-resume-btn-{idx}"
-                                )))
-                                .label("Resume")
-                                .accessibility_label("Resume download")
-                                .debug_selector(move || format!("settings-download-resume-{idx}"))
-                                .flex_none()
-                                .on_click(cx.listener(
-                                    move |this, _e, _w, cx| {
-                                        this.resume_pack_download_by_key(&rkey, cx);
-                                    },
-                                )),
-                            )
+                            Some(settings_action_button(
+                                SettingsActionSpec {
+                                    id: format!("settings-dl-resume-btn-{idx}").into(),
+                                    selector: format!("settings-download-resume-{idx}").into(),
+                                    label: "Resume".into(),
+                                    variant: ButtonVariant::Secondary,
+                                    enabled: true,
+                                },
+                                theme,
+                                cx,
+                                move |this, cx| {
+                                    this.resume_pack_download_by_key(&rkey, cx);
+                                },
+                            ))
                         } else {
                             None
                         })
                         .children(if !dl.done {
-                            Some(
-                                Button::new(SharedString::from(format!(
-                                    "settings-dl-cancel-btn-{idx}"
-                                )))
-                                .label("Cancel")
-                                .accessibility_label("Cancel download")
-                                .debug_selector(move || format!("settings-download-cancel-{idx}"))
-                                .flex_none()
-                                .on_click(cx.listener(
-                                    move |this, _e, _w, cx| {
-                                        this.cancel_download(&cancel_key, cx);
-                                    },
-                                )),
-                            )
+                            let cancel_key_c = cancel_key.clone();
+                            Some(settings_action_button(
+                                SettingsActionSpec {
+                                    id: format!("settings-dl-cancel-btn-{idx}").into(),
+                                    selector: format!("settings-download-cancel-{idx}").into(),
+                                    label: "Cancel".into(),
+                                    variant: ButtonVariant::Secondary,
+                                    enabled: true,
+                                },
+                                theme,
+                                cx,
+                                move |this, cx| {
+                                    this.cancel_download(&cancel_key_c, cx);
+                                },
+                            ))
                         } else {
                             None
                         }),
@@ -128,7 +136,7 @@ pub(crate) fn downloads_screen(
             .debug_selector(|| "settings-downloads-active".to_string())
             .child(
                 div()
-                    .text_xs()
+                    .text_size(px(settings_caption_px()))
                     .text_color(t.text_secondary)
                     .child("Active and recently finished downloads. Use the ↓ badge in the top bar to open the downloads popup."),
             )
@@ -176,9 +184,9 @@ pub(crate) fn downloads_screen(
                 .gap(px(theme.space_3))
                 .rounded(px(theme.radius_interactive))
                 .border_1()
-                .border_color(t.border)
+                .border_color(t.hairline_rim)
                 .px_3()
-                .py_2()
+                .py(px(10.0))
                 .child(
                     v_flex()
                         .flex_1()
@@ -201,7 +209,7 @@ pub(crate) fn downloads_screen(
                                 .overflow_hidden()
                                 .text_ellipsis()
                                 .whitespace_nowrap()
-                                .text_xs()
+                                .text_size(px(settings_caption_px()))
                                 .text_color(t.text_secondary)
                                 .child(line2),
                         )
@@ -211,28 +219,30 @@ pub(crate) fn downloads_screen(
                                 .overflow_hidden()
                                 .text_ellipsis()
                                 .whitespace_nowrap()
-                                .text_xs()
+                                .text_size(px(settings_caption_px()))
                                 .text_color(t.text_secondary)
                                 .child(line3),
                         ),
                 )
-                .child(
-                    div().flex_none().child(
-                        Button::new(SharedString::from(format!("history-del-btn-{del_id}")))
-                            .label("Delete")
-                            .accessibility_label("Delete download history entry")
-                            .debug_selector(move || del_sel.clone())
-                            .flex_none()
-                            .on_click(cx.listener(move |this, _e, _w, cx| {
-                                this.dispatch(
-                                    Message::ConfirmDelete(DeleteSubject::DownloadHistory(
-                                        subject_id.clone(),
-                                    )),
-                                    cx,
-                                );
-                            })),
-                    ),
-                )
+                .child(div().flex_none().child(settings_action_button(
+                    SettingsActionSpec {
+                        id: format!("history-del-btn-{del_id}").into(),
+                        selector: del_sel.clone().into(),
+                        label: "Delete".into(),
+                        variant: ButtonVariant::Secondary,
+                        enabled: true,
+                    },
+                    theme,
+                    cx,
+                    move |this, cx| {
+                        this.dispatch(
+                            Message::ConfirmDelete(DeleteSubject::DownloadHistory(
+                                subject_id.clone(),
+                            )),
+                            cx,
+                        );
+                    },
+                )))
                 .into_any_element()
         })
         .collect();

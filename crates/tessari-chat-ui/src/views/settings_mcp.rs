@@ -1,12 +1,10 @@
 //! Settings -> MCP management screen (list, cards, JSON import, form mount).
 
 use gpui::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    div, px, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled,
 };
-use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::Textarea;
-use gpui_component::Disableable;
 use gpui_component::{h_flex, v_flex};
 use tessari_chat_types::McpAuthMode;
 
@@ -16,33 +14,24 @@ use crate::mcp_state::{
 };
 use crate::theme::Theme;
 
+use super::chat_typography::settings_caption_px;
+use super::glass::{field_style, ButtonVariant};
+use super::settings::section_card;
 use super::settings_mcp_form::mcp_form_card;
+use super::settings_rows::{settings_action_button, SettingsActionSpec};
 use super::RootView;
 
 fn card(theme: &Theme, title: &str) -> gpui::Div {
-    v_flex()
-        .w_full()
+    section_card(title, theme)
         .min_w(px(0.0))
         .gap(px(theme.space_3))
-        .rounded(px(theme.radius_card))
-        .border_1()
-        .border_color(theme.colors.border)
-        .bg(theme.colors.surface_raised)
-        .p_4()
-        .child(
-            div()
-                .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.colors.text_primary)
-                .child(title.to_string()),
-        )
 }
 
 fn caption(text: String, theme: &Theme) -> gpui::Div {
     div()
         .w_full()
         .min_w(px(0.0))
-        .text_xs()
+        .text_size(px(settings_caption_px()))
         .text_color(theme.colors.text_secondary)
         .child(text)
 }
@@ -72,7 +61,7 @@ fn server_card(
                 .debug_selector(|| format!("mcp-row-{}", row.id.clone()))
                 .w_full()
                 .min_w(px(0.0))
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .text_color(theme.colors.text_secondary)
                 .child(format!(
                     "id: {} | transport: {}",
@@ -123,7 +112,7 @@ fn server_card(
                 .debug_selector(|| format!("mcp-auth-hint-{}", row.id))
                 .w_full()
                 .min_w(px(0.0))
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .text_color(theme.colors.text_secondary)
                 .child("Authorization needed or rejected (401/403): click Sign in (OAuth) below for OAuth servers, or Edit to update API key / header values.".to_string()),
         );
@@ -132,19 +121,24 @@ fn server_card(
     let mut actions = h_flex()
         .w_full()
         .min_w(px(0.0))
+        .flex_wrap()
         .gap(px(theme.space_2))
         .items_center()
-        .child(
-            Button::new(SharedString::from(format!("mcp-test-{}", row.id)))
-                .label("Test")
-                .disabled(this.state.mcp.busy)
-                .on_click({
-                    let id = id.clone();
-                    cx.listener(move |this, _e, _w, cx| {
-                        this.test_mcp(McpTestTarget::Id(id.clone()), cx);
-                    })
-                }),
-        )
+        .child(settings_action_button(
+            SettingsActionSpec {
+                id: format!("mcp-test-{}", row.id).into(),
+                selector: format!("mcp-test-{}", row.id).into(),
+                label: "Test".into(),
+                variant: ButtonVariant::Secondary,
+                enabled: !this.state.mcp.busy,
+            },
+            theme,
+            cx,
+            {
+                let id_t = id.clone();
+                move |this, cx| this.test_mcp(McpTestTarget::Id(id_t.clone()), cx)
+            },
+        ))
         .child(
             crate::views::switch_controls::ios_switch(
                 format!("mcp-toggle-{}", row.id),
@@ -163,43 +157,58 @@ fn server_card(
                 })
             }),
         )
-        .child(
-            Button::new(SharedString::from(format!("mcp-edit-{}", row.id)))
-                .label("Edit")
-                .on_click({
-                    let r = row.clone();
-                    cx.listener(move |this, _e, _w, cx| {
-                        this.dispatch(
-                            Message::McpPage(McpPageMsg::EditStarted(Box::new(r.clone()))),
-                            cx,
-                        );
-                    })
-                }),
-        )
-        .child(
-            Button::new(SharedString::from(format!("mcp-delete-{}", row.id)))
-                .label("Delete")
-                .disabled(this.state.mcp.busy)
-                .on_click({
-                    let id = row.id.clone();
-                    cx.listener(move |this, _e, _w, cx| {
-                        this.request_mcp_delete(id.clone(), cx);
-                    })
-                }),
-        );
+        .child(settings_action_button(
+            SettingsActionSpec {
+                id: format!("mcp-edit-{}", row.id).into(),
+                selector: format!("mcp-edit-{}", row.id).into(),
+                label: "Edit".into(),
+                variant: ButtonVariant::Secondary,
+                enabled: true,
+            },
+            theme,
+            cx,
+            {
+                let r_edit = row.clone();
+                move |this, cx| {
+                    this.dispatch(
+                        Message::McpPage(McpPageMsg::EditStarted(Box::new(r_edit.clone()))),
+                        cx,
+                    );
+                }
+            },
+        ))
+        .child(settings_action_button(
+            SettingsActionSpec {
+                id: format!("mcp-delete-{}", row.id).into(),
+                selector: format!("mcp-delete-{}", row.id).into(),
+                label: "Delete".into(),
+                variant: ButtonVariant::Secondary,
+                enabled: !this.state.mcp.busy,
+            },
+            theme,
+            cx,
+            {
+                let id_d = row.id.clone();
+                move |this, cx| this.request_mcp_delete(id_d.clone(), cx)
+            },
+        ));
 
     if row.auth_mode == McpAuthMode::OAuth {
-        actions = actions.child(
-            Button::new(SharedString::from(format!("mcp-oauth-{}", row.id)))
-                .label("Sign in (OAuth)")
-                .disabled(this.state.mcp.busy)
-                .on_click({
-                    let id = row.id.clone();
-                    cx.listener(move |this, _e, _w, cx| {
-                        this.sign_in_mcp_oauth(id.clone(), cx);
-                    })
-                }),
-        );
+        actions = actions.child(settings_action_button(
+            SettingsActionSpec {
+                id: format!("mcp-oauth-{}", row.id).into(),
+                selector: format!("mcp-oauth-{}", row.id).into(),
+                label: "Sign in (OAuth)".into(),
+                variant: ButtonVariant::Secondary,
+                enabled: !this.state.mcp.busy,
+            },
+            theme,
+            cx,
+            {
+                let id_o = row.id.clone();
+                move |this, cx| this.sign_in_mcp_oauth(id_o.clone(), cx)
+            },
+        ));
     }
     c = c.child(actions);
 
@@ -215,29 +224,37 @@ fn server_card(
                     div()
                         .flex_1()
                         .min_w(px(0.0))
-                        .text_xs()
+                        .text_size(px(settings_caption_px()))
                         .text_color(theme.colors.text_primary)
                         .child(format!(
                             "Confirm delete? Server '{}' and its saved config will be removed.",
                             row.name
                         )),
                 )
-                .child(
-                    Button::new("mcp-delete-confirm-btn")
-                        .label("Confirm")
-                        .disabled(this.state.mcp.busy)
-                        .on_click(cx.listener(|this, _e, _w, cx| {
-                            this.confirm_mcp_delete(cx);
-                        })),
-                )
-                .child(
-                    Button::new("mcp-delete-cancel-btn")
-                        .ghost()
-                        .label("Cancel")
-                        .on_click(cx.listener(|this, _e, _w, cx| {
-                            this.cancel_mcp_delete(cx);
-                        })),
-                ),
+                .child(settings_action_button(
+                    SettingsActionSpec {
+                        id: "mcp-delete-confirm-btn".into(),
+                        selector: "mcp-delete-confirm-btn".into(),
+                        label: "Confirm".into(),
+                        variant: ButtonVariant::Primary,
+                        enabled: !this.state.mcp.busy,
+                    },
+                    theme,
+                    cx,
+                    |this, cx| this.confirm_mcp_delete(cx),
+                ))
+                .child(settings_action_button(
+                    SettingsActionSpec {
+                        id: "mcp-delete-cancel-btn".into(),
+                        selector: "mcp-delete-cancel-btn".into(),
+                        label: "Cancel".into(),
+                        variant: ButtonVariant::Secondary,
+                        enabled: true,
+                    },
+                    theme,
+                    cx,
+                    |this, cx| this.cancel_mcp_delete(cx),
+                )),
         );
     }
     c = c.child(super::settings_mcp_tools_panel::mcp_tools_section(
@@ -285,22 +302,32 @@ fn mcp_servers_panel(
                 .child(
                     h_flex()
                         .w_full()
+                        .flex_wrap()
                         .gap(px(theme.space_2))
-                        .child(
-                            Button::new("mcp-add-server-btn")
-                                .label("Add server")
-                                .on_click(cx.listener(|this, _e, _w, cx| {
-                                    this.dispatch(Message::McpPage(McpPageMsg::AddNew), cx);
-                                })),
-                        )
-                        .child(
-                            Button::new("mcp-healthcheck-all-btn")
-                                .label(if busy { "Testing..." } else { "Healthcheck all" })
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _e, _w, cx| {
-                                    this.test_mcp(McpTestTarget::All, cx);
-                                })),
-                        ),
+                        .child(settings_action_button(
+                            SettingsActionSpec {
+                                id: "mcp-add-server-btn".into(),
+                                selector: "mcp-add-server-btn".into(),
+                                label: "Add server".into(),
+                                variant: ButtonVariant::Primary,
+                                enabled: true,
+                            },
+                            theme,
+                            cx,
+                            |this, cx| this.dispatch(Message::McpPage(McpPageMsg::AddNew), cx),
+                        ))
+                        .child(settings_action_button(
+                            SettingsActionSpec {
+                                id: "mcp-healthcheck-all-btn".into(),
+                                selector: "mcp-healthcheck-all-btn".into(),
+                                label: (if busy { "Testing..." } else { "Healthcheck all" }).into(),
+                                variant: ButtonVariant::Secondary,
+                                enabled: !busy,
+                            },
+                            theme,
+                            cx,
+                            |this, cx| this.test_mcp(McpTestTarget::All, cx),
+                        )),
                 ),
         );
 
@@ -310,8 +337,14 @@ fn mcp_servers_panel(
                 .id("mcp-page-error")
                 .w_full()
                 .min_w(px(0.0))
-                .text_xs()
-                .text_color(theme.colors.error)
+                .rounded(px(theme.radius_interactive))
+                .border_1()
+                .border_color(theme.colors.error)
+                .bg(theme.colors.surface_overlay)
+                .px_3()
+                .py_2()
+                .text_size(px(settings_caption_px()))
+                .text_color(theme.colors.text_primary)
                 .child(format!("! {err}")),
         );
     }
@@ -350,8 +383,8 @@ fn mcp_servers_panel(
                     .w_full()
                     .rounded(px(theme.radius_interactive))
                     .border_1()
-                    .border_color(theme.colors.border)
-                    .bg(theme.colors.surface_base)
+                    .border_color(field_style(theme, false).rim)
+                    .bg(field_style(theme, false).bg)
                     .p_2()
                     .child(
                         Textarea::new(&this.mcp_inputs.import_json)
@@ -360,14 +393,18 @@ fn mcp_servers_panel(
                             .h(px(120.0)),
                     ),
             )
-            .child(
-                Button::new("mcp-import-json-btn")
-                    .label(if busy { "Importing..." } else { "Import JSON" })
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _e, _w, cx| {
-                        this.import_mcp_json_text(cx);
-                    })),
-            ),
+            .child(settings_action_button(
+                SettingsActionSpec {
+                    id: "mcp-import-json-btn".into(),
+                    selector: "mcp-import-json-btn".into(),
+                    label: (if busy { "Importing..." } else { "Import JSON" }).into(),
+                    variant: ButtonVariant::Secondary,
+                    enabled: !busy,
+                },
+                theme,
+                cx,
+                |this, cx| this.import_mcp_json_text(cx),
+            )),
     );
 
     if let Some(err) = &this.state.mcp.import_error {
@@ -379,11 +416,12 @@ fn mcp_servers_panel(
                 .min_w(px(0.0))
                 .rounded(px(theme.radius_interactive))
                 .border_1()
-                .border_color(theme.colors.border)
-                .bg(theme.colors.surface_raised)
-                .p_3()
-                .text_xs()
-                .text_color(theme.colors.error)
+                .border_color(theme.colors.error)
+                .bg(theme.colors.surface_overlay)
+                .px_3()
+                .py_2()
+                .text_size(px(settings_caption_px()))
+                .text_color(theme.colors.text_primary)
                 .child(format!("! {err}")),
         );
     }

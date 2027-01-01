@@ -9,6 +9,7 @@ use crate::plugin_state::PluginItem;
 use crate::theme::Theme;
 use crate::views::RootView;
 
+use super::chat_typography::settings_caption_px;
 use super::settings::{caption, section_card};
 use super::settings_plugins_actions::PluginActionRequest;
 use super::settings_plugins_widgets::plugin_button;
@@ -92,7 +93,7 @@ fn plugin_card(
                     .border_color(t.accent)
                     .px_2()
                     .py_0p5()
-                    .text_xs()
+                    .text_size(px(settings_caption_px()))
                     .text_color(t.text_primary)
                     .child(format!("Plugin: {}", item.name)),
             )
@@ -119,7 +120,7 @@ fn plugin_card(
         div()
             .id(SharedString::from(format!("plugin-counts-{idx}")))
             .debug_selector(move || format!("plugin-counts-{idx}"))
-            .text_xs()
+            .text_size(px(settings_caption_px()))
             .text_color(t.text_secondary)
             .child(format!(
                 "Skills: {}, Commands: {}, MCP: {}, Declarative hooks: {}, Command hooks: {}",
@@ -134,7 +135,7 @@ fn plugin_card(
     .child(
         div()
             .id(SharedString::from(format!("plugin-trust-status-{idx}")))
-            .text_xs()
+            .text_size(px(settings_caption_px()))
             .text_color(t.text_secondary)
             .child(if item.trust_command_hooks {
                 "External command hooks trust: On (scripts can run)"
@@ -272,7 +273,7 @@ fn plugin_card(
     if let Some(err) = &item.last_error {
         card = card.child(
             div()
-                .text_xs()
+                .text_size(px(settings_caption_px()))
                 .text_color(t.error)
                 .child(format!("Plugin load error: {err}")),
         );

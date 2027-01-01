@@ -4,5 +4,6 @@ mod close_appearance;
 mod opencode_audit;
 mod p1f_ux;
 mod queue_and_restart;
+mod settings_screens;
 mod sidebar_buttons;
 mod sidebar_p1e;

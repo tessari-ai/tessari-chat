@@ -1,9 +1,7 @@
 //! Settings -> Models screen for viewing, setting and resetting the models folder.
 
 use gpui::{div, px, Context, FontWeight, InteractiveElement, ParentElement, Styled};
-use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::Input;
-use gpui_component::Disableable;
 use gpui_component::{h_flex, v_flex};
 use tessari_chat_constants::models_dir::{
     default_models_data_root, models_root, validate_models_dir_input,
@@ -11,6 +9,10 @@ use tessari_chat_constants::models_dir::{
 
 use crate::theme::Theme;
 
+use super::chat_typography::settings_caption_px;
+use super::glass::ButtonVariant;
+use super::settings::{caption, section_card};
+use super::settings_rows::{settings_action_button, settings_input_frame, SettingsActionSpec};
 use super::RootView;
 
 pub(crate) fn models_dir_status_line(setting: &str) -> String {
@@ -105,40 +107,22 @@ pub(super) fn models_dir_screen(
     let status_line = models_dir_status_line(&this.state.app_settings.models_dir);
     let busy = this.models_dir_busy;
 
-    let mut card = v_flex()
-        .w_full()
-        .min_w(px(0.0))
-        .gap(px(theme.space_3))
-        .rounded(px(theme.radius_card))
-        .border_1()
-        .border_color(theme.colors.border)
-        .bg(theme.colors.surface_raised)
-        .p_4()
-        .child(
-            div()
-                .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.colors.text_primary)
-                .child("Models download folder".to_string()),
-        )
-        .child(
-            div()
-                .w_full()
-                .min_w(px(0.0))
-                .text_xs()
-                .text_color(theme.colors.text_secondary)
-                .child(
-                    "Sets where new models are downloaded and which Tessari models folder the Library scans. Database, skills and engines stay in the app data folder. Existing model files are never moved automatically. Downloads already in progress finish in the folder they started in. Other sources (Strata run-configs, LM Studio, Ollama) are unaffected."
-                        .to_string(),
-                ),
-        )
+    let busy_str = busy;
+    let mut card = section_card("Models download folder", theme).min_w(px(0.0)).child(
+        caption(
+            "Sets where new models are downloaded and which Tessari models folder the Library scans. Database, skills and engines stay in the app data folder. Existing model files are never moved automatically. Downloads already in progress finish in the folder they started in. Other sources (Strata run-configs, LM Studio, Ollama) are unaffected.",
+            theme,
+        ),
+    );
+    card = card
         .child(
             div()
                 .id("models-dir-current")
                 .debug_selector(|| "models-dir-current".to_string())
                 .w_full()
                 .min_w(px(0.0))
-                .text_sm()
+                .text_size(px(14.0))
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(theme.colors.text_primary)
                 .child(status_line),
         )
@@ -146,74 +130,73 @@ pub(super) fn models_dir_screen(
             v_flex()
                 .w_full()
                 .min_w(px(0.0))
-                .gap(px(theme.space_1))
+                .gap(px(theme.space_2))
                 .child(
                     div()
-                        .text_xs()
+                        .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.colors.text_primary)
-                        .child("Models folder path (absolute; leave empty for default)".to_string()),
+                        .child("Models folder path (absolute; leave empty for default)"),
                 )
-                .child(
-                    div()
-                        .id("models-dir-input")
-                        .debug_selector(|| "models-dir-input".to_string())
+                .child(settings_input_frame(
+                    "models-dir-input",
+                    "models-dir-input",
+                    theme,
+                    Input::new(&this.models_dir_input)
+                        .appearance(false)
                         .w_full()
-                        .child(
-                            Input::new(&this.models_dir_input)
-                                .appearance(false)
-                                .text_color(theme.colors.text_primary),
-                        ),
-                ),
+                        .text_color(theme.colors.text_primary),
+                )),
         )
         .child(
             h_flex()
                 .w_full()
                 .min_w(px(0.0))
+                .flex_wrap()
                 .items_center()
                 .gap(px(theme.space_2))
-                .child(
-                    div()
-                        .id("models-dir-choose")
-                        .debug_selector(|| "models-dir-choose".to_string())
-                        .child(
-                            Button::new("models-dir-choose-btn")
-                                .label("Choose folder...")
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _e, _w, cx| {
-                                    this.choose_models_dir_folder(cx);
-                                })),
-                        ),
-                )
-                .child(
-                    div()
-                        .id("models-dir-save")
-                        .debug_selector(|| "models-dir-save".to_string())
-                        .child(
-                            Button::new("models-dir-save-btn")
-                                .label("Save folder")
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _e, _w, cx| {
-                                    let raw = this.models_dir_input.read(cx).value().to_string();
-                                    this.apply_models_dir_text(raw, cx);
-                                })),
-                        ),
-                )
-                .child(
-                    div()
-                        .id("models-dir-reset")
-                        .debug_selector(|| "models-dir-reset".to_string())
-                        .child(
-                            Button::new("models-dir-reset-btn")
-                                .ghost()
-                                .label("Reset to default")
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _e, _w, cx| {
-                                    this.models_dir_pending_input = Some(String::new());
-                                    this.apply_models_dir_text(String::new(), cx);
-                                })),
-                        ),
-                ),
+                .child(settings_action_button(
+                    SettingsActionSpec {
+                        id: "models-dir-choose".into(),
+                        selector: "models-dir-choose".into(),
+                        label: "Choose folder...".into(),
+                        variant: ButtonVariant::Secondary,
+                        enabled: !busy_str,
+                    },
+                    theme,
+                    cx,
+                    |this, cx| this.choose_models_dir_folder(cx),
+                ))
+                .child(settings_action_button(
+                    SettingsActionSpec {
+                        id: "models-dir-save".into(),
+                        selector: "models-dir-save".into(),
+                        label: "Save folder".into(),
+                        variant: ButtonVariant::Primary,
+                        enabled: !busy_str,
+                    },
+                    theme,
+                    cx,
+                    |this, cx| {
+                        let raw = this.models_dir_input.read(cx).value().to_string();
+                        this.apply_models_dir_text(raw, cx);
+                    },
+                ))
+                .child(settings_action_button(
+                    SettingsActionSpec {
+                        id: "models-dir-reset".into(),
+                        selector: "models-dir-reset".into(),
+                        label: "Reset to default".into(),
+                        variant: ButtonVariant::Secondary,
+                        enabled: !busy_str,
+                    },
+                    theme,
+                    cx,
+                    |this, cx| {
+                        this.models_dir_pending_input = Some(String::new());
+                        this.apply_models_dir_text(String::new(), cx);
+                    },
+                )),
         );
 
     if let Some(err) = &this.models_dir_error {
@@ -223,8 +206,14 @@ pub(super) fn models_dir_screen(
                 .debug_selector(|| "models-dir-error".to_string())
                 .w_full()
                 .min_w(px(0.0))
-                .text_xs()
-                .text_color(theme.colors.error)
+                .rounded(px(theme.radius_interactive))
+                .border_1()
+                .border_color(theme.colors.error)
+                .bg(theme.colors.surface_overlay)
+                .px_3()
+                .py_2()
+                .text_size(px(settings_caption_px()))
+                .text_color(theme.colors.text_primary)
                 .child(format!("! {err}")),
         );
     }

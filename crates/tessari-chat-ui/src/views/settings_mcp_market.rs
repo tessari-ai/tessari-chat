@@ -17,6 +17,7 @@ use crate::mcp_market::{
 };
 use crate::mcp_state::McpPageMsg;
 use crate::theme::Theme;
+use crate::views::chat_typography::settings_caption_px;
 
 use super::server_view::input_box;
 use super::RootView;
@@ -35,18 +36,20 @@ fn caption(text: String, theme: &Theme) -> gpui::Div {
     div()
         .w_full()
         .min_w(px(0.0))
-        .text_xs()
+        .text_size(px(settings_caption_px()))
         .text_color(theme.colors.text_secondary)
         .child(text)
 }
 
 fn field_wrap(theme: &Theme, input: impl IntoElement) -> gpui::Div {
+    let fs = crate::views::glass::field_style(theme, false);
     div()
         .w_full()
-        .rounded(px(theme.radius_interactive))
+        .min_w(px(0.0))
+        .rounded(px(fs.radius))
         .border_1()
-        .border_color(theme.colors.border)
-        .bg(theme.colors.surface_base)
+        .border_color(fs.rim)
+        .bg(fs.bg)
         .px_2()
         .py_1()
         .child(input)

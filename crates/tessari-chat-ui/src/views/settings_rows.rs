@@ -212,3 +212,86 @@ pub(crate) fn chip_cluster(children: Vec<Stateful<Div>>, theme: &Theme) -> gpui:
         .children(children)
         .into_any_element()
 }
+
+/// Typed spec for a unified settings action button (`R-009`).
+pub(crate) struct SettingsActionSpec {
+    pub id: SharedString,
+    pub selector: SharedString,
+    pub label: SharedString,
+    pub variant: ButtonVariant,
+    pub enabled: bool,
+}
+
+/// Unified settings action button built on `ui_button_style` tokens (30px Sm height, 13px caption font,
+/// visible focus/aria name, hover and press feedback, explicit disabled state).
+pub(crate) fn settings_action_button(
+    spec: SettingsActionSpec,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+    action: impl Fn(&mut RootView, &mut Context<RootView>) + 'static,
+) -> Stateful<Div> {
+    let st = ui_button_style(spec.variant, ButtonSize::Sm, false, theme);
+    let sel = spec.selector.to_string();
+    let label = spec.label.clone();
+    let mut btn = div()
+        .id(spec.id.clone())
+        .debug_selector(move || sel.clone())
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .flex_none()
+        .h(px(st.height))
+        .px(px(st.pad_x))
+        .rounded(px(st.radius))
+        .flex()
+        .items_center()
+        .justify_center()
+        .whitespace_nowrap()
+        .text_size(px(settings_caption_px()))
+        .font_weight(if st.bold {
+            FontWeight::BOLD
+        } else {
+            FontWeight::MEDIUM
+        })
+        .border_1()
+        .border_color(st.rim)
+        .bg(st.bg)
+        .text_color(st.text)
+        .child(label)
+        .opacity(if spec.enabled { 1.0 } else { 0.5 });
+    if spec.enabled {
+        btn = btn
+            .cursor_pointer()
+            .hover(|s| s.opacity(0.92))
+            .active(|s| s.opacity(0.85))
+            .on_click(cx.listener(move |this, _event, _window, cx| {
+                cx.stop_propagation();
+                action(this, cx);
+            }));
+    }
+    btn
+}
+
+/// Shared input frame using `field_style` rim/background/radius so text inputs match Appearance fields.
+pub(crate) fn settings_input_frame(
+    dom_id: &str,
+    selector: &str,
+    theme: &Theme,
+    child: impl IntoElement,
+) -> Stateful<Div> {
+    let fs = crate::views::glass::field_style(theme, false);
+    let sel = selector.to_string();
+    div()
+        .id(SharedString::from(dom_id.to_string()))
+        .debug_selector(move || sel.clone())
+        .w_full()
+        .min_w(px(0.0))
+        .min_h(px(36.0))
+        .flex()
+        .items_center()
+        .px_2()
+        .rounded(px(fs.radius))
+        .border_1()
+        .border_color(fs.rim)
+        .bg(fs.bg)
+        .child(child)
+}
