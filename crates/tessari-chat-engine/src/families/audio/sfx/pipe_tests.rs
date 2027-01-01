@@ -1,4 +1,4 @@
-//! Cluster SFX-G phase orchestration seam and atomic WAV/sidecar writer tests.
+//! Cluster SFX-G phase orchestration seam and staged-rename WAV/sidecar writer tests.
 
 use std::path::{Path, PathBuf};
 

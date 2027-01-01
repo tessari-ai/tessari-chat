@@ -1,4 +1,4 @@
-//! Cluster SFX-G atomic WAV and sidecar writer tests.
+//! Cluster SFX-G staged-rename WAV and sidecar writer tests.
 
 use crate::error::Error;
 use crate::families::audio::qwen3_tts::{sha256_bytes_hex, sha256_file_hex};

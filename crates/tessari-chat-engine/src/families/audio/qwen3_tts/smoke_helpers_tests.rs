@@ -188,7 +188,7 @@ pub(super) fn run_and_record(
     Ok((samples, sc))
 }
 
-pub(super) fn real_cancel_checks(
+pub(super) fn smoke_cancel_guard_checks(
     eng: &mut Qwen3TtsEngine,
     base_req: &Qwen3TtsRequest,
     root: &Path,

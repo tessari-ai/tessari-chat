@@ -50,7 +50,7 @@ pub trait SfxPhaseHooks {
         cfg: &StableAudioConfig,
         state: &mut SfxPhaseState,
     ) -> Result<()>;
-    /// Writes validated waveform and sidecar files atomically to disk.
+    /// Writes validated waveform and sidecar files to disk via staged temp files and rename commit.
     fn write(
         &mut self,
         req: &SfxRequest,

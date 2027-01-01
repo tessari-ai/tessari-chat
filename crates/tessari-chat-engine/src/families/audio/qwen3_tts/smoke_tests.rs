@@ -83,8 +83,8 @@ fn smoke_qwen3_tokenizer_matches_python_goldens(
 fn smoke_qwen3_tts_customvoice_vivian() -> std::result::Result<(), Box<dyn std::error::Error>> {
     use super::pipeline::{Qwen3TtsEngine, Qwen3TtsPaths, Qwen3TtsRequest};
     use super::smoke_helpers_tests::{
-        model_info_for, overlap_max_abs_diff, pearson, prepare_smokes_dir, real_cancel_checks,
-        run_and_record, spec_json, verified_gguf_entry, write_metrics,
+        model_info_for, overlap_max_abs_diff, pearson, prepare_smokes_dir, run_and_record,
+        smoke_cancel_guard_checks, spec_json, verified_gguf_entry, write_metrics,
     };
     use super::{SamplingParams, TtsModelType};
     use crate::job::SeedSpec;
@@ -231,7 +231,7 @@ fn smoke_qwen3_tts_customvoice_vivian() -> std::result::Result<(), Box<dyn std::
         return Err("seed=43 control waveform did not differ from seed=42".into());
     }
 
-    let (cancel_pre_ok, cancel_mid_ok) = real_cancel_checks(&mut eng, &en_req, &smokes)?;
+    let (cancel_pre_ok, cancel_mid_ok) = smoke_cancel_guard_checks(&mut eng, &en_req, &smokes)?;
     write_metrics(
         &smokes.join("smoke_customvoice_metrics.json"),
         &serde_json::json!({

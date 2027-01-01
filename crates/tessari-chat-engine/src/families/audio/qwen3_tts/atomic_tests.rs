@@ -1,4 +1,4 @@
-//! Unit tests for atomic WAV and JSON sidecar pair writer.
+//! Unit tests for staged-rename WAV and JSON sidecar pair writer.
 
 use std::fs;
 

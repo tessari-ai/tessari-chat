@@ -1,4 +1,4 @@
-//! Qwen3-TTS typed provenance sidecar and atomic WAV/JSON commit writer.
+//! Qwen3-TTS typed provenance sidecar and staged-rename WAV/JSON commit writer.
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};

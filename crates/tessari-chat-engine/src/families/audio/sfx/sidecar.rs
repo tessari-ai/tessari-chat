@@ -1,4 +1,4 @@
-//! Atomic stereo WAV and JSON sidecar writer for SFX outputs with attribution and licence notice.
+//! Staged-rename stereo WAV and JSON sidecar writer for SFX outputs with attribution and licence notice.
 
 use std::path::Path;
 
@@ -84,7 +84,7 @@ impl Default for SfxSidecarRecord {
     }
 }
 
-/// Writes interleaved 32-bit float WAV and typed JSON sidecar atomically (validated before FS writes).
+/// Writes interleaved 32-bit float WAV and typed JSON sidecar via staged temp files and single rename (validated before FS writes).
 pub fn write_sfx_outputs_atomic(
     output_dir: &Path,
     samples: &[f32],

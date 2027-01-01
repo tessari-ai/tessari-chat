@@ -16,7 +16,7 @@ fn is_val<T: std::fmt::Debug>(r: crate::error::Result<T>) -> bool {
     matches!(r, Err(Error::Validation { .. }))
 }
 
-fn real_cfg() -> Res<StableAudioConfig> {
+fn sa_smoke_test_cfg() -> Res<StableAudioConfig> {
     Ok(StableAudioConfig::from_json_bytes(include_bytes!(
         "fixtures/model_config.json"
     ))?)
@@ -87,7 +87,7 @@ fn duration_sfx_params_bounds_and_default_five_seconds() -> Res<()> {
 
 #[test]
 fn duration_config_real_model_and_t5_exact_dims() -> Res<()> {
-    let c = real_cfg()?;
+    let c = sa_smoke_test_cfg()?;
     c.validate()?;
     assert_eq!(c.sample_size, 5292032);
     assert_eq!(c.sample_rate, 44100);
@@ -137,7 +137,7 @@ fn duration_config_real_model_and_t5_exact_dims() -> Res<()> {
 
 #[test]
 fn duration_config_shift_defaults_logsnr_and_full_override() -> Res<()> {
-    let c = real_cfg()?;
+    let c = sa_smoke_test_cfg()?;
     assert_eq!(c.distribution_shift_type, "logsnr");
     assert!((c.distribution_shift_base_shift - 0.5).abs() < 1e-6);
     assert!((c.distribution_shift_max_shift - 1.15).abs() < 1e-6);
@@ -168,7 +168,7 @@ fn duration_config_shift_defaults_logsnr_and_full_override() -> Res<()> {
 
 #[test]
 fn duration_plan_latent_shape_exact_literals_and_monotonic() -> Res<()> {
-    let c = real_cfg()?;
+    let c = sa_smoke_test_cfg()?;
     let p5 = plan_latent_shape(&c, 5.0, 6.0)?;
     assert_eq!(p5.latent_tokens, 120);
     assert_eq!(p5.audio_sample_size, 491520);
@@ -201,7 +201,7 @@ fn duration_plan_latent_shape_exact_literals_and_monotonic() -> Res<()> {
 
 #[test]
 fn duration_clamps_above_max_and_rejects_nonpositive_or_nan() -> Res<()> {
-    let c = real_cfg()?;
+    let c = sa_smoke_test_cfg()?;
     let max_s = c.max_seconds();
     assert!(max_s > 120.0 && max_s < 120.01);
     let req = SfxRequest {
@@ -228,7 +228,7 @@ fn duration_clamps_above_max_and_rejects_nonpositive_or_nan() -> Res<()> {
 
 #[test]
 fn duration_postprocess_truncates_exact_and_never_pads() -> Res<()> {
-    let c = real_cfg()?;
+    let c = sa_smoke_test_cfg()?;
     let p5 = plan_latent_shape(&c, 5.0, 6.0)?;
     let p10 = plan_latent_shape(&c, 10.0, 6.0)?;
     let buf_frames = p10.audio_sample_size;

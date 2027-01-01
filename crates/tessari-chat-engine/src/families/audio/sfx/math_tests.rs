@@ -28,7 +28,7 @@ fn close_vec(a: &[f32], expected: &[f32], tol: f32) -> bool {
     a.len() == expected.len() && a.iter().zip(expected).all(|(&x, &e)| close(x, e, tol))
 }
 
-fn real_cfg() -> Res<StableAudioConfig> {
+fn sa_smoke_test_cfg() -> Res<StableAudioConfig> {
     Ok(StableAudioConfig::from_json_bytes(include_bytes!(
         "fixtures/model_config.json"
     ))?)
@@ -69,7 +69,7 @@ fn shift_logsnr_timestep_matches_python_goldens_and_endpoints() -> Res<()> {
 
 #[test]
 fn shift_full_timestep_default_override_sine_and_dispatch() -> Res<()> {
-    let cfg = real_cfg()?;
+    let cfg = sa_smoke_test_cfg()?;
     assert!(close64(
         shifted_full_timestep(&cfg, 0.5, 200),
         0.6224593312,
@@ -125,7 +125,7 @@ fn shift_full_timestep_default_override_sine_and_dispatch() -> Res<()> {
 
 #[test]
 fn make_schedule_contract_and_validation() -> Res<()> {
-    let cfg = real_cfg()?;
+    let cfg = sa_smoke_test_cfg()?;
     let s = make_schedule(&cfg, 8, 118)?;
     assert_eq!(s.len(), 9);
     assert_eq!(s[0], 1.0);
