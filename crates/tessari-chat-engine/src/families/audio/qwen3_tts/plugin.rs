@@ -15,12 +15,14 @@ use super::descriptor::{
 use super::instance::Qwen3Instance;
 
 #[derive(Clone, Debug)]
+/// `FamilyPlugin` adapter for one Qwen3-TTS preset variant.
 pub struct Qwen3FamilyPlugin {
     pub(crate) desc: ModelDescriptor,
     pub(crate) variant: TtsModelType,
 }
 
 impl Qwen3FamilyPlugin {
+    /// Constructs the CustomVoice family plugin with a validated descriptor.
     pub fn custom_voice() -> Result<Self> {
         Ok(Self {
             desc: qwen3_customvoice_descriptor()?,
@@ -28,6 +30,7 @@ impl Qwen3FamilyPlugin {
         })
     }
 
+    /// Constructs the Base family plugin with a validated descriptor.
     pub fn base() -> Result<Self> {
         Ok(Self {
             desc: qwen3_base_descriptor()?,
@@ -35,6 +38,7 @@ impl Qwen3FamilyPlugin {
         })
     }
 
+    /// Constructs the VoiceDesign family plugin with a validated descriptor.
     pub fn voice_design() -> Result<Self> {
         Ok(Self {
             desc: qwen3_voicedesign_descriptor()?,

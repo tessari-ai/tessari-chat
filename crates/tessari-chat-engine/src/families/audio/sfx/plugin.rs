@@ -11,11 +11,13 @@ use crate::registry::{FamilyPlugin, LoadContext, ModelInstance};
 use super::instance::SfxInstance;
 
 #[derive(Clone, Debug)]
+/// `FamilyPlugin` adapter exposing the SFX catalog descriptor and lazy loader.
 pub struct SfxFamilyPlugin {
     pub(crate) desc: ModelDescriptor,
 }
 
 impl SfxFamilyPlugin {
+    /// Constructs a validated plugin handle without reading model weights.
     pub fn new() -> Result<Self> {
         let desc = super::descriptor::sfx_descriptor()?;
         Ok(Self { desc })

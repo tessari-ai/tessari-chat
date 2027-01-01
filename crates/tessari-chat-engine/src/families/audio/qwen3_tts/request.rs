@@ -11,19 +11,33 @@ use super::prompts::TextConditioningMode;
 use super::sampling::SamplingParams;
 
 #[derive(Clone, Debug, PartialEq)]
+/// Typed Qwen3-TTS synthesis request with variant-specific validation.
 pub struct Qwen3TtsRequest {
+    /// Input text to synthesize into speech.
     pub text: String,
+    /// Language hint or canonical code (`"auto"` for automatic detection).
     pub language: String,
+    /// Optional preset speaker identifier for CustomVoice.
     pub speaker: Option<String>,
+    /// Optional natural-language style instruction.
     pub instruct: Option<String>,
+    /// Optional reference audio path for voice cloning.
     pub voice_ref: Option<PathBuf>,
+    /// Reserved reference transcript field (ICL mode is refused).
     pub reference_text: Option<String>,
+    /// True to clone timbre from speaker embedding without transcript.
     pub x_vector_only_mode: bool,
+    /// Text conditioning strategy for the talker.
     pub text_conditioning_mode: TextConditioningMode,
+    /// Explicit user consent flag required for reference voice cloning.
     pub consent_confirmed: bool,
+    /// Seed policy used to draw initial noise deterministically.
     pub seed: SeedSpec,
+    /// Main talker token sampling parameters.
     pub sampling: SamplingParams,
+    /// Sub-talker code predictor sampling parameters.
     pub sub_sampling: SamplingParams,
+    /// Maximum number of codec frames to generate.
     pub max_new_tokens: usize,
 }
 
@@ -66,6 +80,7 @@ fn unsupported(feature: &str) -> Error {
 }
 
 impl Qwen3TtsRequest {
+    /// Validates request fields and capabilities for the given TTS variant.
     pub fn validate_for_variant(&self, variant: TtsModelType) -> Result<()> {
         if self.text.trim().is_empty() {
             return Err(Error::validation("text must be non-empty"));

@@ -8,6 +8,7 @@ use crate::error::Result;
 
 use super::sidecar::{SFX_ATTRIBUTION, SFX_LICENSE_NAME, SFX_LICENSE_NOTICE};
 
+/// Canonical family identifier string for the native SFX family.
 pub const SFX_FAMILY_ID: &str = "stable-audio-sfx";
 
 const HF_REPO: &str = "audio-cpp/audio.cpp-gguf";
@@ -44,6 +45,7 @@ fn text_control(key: &str, label: &str, max_len: u32, multiline: bool) -> Contro
     }
 }
 
+/// Builds and validates the catalog descriptor for the native SFX family.
 pub fn sfx_descriptor() -> Result<ModelDescriptor> {
     let tasks = vec![TaskKind::SoundEffect];
     let (slots, rules) = gguf_model_slots_and_rules(&tasks);

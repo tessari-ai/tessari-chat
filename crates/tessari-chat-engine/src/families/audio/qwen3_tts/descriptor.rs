@@ -10,12 +10,16 @@ use crate::error::Result;
 use super::condition::canonical_speaker;
 use super::config::{TtsModelType, SPEAKERS};
 
+/// Canonical family identifier for Qwen3-TTS CustomVoice.
 pub const QWEN3_CUSTOMVOICE_FAMILY_ID: &str = "qwen3-tts-customvoice";
+/// Canonical family identifier for Qwen3-TTS Base.
 pub const QWEN3_BASE_FAMILY_ID: &str = "qwen3-tts-base";
+/// Canonical family identifier for Qwen3-TTS VoiceDesign.
 pub const QWEN3_VD_FAMILY_ID: &str = "qwen3-tts-voicedesign";
 
 const HF_REPO: &str = "audio-cpp/audio.cpp-gguf";
 
+/// Normalizes a speaker label to its canonical lowercase preset name, refusing unknown voices.
 pub fn normalize_speaker(raw: &str) -> Result<String> {
     canonical_speaker(raw)
 }
@@ -273,14 +277,17 @@ fn build_qwen3_descriptor(variant: TtsModelType) -> Result<ModelDescriptor> {
     Ok(desc)
 }
 
+/// Builds and validates the CustomVoice preset descriptor (TextToSpeech only, no reference audio).
 pub fn qwen3_customvoice_descriptor() -> Result<ModelDescriptor> {
     build_qwen3_descriptor(TtsModelType::CustomVoice)
 }
 
+/// Builds and validates the Base descriptor (TextToSpeech and consent-gated VoiceClone with reference audio).
 pub fn qwen3_base_descriptor() -> Result<ModelDescriptor> {
     build_qwen3_descriptor(TtsModelType::Base)
 }
 
+/// Builds and validates the VoiceDesign descriptor (instruct text synthesis without clone or preset speaker).
 pub fn qwen3_voicedesign_descriptor() -> Result<ModelDescriptor> {
     build_qwen3_descriptor(TtsModelType::VoiceDesign)
 }

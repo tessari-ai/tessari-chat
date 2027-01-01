@@ -9,30 +9,53 @@ use crate::error::{Error, Result};
 use crate::families::audio::chatterbox::AudioArtifact;
 use crate::families::audio::qwen3_tts::sha256_file_hex;
 
+/// Full display name of the SFX weights license.
 pub const SFX_LICENSE_NAME: &str = "Stability AI Community License (stable-audio-community)";
+/// Public URL of the SFX weights license terms.
 pub const SFX_LICENSE_URL: &str = "https://stability.ai/community-license";
+/// Required attribution line for SFX outputs.
 pub const SFX_ATTRIBUTION: &str = "Stability AI — Stable Audio 3 Small SFX";
+/// Commercial revenue threshold notice included in descriptions and sidecars.
 pub const SFX_LICENSE_NOTICE: &str = "Free for research, non-commercial use and commercial use by entities with annual revenue less than US $1,000,000; entities with annual revenue of US $1,000,000 or more require a separate Stability AI Enterprise License.";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Typed JSON sidecar metadata written alongside every SFX WAV file.
 pub struct SfxSidecarRecord {
+    /// Audio sample rate in hertz.
     pub sample_rate: u32,
+    /// Number of interleaved audio channels.
     pub channels: u16,
+    /// Duration in seconds for this record or request (always explicit).
     pub duration_sec: f64,
+    /// Original requested duration in seconds before clamping.
     pub requested_duration_sec: f64,
+    /// Text prompt describing the content to synthesize.
     pub prompt: String,
+    /// Optional negative prompt describing features to avoid.
     pub negative_prompt: Option<String>,
+    /// Number of denoising solver steps.
     pub steps: u32,
+    /// Guidance scale applied to velocity predictions.
     pub guidance_scale: f32,
+    /// Adaptive projected guidance strength factor.
     pub apg_scale: f32,
+    /// Seed policy used to draw initial noise deterministically.
     pub seed: u64,
+    /// Model identifier recorded in the output sidecar.
     pub model: String,
+    /// Model author attribution string.
     pub attribution: String,
+    /// Human-readable license name.
     pub licence: String,
+    /// License reference URL.
     pub licence_url: String,
+    /// License revenue threshold notice text.
     pub licence_notice: String,
+    /// True marker indicating synthetically generated audio.
     pub synthetic_media: bool,
+    /// Lowercase hex SHA-256 digest of the committed WAV file bytes.
     pub sha256_wav: String,
+    /// Generator implementation identifier.
     pub generator: String,
 }
 

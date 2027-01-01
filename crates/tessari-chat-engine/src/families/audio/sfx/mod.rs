@@ -125,6 +125,8 @@ mod testkit;
 #[cfg(test)]
 mod glue_tests;
 #[cfg(test)]
+mod handoff_tests;
+#[cfg(test)]
 mod jobs_tests;
 #[cfg(test)]
 mod pipe_tests;

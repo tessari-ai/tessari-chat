@@ -24,6 +24,7 @@ use super::pipeline::{Qwen3TtsEngine, Qwen3TtsModelInfo, Qwen3TtsPaths};
 use super::request::Qwen3TtsRequest;
 use super::sidecar::sha256_file_hex;
 
+/// Lazy `ModelInstance` handle for Qwen3-TTS jobs backed by `Qwen3TtsEngine`.
 pub struct Qwen3Instance {
     pub(crate) id: FamilyId,
     pub(crate) caps: RuntimeCapabilities,
@@ -36,6 +37,7 @@ pub struct Qwen3Instance {
 }
 
 impl Qwen3Instance {
+    /// Constructs an unloaded lazy instance handle that touches weights only after preflight validation succeeds.
     pub fn new_lazy(
         id: FamilyId,
         caps: RuntimeCapabilities,
@@ -55,6 +57,7 @@ impl Qwen3Instance {
         }
     }
 
+    /// Sets the directory into which generated WAV and sidecar files are committed.
     pub fn set_output_dir(&mut self, dir: PathBuf) {
         self.output_dir = dir.clone();
         if let Some(eng) = self.engine.as_mut() {
@@ -62,6 +65,7 @@ impl Qwen3Instance {
         }
     }
 
+    /// Returns true while no model weights have been loaded into memory.
     pub fn engine_not_loaded(&self) -> bool {
         self.engine.is_none()
     }
@@ -75,6 +79,7 @@ impl Qwen3Instance {
     }
 }
 
+/// Maps and validates a text speech `JobRequest` into a `Qwen3TtsRequest` (refuses clone tasks and non-Speech payloads).
 pub fn qwen3_request_from_job(job: &JobRequest) -> Result<Qwen3TtsRequest> {
     if !matches!(job.task, TaskKind::TextToSpeech | TaskKind::VoiceDesign) {
         return Err(Error::validation(format!(

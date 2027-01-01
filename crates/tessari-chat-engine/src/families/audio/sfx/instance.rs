@@ -17,6 +17,7 @@ use crate::registry::ModelInstance;
 use super::engine::SfxEngine;
 use super::request::SfxRequest;
 
+/// Lazy `ModelInstance` handle for SFX jobs with fast preflight refusal and cached engine.
 pub struct SfxInstance {
     pub(crate) id: FamilyId,
     pub(crate) caps: RuntimeCapabilities,
@@ -29,6 +30,7 @@ pub struct SfxInstance {
 }
 
 impl SfxInstance {
+    /// Constructs an unloaded lazy instance handle that touches weights only after preflight validation succeeds.
     pub fn new_lazy(
         id: FamilyId,
         caps: RuntimeCapabilities,
@@ -47,6 +49,7 @@ impl SfxInstance {
         }
     }
 
+    /// Sets the directory into which generated WAV and sidecar files are committed.
     pub fn set_output_dir(&mut self, dir: PathBuf) {
         self.output_dir = dir.clone();
         if let Some(eng) = self.engine.as_mut() {
@@ -54,11 +57,13 @@ impl SfxInstance {
         }
     }
 
+    /// Returns true while no model weights have been loaded into memory.
     pub fn engine_not_loaded(&self) -> bool {
         self.engine.is_none() && !self.loaded
     }
 }
 
+/// Maps and validates a `JobRequest` with an `Sfx` payload into a typed `SfxRequest`.
 pub fn sfx_request_from_job(job: &JobRequest) -> Result<SfxRequest> {
     match &job.payload {
         JobPayload::Sfx(params) => {

@@ -19,6 +19,7 @@ use super::runner::SfxPhaseRunner;
 
 /// Backend trait for sound-effect synthesis from typed requests.
 pub trait SfxBackend {
+    /// Runs native synthesis for a validated request with cancellation and progress reporting, returning the written WAV artifact.
     fn generate(
         &mut self,
         req: &SfxRequest,
@@ -27,6 +28,7 @@ pub trait SfxBackend {
     ) -> Result<AudioArtifact>;
 }
 
+/// Lazy native SFX synthesis engine executing phase-separated GGUF inference.
 pub struct SfxEngine {
     model_gguf: PathBuf,
     output_dir: PathBuf,
@@ -52,22 +54,27 @@ impl SfxEngine {
         })
     }
 
+    /// Returns the validated catalog `ModelDescriptor` for this engine family.
     pub fn model_descriptor() -> Result<ModelDescriptor> {
         sfx_descriptor()
     }
 
+    /// Sets the directory into which generated WAV and sidecar files are committed.
     pub fn set_output_dir(&mut self, dir: PathBuf) {
         self.output_dir = dir;
     }
 
+    /// Returns the last tracked resident weight footprint in bytes (0 before first load).
     pub fn resident_bytes(&self) -> u64 {
         self.last_resident_bytes
     }
 
+    /// Returns the path to the GGUF weight file backing this engine.
     pub fn model_gguf(&self) -> &std::path::Path {
         &self.model_gguf
     }
 
+    /// Runs native synthesis for a validated request with cancellation and progress reporting, returning the written WAV artifact.
     pub fn generate(
         &mut self,
         req: &SfxRequest,
