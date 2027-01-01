@@ -7,7 +7,9 @@ use gpui::{Rgba, TestAppContext, VisualTestContext};
 use super::super::test_store::{self, FakeStore};
 use super::super::{ChatStore, RootView};
 use crate::app::{Message, NavSection, SettingsScreen};
-use crate::theme::glass::{alpha_over, panel_alpha, rim_alpha, wcag_contrast, GlassTokens};
+use crate::theme::glass::{
+    alpha_over, panel_alpha, panel_alpha_for, rim_alpha, rim_alpha_for, wcag_contrast, GlassTokens,
+};
 use crate::theme::{AccentPreset, CodeFontPreset, FontFamilyPreset, Theme, ThemePalette};
 
 fn assert_hsla_close(actual: gpui::Hsla, expected: gpui::Hsla, tol: f32, what: &str) {
@@ -118,6 +120,8 @@ fn glass_transparency_alpha_curves_monotonic_bounded_and_rim_inverse() {
         prev_rim = ra;
 
         for palette in [ThemePalette::GlassDark, ThemePalette::GlassLight] {
+            let expected_pa = panel_alpha_for(palette, *p);
+            let expected_ra = rim_alpha_for(palette, *p);
             let g = GlassTokens::for_params(palette, AccentPreset::LiquidBlue, *p);
             for (name, c) in [
                 ("panel", g.panel),
@@ -135,12 +139,12 @@ fn glass_transparency_alpha_curves_monotonic_bounded_and_rim_inverse() {
                 );
             }
             assert!(
-                (rgba_alpha(g.panel) - pa).abs() < 1e-6,
-                "panel fill alpha must equal panel_alpha(p)"
+                (rgba_alpha(g.panel) - expected_pa).abs() < 1e-6,
+                "{palette:?} panel fill alpha must equal panel_alpha_for(palette, p)"
             );
             assert!(
-                (rgba_alpha(g.rim) - ra).abs() < 1e-6,
-                "rim fill alpha must equal rim_alpha(p)"
+                (rgba_alpha(g.rim) - expected_ra).abs() < 1e-6,
+                "{palette:?} rim fill alpha must equal rim_alpha_for(palette, p)"
             );
             assert!(
                 rgba_alpha(g.specular_rim) > rgba_alpha(g.rim),
@@ -216,7 +220,7 @@ fn glass_transparency_wcag_aa_floor_over_scrim_on_worst_wallpapers() {
                             assert!((c_primary - 6.71).abs() < 0.06 && (c_secondary - 5.07).abs() < 0.06, "design table anchor GD p25 white mismatch: {c_primary:.3}/{c_secondary:.3}");
                         }
                         if palette == ThemePalette::GlassLight && wname == "black" {
-                            assert!((c_primary - 8.12).abs() < 0.06 && (c_secondary - 4.81).abs() < 0.06, "design table anchor GL p25 black mismatch: {c_primary:.3}/{c_secondary:.3}");
+                            assert!((c_primary - 12.2).abs() < 0.06 && (c_secondary - 7.24).abs() < 0.06, "GlassLight P1-F frosted contrast anchor GL p25 black mismatch: {c_primary:.3}/{c_secondary:.3}");
                         }
                     }
                 }
@@ -503,4 +507,122 @@ fn glass_window_transparency_sidebar_brand_clears_macos_window_buttons() {
         gap >= 28.0,
         "brand logo must sit below macOS traffic-light band (top gap inside panel {gap} < 28px)"
     );
+}
+
+#[test]
+fn p1f_glass_light_wallpaper_corpus_readability_and_dark_unchanged() {
+    use crate::theme::glass::{light_panel_alpha, light_rim_alpha, panel_alpha_for, rim_alpha_for};
+
+    // 1. Dark glass curves stay byte-identical to classic curves for every opacity value.
+    for p in 0u8..=100u8 {
+        assert!((panel_alpha_for(ThemePalette::GlassDark, p) - panel_alpha(p)).abs() < 1e-6);
+        assert!((rim_alpha_for(ThemePalette::GlassDark, p) - rim_alpha(p)).abs() < 1e-6);
+    }
+
+    // 2. Light curves monotonic (panel increases, rim inverse) and bounded with readable floor.
+    let pts = [5u8, 25, 50, 78, 100];
+    for w in pts.windows(2) {
+        assert!(
+            light_panel_alpha(w[1]) > light_panel_alpha(w[0]),
+            "light panel alpha strictly increasing"
+        );
+        assert!(
+            light_rim_alpha(w[1]) < light_rim_alpha(w[0]),
+            "light rim alpha strictly inverse"
+        );
+    }
+    assert!(
+        light_panel_alpha(25) >= 0.72,
+        "light panel alpha at 25% must be >=0.72 frosted, got {}",
+        light_panel_alpha(25)
+    );
+
+    // 3. Full wallpaper corpus WCAG AA >=4.5 for primary AND secondary text on all light glass surfaces & composer plate.
+    let mut walls: Vec<gpui::Hsla> = Vec::new();
+    for i in 0u32..24u32 {
+        let v = u8::try_from(255u32.saturating_mul(i) / 23u32).unwrap_or(0);
+        walls.push(
+            Rgba {
+                r: f32::from(v) / 255.0,
+                g: f32::from(v) / 255.0,
+                b: f32::from(v) / 255.0,
+                a: 1.0,
+            }
+            .into(),
+        );
+    }
+    let hues: [(u8, u8, u8); 12] = [
+        (0x1E, 0x3A, 0x8A),
+        (0x7C, 0x2D, 0x12),
+        (0x14, 0x53, 0x2E),
+        (0x6B, 0x52, 0x3A),
+        (0x9F, 0x12, 0x39),
+        (0x1D, 0x4E, 0x89),
+        (0x55, 0x1E, 0x77),
+        (0xB4, 0x53, 0x09),
+        (0x22, 0x63, 0x64),
+        (0x7F, 0x1D, 0x1D),
+        (0x33, 0x33, 0x33),
+        (0xDD, 0xD6, 0xC8),
+    ];
+    for (r, g, b) in hues {
+        walls.push(
+            Rgba {
+                r: f32::from(r) / 255.0,
+                g: f32::from(g) / 255.0,
+                b: f32::from(b) / 255.0,
+                a: 1.0,
+            }
+            .into(),
+        );
+    }
+
+    for p in pts {
+        let base = Theme::from_appearance(
+            ThemePalette::GlassLight,
+            AccentPreset::LiquidBlue,
+            p,
+            FontFamilyPreset::SystemDefault,
+            100,
+            CodeFontPreset::Menlo,
+        );
+        for main_bg_pct in [30u8, 62, 100] {
+            let t = base.with_main_bg_opacity(main_bg_pct);
+            for (w_idx, wall) in walls.iter().enumerate() {
+                let under = alpha_over(t.glass.scrim, *wall);
+                let cp_fill = crate::views::glass::composer_plate_style(&t, false).bg;
+                for (fname, fill) in [
+                    ("glass_panel", t.glass.panel),
+                    ("glass_inner_card", t.glass.inner_card),
+                    ("glass_rail", t.glass.rail),
+                    ("glass_active_pill", t.glass.active_pill),
+                    ("glass_hover_pill", t.glass.hover_pill),
+                    ("composer_plate", cp_fill),
+                ] {
+                    let surface = alpha_over(fill, under);
+                    let c_primary = wcag_contrast(t.colors.text_primary, surface);
+                    let c_secondary = wcag_contrast(t.colors.text_secondary, surface);
+                    assert!(
+                        c_primary >= 4.5 && c_secondary >= 4.5,
+                        "GlassLight WCAG AA failed on {fname} p={p}% main_bg={main_bg_pct}% wall#{w_idx}: primary {c_primary:.2}, secondary {c_secondary:.2}"
+                    );
+                }
+            }
+        }
+        let white_bg: gpui::Hsla = Rgba {
+            r: 1.0,
+            g: 1.0,
+            b: 1.0,
+            a: 1.0,
+        }
+        .into();
+        let rim_on_white = alpha_over(base.glass.rim, white_bg);
+        assert!(
+            base.glass.rim.a >= 0.07
+                && base.glass.rim.a <= 0.11
+                && base.glass.specular_rim.a > base.glass.rim.a
+                && wcag_contrast(rim_on_white, white_bg) >= 1.15,
+            "GlassLight rim must stay subtle alpha (0.07..0.11) yet form a visible gray-200 hairline on white (contrast >=1.15) at p={p}%"
+        );
+    }
 }

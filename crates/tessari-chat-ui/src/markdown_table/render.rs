@@ -10,6 +10,7 @@ use gpui::{
 };
 use gpui_component::{h_flex, v_flex};
 
+use super::column_width::ColumnWidthSpec;
 use super::parser::{parse_markdown_segments, ColumnAlign, MarkdownSegment, PipeTable};
 use crate::theme::{Theme, ThemeColors};
 
@@ -17,6 +18,7 @@ use crate::theme::{Theme, ThemeColors};
 #[derive(Clone, Copy)]
 struct CellStyle {
     align: ColumnAlign,
+    width: ColumnWidthSpec,
     text_color: Hsla,
     weight: Option<FontWeight>,
     border_right: bool,
@@ -86,12 +88,13 @@ fn apply_align(cell: Stateful<Div>, align: ColumnAlign) -> Stateful<Div> {
 fn build_cell(id_str: String, selector: String, style: CellStyle, text: String) -> Stateful<Div> {
     let mut cell = h_flex()
         .id(SharedString::from(id_str))
-        .debug_selector(move || selector)
-        .flex_1()
-        .min_w_0()
-        .px_3()
-        .py_2()
-        .text_color(style.text_color);
+        .debug_selector(move || selector);
+    if let Some(w) = style.width.fixed_px {
+        cell = cell.w(px(w)).flex_grow(0.0).min_w(px(36.0));
+    } else {
+        cell = cell.flex_1().min_w_0().flex_grow(style.width.grow_weight);
+    }
+    cell = cell.px_3().py_2().text_color(style.text_color);
     if style.border_right {
         cell = cell.border_r_1().border_color(style.border_color);
     }
@@ -113,6 +116,7 @@ fn render_table(
 ) -> Stateful<Div> {
     let outer_key = table_key.to_string();
     let n_cols = table.headers.len();
+    let col_widths = super::column_width::column_width_specs(table, f32::from(text_size));
     let mut root = v_flex()
         .id(SharedString::from(format!("md-table-{table_key}")))
         .debug_selector(move || format!("md-table-{outer_key}"))
@@ -141,6 +145,10 @@ fn render_table(
                     .get(col)
                     .copied()
                     .unwrap_or(ColumnAlign::Left),
+                width: col_widths.get(col).copied().unwrap_or(ColumnWidthSpec {
+                    fixed_px: None,
+                    grow_weight: 1.0,
+                }),
                 text_color: t.text_primary,
                 weight: Some(FontWeight::SEMIBOLD),
                 border_right: col + 1 < n_cols,
@@ -174,6 +182,10 @@ fn render_table(
                         .get(col)
                         .copied()
                         .unwrap_or(ColumnAlign::Left),
+                    width: col_widths.get(col).copied().unwrap_or(ColumnWidthSpec {
+                        fixed_px: None,
+                        grow_weight: 1.0,
+                    }),
                     text_color: t.text_primary,
                     weight: None,
                     border_right: col + 1 < n_cols,

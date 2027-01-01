@@ -11,11 +11,11 @@ use crate::theme::Theme;
 use crate::views::root::RootView;
 
 /// Always-visible Tasks summary row above the context status bar (survives turn end).
-pub(crate) fn tasks_toggle_bar(
+pub(crate) fn tasks_toggle_chip(
     this: &RootView,
     theme: &Theme,
     cx: &mut Context<RootView>,
-) -> Option<AnyElement> {
+) -> Option<gpui::Stateful<gpui::Div>> {
     let empty: [crate::TaskItem; 0] = [];
     let tasks: &[crate::TaskItem] = if !this.state.chat_tasks.is_empty() {
         &this.state.chat_tasks
@@ -44,37 +44,45 @@ pub(crate) fn tasks_toggle_bar(
     let island = super::task_row::tasks_island_style(theme, open);
 
     Some(
+        div()
+            .id("tasks-toggle-button")
+            .debug_selector(|| "tasks-toggle-button".to_string())
+            .role(Role::Button)
+            .aria_label(aria)
+            .cursor_pointer()
+            .px_2()
+            .py_1()
+            .h(px(32.0))
+            .rounded(px(theme.radius_interactive))
+            .border_1()
+            .text_size(px(crate::views::chat_typography::bottom_bar_meta_px()))
+            .whitespace_nowrap()
+            .flex()
+            .items_center()
+            .text_color(island.text)
+            .bg(island.bg)
+            .border_color(island.border)
+            .active(|s| s.opacity(0.9))
+            .hover(|s| s.bg(t.surface_hover))
+            .child(label)
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                this.dispatch(Message::ToggleTasksPopover, cx);
+            })),
+    )
+}
+
+pub(crate) fn tasks_toggle_bar(
+    this: &RootView,
+    theme: &Theme,
+    cx: &mut Context<RootView>,
+) -> Option<AnyElement> {
+    tasks_toggle_chip(this, theme, cx).map(|chip| {
         v_flex()
             .w_full()
             .items_start()
-            .child(
-                div()
-                    .id("tasks-toggle-button")
-                    .debug_selector(|| "tasks-toggle-button".to_string())
-                    .role(Role::Button)
-                    .aria_label(aria)
-                    .cursor_pointer()
-                    .px_2()
-                    .py_1()
-                    .h(px(32.0))
-                    .rounded(px(theme.radius_interactive))
-                    .border_1()
-                    .text_xs()
-                    .whitespace_nowrap()
-                    .flex()
-                    .items_center()
-                    .text_color(island.text)
-                    .bg(island.bg)
-                    .border_color(island.border)
-                    .active(|s| s.opacity(0.9))
-                    .hover(|s| s.bg(t.surface_hover))
-                    .child(label)
-                    .on_click(cx.listener(|this, _event, _window, cx| {
-                        this.dispatch(Message::ToggleTasksPopover, cx);
-                    })),
-            )
-            .into_any_element(),
-    )
+            .child(chip)
+            .into_any_element()
+    })
 }
 
 /// Floating todo-list popover rendered via `gpui::deferred` (does not push layout),
@@ -108,9 +116,9 @@ pub(crate) fn tasks_popover_overlay(
     let vw = f32::from(viewport.width);
     let vh = f32::from(viewport.height);
     let panel_w = if vw.is_finite() {
-        (vw - 32.0).clamp(220.0, 480.0)
+        (vw - 64.0).clamp(320.0, 680.0)
     } else {
-        220.0
+        680.0
     };
 
     let panel = v_flex()
@@ -118,19 +126,16 @@ pub(crate) fn tasks_popover_overlay(
         .debug_selector(|| "tasks-popover-panel".to_string())
         .role(Role::Dialog)
         .aria_label("Todo list")
-        .absolute()
-        .bottom(px(150.0))
-        .left(px(16.0))
         .w(px(panel_w))
-        .max_h(px(320.0))
+        .max_h(px(520.0))
         .overflow_hidden()
         .rounded(px(theme.radius_card))
         .border_1()
         .border_color(t.border)
         .bg(crate::views::chat_chrome::surface::popup_panel_bg(theme))
-        .shadow_md()
-        .p_3()
-        .gap(px(theme.space_2))
+        .shadow_lg()
+        .p_4()
+        .gap(px(theme.space_3))
         .on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| {
             cx.stop_propagation();
         })
@@ -155,7 +160,7 @@ pub(crate) fn tasks_popover_overlay(
         .child(
             div()
                 .min_w_0()
-                .text_xs()
+                .text_size(px(15.0))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .text_color(t.text_primary)
                 .child(format!("Todo list · {done}/{total} done")),
@@ -175,7 +180,7 @@ pub(crate) fn tasks_popover_overlay(
         .w_full()
         .flex_1()
         .min_h_0()
-        .max_h(px(256.0))
+        .max_h(px(436.0))
         .track_scroll(&this.tasks_popover_scroll)
         .on_scroll(
             |_: &gpui::ScrollEvent, _: &mut gpui::Window, cx: &mut gpui::App| {
@@ -192,7 +197,7 @@ pub(crate) fn tasks_popover_overlay(
                 .debug_selector(|| "tasks-popover-empty".to_string())
                 .role(Role::Status)
                 .py_2()
-                .text_xs()
+                .text_size(px(14.0))
                 .text_color(t.text_secondary)
                 .child("No tasks yet — add one with /task-list-add <text>"),
         );
@@ -212,6 +217,9 @@ pub(crate) fn tasks_popover_overlay(
         .top(px(0.0))
         .w(px(vw))
         .h(px(vh))
+        .flex()
+        .items_center()
+        .justify_center()
         .bg(gpui::transparent_black())
         .on_click(cx.listener(|this, _event, _window, cx| {
             this.dispatch(Message::CloseTasksPopover, cx);

@@ -3,6 +3,7 @@
 pub(crate) mod chat_chrome;
 mod chat_msg_search;
 mod chat_tree;
+pub(crate) mod chat_typography;
 mod cloud_actions;
 #[cfg(test)]
 mod cloud_catalog_window_tests;
@@ -95,6 +96,7 @@ mod settings_plugins_actions;
 mod settings_plugins_card;
 mod settings_plugins_forms;
 mod settings_plugins_widgets;
+pub(crate) mod settings_rows;
 mod settings_ssh;
 mod settings_ssh_add;
 mod settings_ssh_bridge;

@@ -15,16 +15,24 @@ pub(crate) fn now_millis() -> i64 {
         .unwrap_or_default()
 }
 
+/// Semantic color for top-bar throughput (`white` on dark palettes, `text_primary` on light).
+pub(crate) fn top_bar_tps_color(theme: &Theme) -> gpui::Hsla {
+    if theme.palette.is_dark() {
+        gpui::white()
+    } else {
+        theme.colors.text_primary
+    }
+}
+
 /// Live throughput figure for the global top bar (context meter lives above composer).
 pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
-    let t = theme.colors;
     let now = now_millis();
     let row = h_flex().gap(px(theme.space_3)).items_center().child(
         div()
             .id("top-bar-tps")
             .debug_selector(|| "top-bar-tps".to_string())
-            .text_xs()
-            .text_color(t.text_secondary)
+            .text_size(px(13.0))
+            .text_color(top_bar_tps_color(theme))
             .font_weight(FontWeight::MEDIUM)
             .child(crate::views::chat_chrome::model::top_bar_tps_label(
                 state, now,

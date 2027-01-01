@@ -13,7 +13,7 @@ use crate::tool_presenters::TableModel;
 fn cell_el(text: &str, is_numeric: bool, bold: bool, theme: &Theme) -> gpui::AnyElement {
     let t = theme.colors;
     let mut text_div = div()
-        .text_xs()
+        .text_size(px(crate::views::chat_typography::tool_detail_px()))
         .text_color(t.text_primary)
         .truncate()
         .child(text.to_string());
@@ -74,7 +74,7 @@ pub(super) fn render_table_card(
         card = card.child(
             div()
                 .w_full()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(t.text_primary)
                 .child(title.clone()),
@@ -114,10 +114,15 @@ pub(super) fn render_table_card(
     }
 
     if m.hidden_rows > 0 {
-        card = card.child(div().text_xs().text_color(t.text_secondary).child(format!(
-            "... {} more rows (expand row to show all {})",
-            m.hidden_rows, m.row_count
-        )));
+        card = card.child(
+            div()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
+                .text_color(t.text_secondary)
+                .child(format!(
+                    "... {} more rows (expand row to show all {})",
+                    m.hidden_rows, m.row_count
+                )),
+        );
     }
 
     div()

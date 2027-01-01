@@ -3,6 +3,7 @@
 //! Streaming and GFM spec notes are cited in the project research note
 //! `.bgv/projects/tessari-chat/research/2026-12-31-markdown-table-streaming-notes.md`.
 
+mod column_width;
 mod parser;
 mod render;
 

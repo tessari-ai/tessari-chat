@@ -61,7 +61,7 @@ pub(super) fn popover_row(
         .gap(px(theme.space_2))
         .py_1()
         .min_h(px(min_h))
-        .text_xs()
+        .text_size(px(14.0))
         .rounded(px(theme.radius_interactive))
         .hover(|s| s.bg(t.surface_hover))
         .on_click(cx.listener(move |this, _ev, _w, cx| {

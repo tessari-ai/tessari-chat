@@ -61,7 +61,38 @@ impl RootView {
                 .text_color(t.text_on_accent);
         } else {
             bubble = bubble.text_color(t.text_primary);
+            if theme.palette == crate::theme::ThemePalette::GlassLight {
+                bubble = bubble
+                    .bg(t.glass_inner_card)
+                    .border_1()
+                    .border_color(t.hairline_rim);
+            }
         }
+        let attachments_row = (!collapsed && !message.attachments().is_empty()).then(|| {
+            h_flex()
+                .debug_selector(move || format!("msg-attachments-row-{message_id}"))
+                .w_full()
+                .flex_wrap()
+                .items_start()
+                .gap(px(theme.space_2))
+                .mt(px(theme.space_2))
+                .children(
+                    message
+                        .attachments()
+                        .iter()
+                        .enumerate()
+                        .map(|(idx, path)| {
+                            self.attachment_preview(
+                                &format!("msg-image-thumb-{message_id}-{idx}"),
+                                path,
+                                theme,
+                                cx,
+                            )
+                        })
+                        .collect::<Vec<_>>(),
+                )
+                .into_any_element()
+        });
         let bubble = bubble
             .child(if collapsed {
                 gpui::StyledText::new(format!("{preview}…")).into_any_element()
@@ -80,26 +111,7 @@ impl RootView {
                 .id(gpui::SharedString::from(format!("msg-text-{message_id}")))
                 .into_any_element()
             })
-            .children(
-                (!collapsed)
-                    .then(|| {
-                        message
-                            .attachments()
-                            .iter()
-                            .enumerate()
-                            .map(|(idx, path)| {
-                                self.attachment_preview(
-                                    &format!("msg-image-thumb-{message_id}-{idx}"),
-                                    path,
-                                    theme,
-                                    cx,
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .into_iter()
-                    .flatten(),
-            )
+            .children(attachments_row)
             .on_click(
                 cx.listener(move |this, event: &gpui::ClickEvent, _window, cx| {
                     let should_toggle = match event {
@@ -124,59 +136,54 @@ impl RootView {
                 .w_full()
                 .gap(px(theme.space_3))
                 .items_center()
-                .text_sm()
-                .text_color(t.text_secondary)
                 .children(
                     crate::copy_actions::copy_action_visible(message.role(), message.content())
                         .then(|| {
-                            div()
-                                .id(copy_id)
-                                .debug_selector(move || format!("msg-copy-btn-{message_id}"))
-                                .role(gpui::Role::Button)
-                                .aria_label("Copy message")
-                                .cursor_pointer()
-                                .child("\u{29c9}")
-                                .on_click(cx.listener(move |this, _event, _window, cx| {
+                            msg_action_icon_button(
+                                copy_id,
+                                format!("msg-copy-btn-{message_id}"),
+                                "copy",
+                                format!("msg-copy-icon-{message_id}"),
+                                "Copy message",
+                                theme,
+                                cx.listener(move |this, _event, _window, cx| {
                                     cx.stop_propagation();
                                     this.copy_message(message_id, cx);
-                                }))
+                                }),
+                            )
                         }),
                 )
-                .child(
-                    div()
-                        .id(retry_id)
-                        .role(gpui::Role::Button)
-                        .aria_label(if is_assistant {
-                            "Retry reply"
-                        } else {
-                            "Send message again"
-                        })
-                        .cursor_pointer()
-                        .child("\u{27f3}")
-                        .on_click(cx.listener(move |this, _event, window, cx| {
-                            this.resend_message(message_id, window, cx);
-                        })),
-                );
+                .child(msg_action_icon_button(
+                    retry_id,
+                    format!("msg-retry-btn-{message_id}"),
+                    "retry",
+                    format!("msg-retry-icon-{message_id}"),
+                    if is_assistant {
+                        "Retry reply"
+                    } else {
+                        "Send message again"
+                    },
+                    theme,
+                    cx.listener(move |this, _event, window, cx| {
+                        this.resend_message(message_id, window, cx);
+                    }),
+                ));
             if !is_assistant {
                 // The user bubble hugs the right edge —
                 // its actions must sit under it, not on
                 // the far left of the window.
-                actions = actions.child(
-                    div()
-                        .id(gpui::SharedString::from(format!(
-                            "fork-btn-id-{message_id}"
-                        )))
-                        .debug_selector(move || format!("fork-msg-btn-{message_id}"))
-                        .role(gpui::Role::Button)
-                        .aria_label("Fork chat from this message")
-                        .cursor_pointer()
-                        .text_sm()
-                        .child("Fork")
-                        .on_click(cx.listener(move |this, _event, _window, cx| {
-                            cx.stop_propagation();
-                            this.fork_chat_at_message(message_id, true, cx);
-                        })),
-                );
+                actions = actions.child(msg_action_icon_button(
+                    gpui::SharedString::from(format!("fork-btn-id-{message_id}")),
+                    format!("fork-msg-btn-{message_id}"),
+                    "fork",
+                    format!("msg-fork-icon-{message_id}"),
+                    "Fork chat from this message",
+                    theme,
+                    cx.listener(move |this, _event, _window, cx| {
+                        cx.stop_propagation();
+                        this.fork_chat_at_message(message_id, true, cx);
+                    }),
+                ));
                 actions = actions.justify_end();
             }
             column = column.child(actions);
@@ -207,8 +214,13 @@ impl RootView {
                         ),
                         _ => format!("{} tok", format_count(total)),
                     };
-                    column =
-                        column.child(div().text_xs().text_color(t.text_secondary).child(stats));
+                    column = column.child(
+                        div()
+                            .debug_selector(move || format!("assistant-stats-{message_id}"))
+                            .text_size(px(crate::views::chat_typography::service_meta_px()))
+                            .text_color(t.text_secondary)
+                            .child(stats),
+                    );
                 }
             }
         }
@@ -221,23 +233,15 @@ impl RootView {
     pub(crate) fn live_turn_status_bar(
         &self,
         theme: &crate::theme::Theme,
+        jump_el: Option<gpui::AnyElement>,
+        _cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
         if self.state.streaming.is_none() && self.state.context_window.filter(|w| *w > 0).is_none()
         {
             return None;
         }
         let t = theme.colors;
-        let mut col = v_flex()
-            .id("live-turn-status-bar")
-            .debug_selector(|| "live-turn-status-bar".to_string())
-            .w_full()
-            .gap(px(theme.space_1))
-            .px_3()
-            .py_2()
-            .rounded(px(theme.radius_interactive))
-            .border_1()
-            .border_color(t.border)
-            .bg(t.surface_raised);
+        let mut row = h_flex().w_full().items_center().gap(px(10.0));
 
         if let Some(reply) = self.state.streaming.as_ref() {
             let now = now_millis();
@@ -250,43 +254,52 @@ impl RootView {
                     _ => false,
                 });
             let phase = if has_pending_call {
-                "Working tools\u{2026}"
+                "Working tools…"
             } else {
-                "Thinking\u{2026}"
+                "Thinking…"
             };
             let tok_label = if reply.tokens > reply.reported_completion_tokens {
                 format!("~{} tokens", format_count(reply.tokens))
             } else {
                 format!("{} tokens", format_count(reply.tokens))
             };
-            col = col.child(
+            row = row.child(
                 div()
                     .id("live-turn-phase-status")
                     .role(gpui::Role::Status)
-                    .text_xs()
-                    .text_color(t.text_primary)
+                    .whitespace_nowrap()
+                    .text_size(px(crate::views::chat_typography::bottom_bar_meta_px()))
+                    .text_color(t.text_secondary)
                     .child(format!(
-                        "{phase}  \u{b7}  {:.1} tok/s  \u{b7}  {}  \u{b7}  {tok_label}",
+                        "{phase}  ·  {:.1} tok/s  ·  {}  ·  {tok_label}",
                         reply.display_tokens_per_second(now),
                         format_elapsed(elapsed),
                     )),
             );
         }
 
+        row = row.child(div().flex_1().min_w_0());
+
         if let Some((label, bar_pct)) = self.state.context_meter_view() {
             let pct_u16 = u16::try_from(bar_pct).unwrap_or(100);
             let fill_w = f32::from(pct_u16) * 0.96;
-            col = col.child(
+            row = row.child(
                 h_flex()
                     .id("live-context-meter")
                     .debug_selector(|| "live-context-meter".to_string())
                     .role(gpui::Role::Meter)
                     .aria_label(label.clone())
-                    .w_full()
+                    .flex_none()
                     .items_center()
-                    .justify_between()
-                    .gap(px(theme.space_3))
-                    .child(div().text_xs().text_color(t.text_secondary).child(label))
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .debug_selector(|| "context-meter-label".to_string())
+                            .whitespace_nowrap()
+                            .text_size(px(crate::views::chat_typography::bottom_bar_meta_px()))
+                            .text_color(t.text_secondary)
+                            .child(label),
+                    )
                     .child(
                         div()
                             .w(px(96.0))
@@ -304,7 +317,25 @@ impl RootView {
                     ),
             );
         }
-        Some(col.into_any_element())
+
+        if let Some(j) = jump_el {
+            row = row.child(j);
+        }
+
+        Some(
+            v_flex()
+                .id("live-turn-status-bar")
+                .debug_selector(|| "live-turn-status-bar".to_string())
+                .w_full()
+                .px_2p5()
+                .py_1p5()
+                .rounded(px(theme.radius_interactive))
+                .border_1()
+                .border_color(t.border)
+                .bg(t.surface_raised)
+                .child(row)
+                .into_any_element(),
+        )
     }
 
     pub(crate) fn context_notice_bar(
@@ -341,7 +372,7 @@ impl RootView {
                         .child(
                             div()
                                 .flex_1()
-                                .text_xs()
+                                .text_size(px(crate::views::chat_typography::service_meta_px()))
                                 .text_color(t.text_primary)
                                 .debug_selector(|| "context-notice-text".to_string())
                                 .child(text),
@@ -436,4 +467,43 @@ impl RootView {
         self.messages_scroll.scroll_to_bottom();
         cx.notify();
     }
+}
+
+/// Shared 26x26 monochrome outline icon button for message footer actions
+/// (identical box size, 16px SVG pack icon and hover tooltip on every action).
+fn msg_action_icon_button(
+    id: gpui::SharedString,
+    debug_sel: String,
+    icon_stem: &'static str,
+    icon_sel: String,
+    label: &'static str,
+    theme: &crate::theme::Theme,
+    on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+) -> gpui::Stateful<gpui::Div> {
+    let t = theme.colors;
+    let hover_bg = t.surface_hover;
+    div()
+        .id(id)
+        .debug_selector(move || debug_sel)
+        .role(gpui::Role::Button)
+        .aria_label(label)
+        .cursor_pointer()
+        .w(px(26.0))
+        .h(px(26.0))
+        .flex_none()
+        .rounded(px(theme.radius_interactive))
+        .flex()
+        .items_center()
+        .justify_center()
+        .hover(move |s| s.bg(hover_bg))
+        .active(|s| s.opacity(0.85))
+        .child(
+            crate::views::glass::ui_icon(icon_stem, 16.0, t.text_secondary)
+                .debug_selector(move || icon_sel),
+        )
+        .tooltip(move |_, cx| {
+            cx.new(|_| gpui_component::tooltip::Tooltip::new(label))
+                .into()
+        })
+        .on_click(on_click)
 }

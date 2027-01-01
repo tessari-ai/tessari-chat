@@ -4,7 +4,8 @@ use gpui::Hsla;
 
 use super::color_math::rgba8;
 pub use super::color_math::{
-    alpha_over, panel_alpha, rim_alpha, wcag_contrast, wcag_relative_luminance,
+    alpha_over, light_panel_alpha, light_rim_alpha, panel_alpha, panel_alpha_for, rim_alpha,
+    rim_alpha_for, wcag_contrast, wcag_relative_luminance,
 };
 
 /// Minimum glass opacity percent (higher % = more opaque glass).
@@ -235,6 +236,8 @@ impl GlassTokens {
                 accent_share_target: 10,
             }
         } else {
+            let pa = super::color_math::light_panel_alpha(opacity);
+            let ra = super::color_math::light_rim_alpha(opacity);
             Self {
                 panel_radius: 21.0,
                 liquid_outer_radius: 23.0,
@@ -246,16 +249,16 @@ impl GlassTokens {
                 composer_backing_radius: 20.0,
                 model_backing_radius: 15.0,
                 panel: rgba8(0xF6, 0xF5, 0xF0, pa),
-                inner_card: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.10).min(0.95)),
-                rail: rgba8(0xF6, 0xF5, 0xF0, (0.20 + 0.24 * pa).max(0.30)),
-                active_pill: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.10).min(0.95)),
+                inner_card: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.045).min(0.95)),
+                rail: rgba8(0xF6, 0xF5, 0xF0, (0.40 + 0.50 * pa).min(0.92)),
+                active_pill: rgba8(0xFF, 0xFF, 0xFF, (pa + 0.04).min(0.95)),
                 active_pill_rim: rgba8(0x3E, 0x4C, 0x64, (ra * 2.2).clamp(0.75, 0.88)),
-                hover_pill: rgba8(0xEC, 0xEB, 0xE6, (pa - 0.06).clamp(0.45, 0.92)),
+                hover_pill: rgba8(0xF0, 0xEF, 0xEA, (pa + 0.01).clamp(0.76, 0.95)),
                 tooltip: rgba8(0xFF, 0xFF, 0xFF, 0.94),
                 tooltip_text: rgba8(0x1B, 0x20, 0x2B, 1.0),
                 scrim: rgba8(0xF3, 0xF1, 0xEC, 0.62),
-                rim: rgba8(0x8A, 0x94, 0xA6, ra),
-                specular_rim: rgba8(0xFF, 0xFF, 0xFF, (ra + 0.05).clamp(0.12, 0.20)),
+                rim: rgba8(0x1E, 0x29, 0x3B, ra),
+                specular_rim: rgba8(0x1E, 0x29, 0x3B, ra * 1.6),
                 brand_lime,
                 text_on_lime,
                 accent,

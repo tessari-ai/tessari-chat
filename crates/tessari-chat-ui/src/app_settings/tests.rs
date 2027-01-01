@@ -227,7 +227,10 @@ fn appearance_settings_resolved_font_family_and_to_theme_tokens() {
     );
     assert_eq!(custom_sans.to_theme().palette, ThemePalette::GlassLight);
     assert!(
-        (custom_sans.to_theme().glass.panel.a - crate::theme::glass::panel_alpha(64)).abs() < 1e-5,
+        (custom_sans.to_theme().glass.panel.a
+            - crate::theme::glass::panel_alpha_for(custom_sans.theme_palette, 64))
+        .abs()
+            < 1e-5,
         "theme glass alpha uses opacity setting"
     );
 

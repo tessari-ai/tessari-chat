@@ -15,7 +15,7 @@ fn badge_element(sel: String, text: String, theme: &Theme) -> AnyElement {
     gpui::div()
         .id(SharedString::from(sel.clone()))
         .debug_selector(move || sel)
-        .text_xs()
+        .text_size(gpui::px(crate::views::chat_typography::tool_detail_px()))
         .text_color(theme.colors.text_secondary)
         .child(text)
         .into_any_element()

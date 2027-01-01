@@ -2,7 +2,7 @@
 
 use gpui::{Hsla, Rgba};
 
-use super::glass::{clamp_opacity_pct, GLASS_OPACITY_MAX_PCT};
+use super::glass::{clamp_opacity_pct, ThemePalette, GLASS_OPACITY_MAX_PCT};
 
 /// Panel glass alpha derived monotonically from user opacity percent (`0.20 + 0.60*p`, bounded).
 pub fn panel_alpha(pct: u8) -> f32 {
@@ -19,6 +19,34 @@ pub fn rim_alpha(pct: u8) -> f32 {
     let p = clamp_opacity_pct(pct);
     let clear_fraction = (f32::from(GLASS_OPACITY_MAX_PCT) - f32::from(p)) / 100.0;
     (0.06 + clear_fraction * 0.04).clamp(0.06, 0.10)
+}
+
+/// Light glass panel alpha curve (P1-F: high frosted alpha floor so cards never turn into muddy wallpaper).
+pub fn light_panel_alpha(pct: u8) -> f32 {
+    let p = f32::from(clamp_opacity_pct(pct));
+    (0.72 + 0.23 * (p - 5.0) / 95.0).clamp(0.72, 0.95)
+}
+
+/// Light glass rim alpha curve (P1-F: visible hairline alpha, inverse to panel density).
+pub fn light_rim_alpha(pct: u8) -> f32 {
+    let p = f32::from(clamp_opacity_pct(pct));
+    0.10 - 0.022 * (p - 5.0) / 95.0
+}
+
+/// Palette-aware panel alpha (`GlassDark` keeps classic `panel_alpha`, `GlassLight` uses light frosted curve).
+pub fn panel_alpha_for(palette: ThemePalette, pct: u8) -> f32 {
+    match palette {
+        ThemePalette::GlassLight => light_panel_alpha(pct),
+        _ => panel_alpha(pct),
+    }
+}
+
+/// Palette-aware rim alpha (`GlassDark` keeps classic `rim_alpha`, `GlassLight` uses light visible rim curve).
+pub fn rim_alpha_for(palette: ThemePalette, pct: u8) -> f32 {
+    match palette {
+        ThemePalette::GlassLight => light_rim_alpha(pct),
+        _ => rim_alpha(pct),
+    }
 }
 
 fn srgb_to_linear(channel: f32) -> f32 {

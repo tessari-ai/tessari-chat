@@ -37,7 +37,7 @@ fn card_shell(id: String, selector: String, theme: &Theme) -> gpui::Stateful<gpu
 
 fn hidden_note(count: usize, theme: &Theme) -> gpui::Div {
     div()
-        .text_xs()
+        .text_size(px(crate::views::chat_typography::tool_detail_px()))
         .text_color(theme.colors.text_secondary)
         .child(format!("... {count} more"))
 }
@@ -51,7 +51,7 @@ fn checklist_card(
     let t = theme.colors;
     let mut card = card_shell(format!("checklist-{key}"), selector, theme).child(
         div()
-            .text_xs()
+            .text_size(px(crate::views::chat_typography::tool_detail_px()))
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.text_secondary)
             .child(format!("Todos: {}/{} done", m.done, m.total)),
@@ -63,7 +63,7 @@ fn checklist_card(
                 .gap(px(theme.space_2))
                 .child(
                     div()
-                        .text_xs()
+                        .text_size(px(crate::views::chat_typography::tool_detail_px()))
                         .font_family("monospace")
                         .text_color(t.text_secondary)
                         .child(r.marker.clone()),
@@ -72,13 +72,13 @@ fn checklist_card(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_xs()
+                        .text_size(px(crate::views::chat_typography::tool_detail_px()))
                         .text_color(t.text_primary)
                         .child(r.text.clone()),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_size(px(crate::views::chat_typography::tool_detail_px()))
                         .text_color(t.text_secondary)
                         .child(r.status_label),
                 ),
@@ -100,7 +100,7 @@ fn questions_card(
     let t = theme.colors;
     let mut card = card_shell(format!("questions-{key}"), selector, theme).child(
         div()
-            .text_xs()
+            .text_size(px(crate::views::chat_typography::tool_detail_px()))
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.text_secondary)
             .child(q.summary_text.clone()),
@@ -112,14 +112,14 @@ fn questions_card(
                     .gap(px(2.0))
                     .child(
                         div()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(t.text_primary)
                             .child(pair.question.clone()),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .text_color(t.text_secondary)
                             .child(pair.answer.clone()),
                     ),
@@ -147,7 +147,7 @@ fn open_file_button(
         .rounded(px(theme.radius_interactive))
         .px_2()
         .py_1()
-        .text_xs()
+        .text_size(px(crate::views::chat_typography::tool_detail_px()))
         .text_color(t.accent)
         .hover(|s| s.bg(t.surface_hover))
         .on_click(cx.listener(move |_this, _event, _window, cx| {
@@ -172,7 +172,7 @@ fn deliverables_card(
     let total = items.len().saturating_add(hidden_items);
     let mut card = card_shell(format!("deliverables-{key}"), selector, theme).child(
         div()
-            .text_xs()
+            .text_size(px(crate::views::chat_typography::tool_detail_px()))
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.text_secondary)
             .child(format!("Deliverables ({total})")),
@@ -191,7 +191,7 @@ fn deliverables_card(
                         .flex_col()
                         .child(
                             div()
-                                .text_xs()
+                                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(t.text_primary)
                                 .child(d.name.clone()),
@@ -201,7 +201,7 @@ fn deliverables_card(
                         } else {
                             Some(
                                 div()
-                                    .text_xs()
+                                    .text_size(px(crate::views::chat_typography::tool_detail_px()))
                                     .text_color(t.text_secondary)
                                     .child(d.description.clone()),
                             )
@@ -251,14 +251,14 @@ fn source_row(
             div()
                 .flex_1()
                 .min_w_0()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(t.text_primary)
                 .truncate()
                 .child(item.title.clone()),
         )
         .child(
             div()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(t.text_secondary)
                 .child(item.host.clone()),
         )
@@ -295,7 +295,7 @@ fn text_preview_card(
         card = card.child(
             div()
                 .w_full()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .font_family("monospace")
                 .text_color(t.text_secondary)
                 .truncate()
@@ -316,7 +316,7 @@ pub(super) fn render_error_preview(key: &str, preview: &str, theme: &Theme) -> g
         card = card.child(
             div()
                 .w_full()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .font_family("monospace")
                 .text_color(t.error)
                 .truncate()

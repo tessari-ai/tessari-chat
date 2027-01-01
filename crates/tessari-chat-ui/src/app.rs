@@ -2148,6 +2148,8 @@ pub fn resend_target_text(
 }
 
 /// Whether auto-follow of chat scroll stays enabled given distance from bottom in px.
+/// Production pin state for the virtualized list comes from `ListState` `scroll_anchor` (`is_scrolled`).
+#[cfg(test)]
 pub fn next_stick_to_bottom(_current: bool, distance_to_bottom_px: f64) -> bool {
     distance_to_bottom_px <= 24.0
 }

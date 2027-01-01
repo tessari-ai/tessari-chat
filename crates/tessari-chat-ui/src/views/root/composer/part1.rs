@@ -194,6 +194,9 @@ pub(crate) fn composer_bar(
                                         .disabled(composer_locked)
                                         .appearance(false)
                                         .text_color(t.text_primary)
+                                        .text_size(px(
+                                            crate::views::chat_typography::composer_input_px(),
+                                        ))
                                         .h(px(54.0))
                                         .w_full(),
                                 ),

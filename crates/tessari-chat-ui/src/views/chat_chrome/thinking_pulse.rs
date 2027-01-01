@@ -1,7 +1,7 @@
 //! Pure math and active-only predicate for the live `Thinking` color pulse.
 
 use gpui::{
-    div, AnimationExt as _, AnyElement, FontWeight, Hsla, InteractiveElement, IntoElement,
+    div, px, AnimationExt as _, AnyElement, FontWeight, Hsla, InteractiveElement, IntoElement,
     ParentElement, Rgba, Styled,
 };
 use tessari_chat_types::MessageId;
@@ -11,7 +11,8 @@ use crate::theme::Theme;
 
 fn thinking_base_label(theme: &Theme) -> gpui::Div {
     div()
-        .text_xs()
+        .debug_selector(|| "thinking-label-text".to_string())
+        .text_size(px(crate::views::chat_typography::tool_summary_px()))
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.colors.text_secondary)
         .child("Thinking")

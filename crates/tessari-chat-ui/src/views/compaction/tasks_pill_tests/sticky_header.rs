@@ -35,7 +35,7 @@ fn tasks_popover_sticky_header_close_stays_fixed_while_inner_rows_scroll() {
     );
     assert!(
         f32::from(panel1.origin.y - panel0.origin.y).abs() <= 0.5
-            && f32::from(panel1.size.height) <= 321.0,
+            && f32::from(panel1.size.height) <= 522.0,
         "panel outer frame stays bounded and stationary"
     );
 }

@@ -22,6 +22,7 @@ use tessari_chat_core::chats::{Chat, ChatProject};
 use tessari_chat_types::{ChatId, ProjectId};
 
 mod chat_fork;
+pub(crate) mod chat_scroll;
 mod chat_store_api;
 #[path = "composer/part1.rs"]
 pub(crate) mod composer_1;
@@ -292,7 +293,10 @@ pub struct RootView {
     pub(crate) server_search_synced: String,
     pub(crate) server_tool_search_synced: String,
     /// Scroll handle of the conversation column (auto-stick to the bottom).
-    pub(crate) messages_scroll: gpui::ScrollHandle,
+    pub(crate) messages_scroll: chat_scroll::ChatScrollHandle,
+    pub(crate) messages_list: gpui::ListState,
+    pub(crate) messages_list_chat: Option<ChatId>,
+    pub(crate) messages_scroll_handler_set: bool,
     pub(crate) active_model_scroll: gpui::ScrollHandle,
     pub(crate) model_menu_scroll: gpui::ScrollHandle,
     pub(crate) draft_menu_scroll: gpui::ScrollHandle,
@@ -340,6 +344,7 @@ pub struct RootView {
     pub(crate) chat_msg_search_open: bool,
     pub(crate) chat_msg_search_input: gpui::Entity<gpui_component::input::InputState>,
     pub(crate) sidebar_search_input: gpui::Entity<gpui_component::input::InputState>,
+    pub(crate) settings_nav_search: gpui::Entity<gpui_component::input::InputState>,
     pub(crate) chat_msg_search_all_chats: bool,
     pub(crate) chat_msg_search_hits: Vec<super::chat_msg_search::ChatMsgSearchItem>,
     pub(crate) chat_msg_search_target: Option<tessari_chat_types::MessageId>,
@@ -509,3 +514,18 @@ mod pack_test_store_logic;
 mod pack_test_ui;
 #[cfg(test)]
 mod settings_downloads_tests;
+
+#[derive(Clone, Copy)]
+pub(crate) struct ErrorBannerStyle {
+    pub bg: gpui::Hsla,
+    pub text: gpui::Hsla,
+    pub rim: gpui::Hsla,
+}
+
+pub(crate) fn error_banner_style(theme: &crate::theme::Theme) -> ErrorBannerStyle {
+    ErrorBannerStyle {
+        bg: theme.colors.surface_overlay,
+        text: theme.colors.text_primary,
+        rim: theme.colors.error,
+    }
+}

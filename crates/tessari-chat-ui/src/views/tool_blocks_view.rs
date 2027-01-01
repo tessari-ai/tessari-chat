@@ -59,21 +59,28 @@ fn render_turn_markdown_text(
     theme: &Theme,
 ) -> gpui::AnyElement {
     let body_size = px(view.state.app_settings.chat_font_size.px());
-    div()
+    let mut el = div()
         .id(SharedString::from(format!("turn-text-{message_id}")))
         .debug_selector(move || format!("turn-text-{message_id}"))
         .w_full()
         .px_2()
         .py_1()
         .text_size(body_size)
-        .text_color(theme.colors.text_primary)
-        .child(crate::markdown_table::render_markdown_text(
-            text,
-            body_size,
-            theme,
-            &message_id.to_string(),
-        ))
-        .into_any_element()
+        .text_color(theme.colors.text_primary);
+    if theme.palette == crate::theme::ThemePalette::GlassLight {
+        el = el
+            .rounded(px(theme.radius_interactive))
+            .bg(theme.colors.glass_inner_card)
+            .border_1()
+            .border_color(theme.colors.hairline_rim);
+    }
+    el.child(crate::markdown_table::render_markdown_text(
+        text,
+        body_size,
+        theme,
+        &message_id.to_string(),
+    ))
+    .into_any_element()
 }
 
 fn render_thinking(
@@ -122,6 +129,11 @@ fn render_thinking(
             .rounded(px(theme.radius_interactive))
             .px_2()
             .py_1()
+            .bg(if theme.palette == crate::theme::ThemePalette::GlassLight {
+                t.glass_inner_card
+            } else {
+                gpui::transparent_black()
+            })
             .hover(|s| s.bg(t.surface_hover))
             .on_click(cx.listener(move |this, _event, _window, cx| {
                 this.dispatch(Message::ToggleMessageReasoning(message_id), cx);
@@ -153,7 +165,7 @@ fn render_thinking(
                 .bg(t.surface_raised)
                 .px_3()
                 .py_2()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(t.text_secondary)
                 .child(text.to_string()),
         );
@@ -187,7 +199,12 @@ fn render_group(
     let status_el = if status_text.is_empty() {
         None
     } else {
-        Some(div().text_xs().text_color(status_color).child(status_text))
+        Some(
+            div()
+                .text_size(px(crate::views::chat_typography::tool_summary_px()))
+                .text_color(status_color)
+                .child(status_text),
+        )
     };
     let group_sel = format!("tool-group-{}", group.anchor);
     let chevron = if open {
@@ -213,6 +230,11 @@ fn render_group(
             .rounded(px(theme.radius_interactive))
             .px_2()
             .py_1()
+            .bg(if theme.palette == crate::theme::ThemePalette::GlassLight {
+                t.glass_inner_card
+            } else {
+                gpui::transparent_black()
+            })
             .hover(|s| s.bg(t.surface_hover))
             .on_click(cx.listener(move |this, _event, _window, cx| {
                 this.dispatch(
@@ -244,7 +266,8 @@ fn render_group(
                     ))
                     .child(
                         div()
-                            .text_xs()
+                            .debug_selector(move || format!("tool-group-summary-{anchor}"))
+                            .text_size(px(crate::views::chat_typography::tool_summary_px()))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(if open {
                                 t.text_primary
@@ -299,7 +322,7 @@ fn render_diff_lines(
             div()
                 .w_full()
                 .font_family("monospace")
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(color)
                 .child(text),
         );
@@ -343,6 +366,11 @@ fn render_call_row(
             .rounded(px(theme.radius_interactive))
             .px_2()
             .py_1()
+            .bg(if theme.palette == crate::theme::ThemePalette::GlassLight {
+                t.glass_inner_card
+            } else {
+                gpui::transparent_black()
+            })
             .hover(|s| s.bg(t.surface_hover))
             .on_click(cx.listener(move |this, _event, _window, cx| {
                 this.dispatch(Message::ToggleToolRow(toggle_key.clone()), cx);
@@ -355,7 +383,7 @@ fn render_call_row(
                     .child(icon(tool_icon_bytes(&item.name), t.text_secondary))
                     .child(
                         div()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .text_color(t.text_primary)
                             .child(item.verb.clone()),
                     )
@@ -363,22 +391,27 @@ fn render_call_row(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .text_color(t.text_secondary)
                             .truncate()
                             .child(item.target.clone()),
                     )
                     .children(item.size_label.as_ref().map(|s| {
                         div()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .text_color(t.text_secondary)
                             .child(format!("· {s}"))
                     }))
-                    .child(div().text_xs().text_color(status_color).child(format!(
-                        "{} {}",
-                        item.status.marker(),
-                        crate::tool_blocks::hook_row_status_label(item)
-                    )))
+                    .child(
+                        div()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
+                            .text_color(status_color)
+                            .child(format!(
+                                "{} {}",
+                                item.status.marker(),
+                                crate::tool_blocks::hook_row_status_label(item)
+                            )),
+                    )
                     .children(view.tool_duration_badge(&item.key, theme))
                     .child(icon(
                         block_icon_bytes(if row_open {
@@ -467,7 +500,7 @@ fn render_call_row(
                             .role(Role::Button)
                             .aria_label("Copy tool output")
                             .cursor_pointer()
-                            .text_xs()
+                            .text_size(px(crate::views::chat_typography::tool_detail_px()))
                             .text_color(t.text_secondary)
                             .child("\u{29c9}")
                             .on_click(cx.listener(move |_this, _event, _window, cx| {
@@ -499,7 +532,7 @@ fn render_call_row(
                         .id(SharedString::from(format!("tool-expanded-text-{key}")))
                         .debug_selector(move || text_sel.clone())
                         .w_full()
-                        .text_xs()
+                        .text_size(px(crate::views::chat_typography::tool_detail_px()))
                         .font_family("monospace")
                         .text_color(t.text_secondary)
                         .child(body),

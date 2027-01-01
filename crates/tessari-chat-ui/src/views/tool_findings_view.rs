@@ -50,7 +50,7 @@ pub(super) fn render_findings_card(
         div()
             .w_full()
             .min_w_0()
-            .text_xs()
+            .text_size(px(crate::views::chat_typography::tool_detail_px()))
             .font_weight(FontWeight::MEDIUM)
             .text_color(t.text_primary)
             .child(header),
@@ -60,7 +60,7 @@ pub(super) fn render_findings_card(
         card = card.child(
             div()
                 .w_full()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(t.text_secondary)
                 .child("No findings reported".to_string()),
         );
@@ -82,7 +82,7 @@ pub(super) fn render_findings_card(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_xs()
+                        .text_size(px(crate::views::chat_typography::tool_detail_px()))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(t.text_primary)
                         .truncate()
@@ -93,7 +93,7 @@ pub(super) fn render_findings_card(
                 div()
                     .w_full()
                     .min_w_0()
-                    .text_xs()
+                    .text_size(px(crate::views::chat_typography::tool_detail_px()))
                     .text_color(t.text_secondary)
                     .truncate()
                     .child(row.headline.clone()),
@@ -102,7 +102,7 @@ pub(super) fn render_findings_card(
             let meta_line = div()
                 .w_full()
                 .min_w_0()
-                .text_xs()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
                 .text_color(t.text_secondary)
                 .truncate()
                 .child(row.meta.clone());
@@ -112,10 +112,15 @@ pub(super) fn render_findings_card(
     }
 
     if m.hidden_items > 0 {
-        card = card.child(div().text_xs().text_color(t.text_secondary).child(format!(
-            "... {} more findings (expand row to show all {})",
-            m.hidden_items, m.total
-        )));
+        card = card.child(
+            div()
+                .text_size(px(crate::views::chat_typography::tool_detail_px()))
+                .text_color(t.text_secondary)
+                .child(format!(
+                    "... {} more findings (expand row to show all {})",
+                    m.hidden_items, m.total
+                )),
+        );
     }
 
     div()
