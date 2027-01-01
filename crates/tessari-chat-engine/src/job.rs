@@ -142,3 +142,84 @@ mod tests {
         );
     }
 }
+
+/// Terminal or partial state of one completed item in a multi-run loop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunItemState {
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+/// Decide whether a multi-run loop starts another run.
+///
+/// Continues only when stop was not requested, the last run completed, and another run remains.
+pub fn should_continue_after_run(
+    stop_requested: bool,
+    last_state: RunItemState,
+    run_index: usize,
+    runs_total: usize,
+) -> bool {
+    if stop_requested || last_state != RunItemState::Completed {
+        return false;
+    }
+    run_index
+        .checked_add(1)
+        .is_some_and(|next| next < runs_total)
+}
+
+/// Decide whether a failure or cancel code must surface an error banner to the user.
+///
+/// Explicit user stop suppresses only cancellation codes; unrequested cancellation
+/// (idle unload, eviction, reaper, crash) and non-cancel failures are reported.
+pub fn should_report_generate_error(code: Option<&str>, stop_requested: bool) -> bool {
+    match code {
+        None => false,
+        Some(c) if c.eq_ignore_ascii_case("cancelled") => !stop_requested,
+        Some(_) => true,
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_policy_tests {
+    use super::*;
+
+    #[test]
+    fn should_continue_after_run_matches_truth_table() {
+        let cases = [
+            (true, RunItemState::Completed, 0, 5, false),
+            (true, RunItemState::Failed, 0, 5, false),
+            (true, RunItemState::Cancelled, 0, 5, false),
+            (true, RunItemState::Completed, 4, 5, false),
+            (false, RunItemState::Cancelled, 0, 5, false),
+            (false, RunItemState::Cancelled, 2, 5, false),
+            (false, RunItemState::Failed, 0, 5, false),
+            (false, RunItemState::Failed, 3, 5, false),
+            (false, RunItemState::Completed, 0, 0, false),
+            (false, RunItemState::Completed, 0, 1, false),
+            (false, RunItemState::Completed, 4, 5, false),
+            (false, RunItemState::Completed, 0, 5, true),
+            (false, RunItemState::Completed, 3, 5, true),
+        ];
+        for (stop, st, idx, total, want) in cases {
+            assert_eq!(should_continue_after_run(stop, st, idx, total), want);
+        }
+    }
+
+    #[test]
+    fn should_report_generate_error_matches_table() {
+        let cases = [
+            (None, false, false),
+            (None, true, false),
+            (Some("Cancelled"), true, false),
+            (Some("cancelled"), true, false),
+            (Some("Cancelled"), false, true),
+            (Some("cancelled"), false, true),
+            (Some("OutOfMemory"), false, true),
+            (Some("OutOfMemory"), true, true),
+        ];
+        for (code, stop, want) in cases {
+            assert_eq!(should_report_generate_error(code, stop), want);
+        }
+    }
+}

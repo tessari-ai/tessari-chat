@@ -36,10 +36,13 @@
 //! (unified-memory fit estimator), `error` (`Error`, `ErrorCategory`, `Result`).
 #![forbid(unsafe_code)]
 
+pub mod backend;
 pub mod cancel;
+pub mod catalog;
 pub mod compute;
 pub mod contract;
 pub mod device;
+pub mod discovery;
 pub mod error;
 pub mod families;
 pub mod fit;
@@ -51,7 +54,9 @@ pub mod nn;
 pub mod ops;
 pub mod progress;
 pub mod registry;
+pub mod requests;
 pub mod sampler;
+pub mod session;
 pub mod weights;
 
 pub use cancel::CancelToken;

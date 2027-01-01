@@ -13,3 +13,11 @@ tessari-chat-types.workspace = true
 tessari-chat-constants.workspace = true
 tessari-chat-infrastructure.workspace = true
 tessari-chat-observability.workspace = true
+tessari-chat-engine.workspace = true
+tokio.workspace = true
+futures.workspace = true
+sysinfo.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+uuid.workspace = true
