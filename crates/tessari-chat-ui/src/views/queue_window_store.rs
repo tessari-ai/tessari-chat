@@ -47,6 +47,8 @@ pub(crate) struct QueueWindowStore {
     pub(crate) test_task_kv: TestTaskKvMap,
     pub(crate) task_load_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     pub(crate) forked_chats: Mutex<Vec<Chat>>,
+    pub(crate) queue_load_gates:
+        Mutex<std::collections::BTreeMap<String, futures::channel::oneshot::Receiver<()>>>,
 }
 
 impl QueueWindowStore {
@@ -72,6 +74,7 @@ impl QueueWindowStore {
             test_task_kv: std::sync::Arc::new(Mutex::new(std::collections::BTreeMap::new())),
             task_load_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             forked_chats: Mutex::new(Vec::new()),
+            queue_load_gates: Mutex::new(std::collections::BTreeMap::new()),
         }
     }
 
@@ -180,13 +183,23 @@ impl ChatStore for QueueWindowStore {
         &self,
         chat_id: ChatId,
     ) -> std::result::Result<Option<crate::send_queue::QueueChatSnapshot>, String> {
-        Ok(self.persisted_queue_for_test(chat_id))
+        // Capture snapshot bytes at read start (stale in-flight read), then honor optional test gate.
+        let snap = self.persisted_queue_for_test(chat_id);
+        let gate = self
+            .queue_load_gates
+            .lock()
+            .ok()
+            .and_then(|mut m| m.remove(&chat_id.to_string()));
+        if let Some(rx) = gate {
+            let _ = rx.await;
+        }
+        Ok(snap)
     }
 
     async fn save_send_queue_snapshot(
         &self,
         snapshot: crate::send_queue::QueueChatSnapshot,
-    ) -> std::result::Result<(), String> {
+    ) -> std::result::Result<u64, String> {
         if snapshot
             .items
             .iter()
@@ -194,16 +207,17 @@ impl ChatStore for QueueWindowStore {
         {
             return Err("queue snapshot item chat_id mismatch".to_string());
         }
+        let mut effective = snapshot.revision;
         if let Ok(mut m) = self.test_queue_kv.lock() {
             let key = snapshot.chat_id.clone();
-            let skip = m
-                .get(&key)
-                .is_some_and(|old| snapshot.revision < old.revision);
-            if !skip {
+            let old_rev = m.get(&key).map(|old| old.revision).unwrap_or(0);
+            if old_rev > snapshot.revision {
+                effective = old_rev;
+            } else {
                 m.insert(key, snapshot);
             }
         }
-        Ok(())
+        Ok(effective)
     }
 
     async fn chat_tasks_with_rev(
@@ -711,6 +725,17 @@ impl ChatStore for QueueWindowStore {
 
 #[cfg(test)]
 impl QueueWindowStore {
+    pub(crate) fn gate_queue_load_for_test(
+        &self,
+        chat_id: ChatId,
+    ) -> futures::channel::oneshot::Sender<()> {
+        let (tx, rx) = futures::channel::oneshot::channel();
+        if let Ok(mut m) = self.queue_load_gates.lock() {
+            m.insert(chat_id.to_string(), rx);
+        }
+        tx
+    }
+
     pub(crate) fn seed_queue_snapshot_for_test(&self, snap: crate::send_queue::QueueChatSnapshot) {
         if let Ok(mut m) = self.test_queue_kv.lock() {
             m.insert(snap.chat_id.clone(), snap);

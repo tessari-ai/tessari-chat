@@ -537,12 +537,12 @@ pub trait ChatStore: Send + Sync {
         Ok(None)
     }
 
-    /// Saves persisted send queue snapshot (monotonic revision on real store).
+    /// Saves persisted send queue snapshot; returns effective stored monotonic revision (store monotonic guard intact).
     async fn save_send_queue_snapshot(
         &self,
-        _snapshot: crate::send_queue::QueueChatSnapshot,
-    ) -> std::result::Result<(), String> {
-        Ok(())
+        snapshot: crate::send_queue::QueueChatSnapshot,
+    ) -> std::result::Result<u64, String> {
+        Ok(snapshot.revision)
     }
     /// Persisted terminal-overflow lock reason for a chat (None when continuable).
     async fn chat_terminal_lock_reason(

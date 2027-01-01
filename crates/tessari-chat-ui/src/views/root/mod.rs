@@ -332,6 +332,8 @@ pub struct RootView {
     /// In-memory per-`ChatId` send queue (session lifetime).
     pub(crate) send_queue: SendQueue,
     pub(crate) queue_hydrated_chats: std::collections::BTreeSet<tessari_chat_types::ChatId>,
+    pub(crate) queue_sync_reqs: std::collections::VecDeque<self::persistence_hooks::QueueSyncReq>,
+    pub(crate) queue_sync_running: bool,
     pub(crate) tasks_timer_started: bool,
     pub(crate) prompt_history: tessari_chat_core::chats::history::PromptHistory,
     pub(crate) revert_tracker: tessari_chat_core::chats::revert::RevertTracker,

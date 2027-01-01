@@ -263,6 +263,8 @@ impl RootView {
             pending_skill: None,
             send_queue: SendQueue::new(),
             queue_hydrated_chats: Default::default(),
+            queue_sync_reqs: Default::default(),
+            queue_sync_running: false,
             tasks_timer_started: false,
             prompt_history: Default::default(),
             revert_tracker: Default::default(),

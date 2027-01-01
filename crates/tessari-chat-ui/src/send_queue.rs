@@ -185,12 +185,29 @@ pub struct SendQueue {
     last_saved_snaps: BTreeMap<ChatId, QueueChatSnapshot>,
     dispatched_total: u64,
     deleted_total: u64,
+    local_epochs: BTreeMap<ChatId, u64>,
+    force_sync: std::collections::BTreeSet<ChatId>,
 }
 
 impl SendQueue {
     /// Creates an empty queue with expanded popover state.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    fn bump_epoch(&mut self, chat_id: ChatId) {
+        let e = self.local_epochs.entry(chat_id).or_insert(0);
+        *e = e.saturating_add(1);
+    }
+
+    /// Local mutation/activity epoch (never persisted; detects post-hydrate-start user activity).
+    pub fn local_epoch(&self, chat_id: ChatId) -> u64 {
+        self.local_epochs.get(&chat_id).copied().unwrap_or(0)
+    }
+
+    /// Records local turn/send activity on chat so an in-flight hydrate never injects stale items.
+    pub fn note_chat_activity(&mut self, chat_id: ChatId) {
+        self.bump_epoch(chat_id);
     }
 
     /// Appends an item to a chat's FIFO queue and returns its stable item id.
@@ -247,6 +264,7 @@ impl SendQueue {
             item.text = trimmed.to_string();
             item.raw_command = None;
         }
+        self.bump_epoch(chat_id);
         Ok(())
     }
 
@@ -284,6 +302,7 @@ impl SendQueue {
             raw_command,
         });
         self.enqueued_total = self.enqueued_total.saturating_add(1);
+        self.bump_epoch(chat_id);
         id
     }
 
@@ -330,6 +349,7 @@ impl SendQueue {
 
     /// Applies `Send now` on item `item_id`.
     pub fn send_now(&mut self, chat_id: ChatId, item_id: u64, busy: bool) -> Vec<QueueEffect> {
+        self.bump_epoch(chat_id);
         if self.terminal_locked.contains(&chat_id) {
             return Vec::new();
         }
@@ -366,6 +386,7 @@ impl SendQueue {
         let Some(pos) = self.position_of(chat_id, item_id) else {
             return Vec::new();
         };
+        self.bump_epoch(chat_id);
         let slot = self.chats.entry(chat_id).or_default();
         slot.mode = DrainMode::Batch(pos.saturating_add(1));
         self.kick_if_idle(chat_id, busy)
@@ -373,6 +394,7 @@ impl SendQueue {
 
     /// Applies `Send all` (resume full FIFO auto-drain).
     pub fn send_all(&mut self, chat_id: ChatId, busy: bool) -> Vec<QueueEffect> {
+        self.bump_epoch(chat_id);
         self.chats.entry(chat_id).or_default().mode = DrainMode::Auto;
         self.kick_if_idle(chat_id, busy)
     }
@@ -386,6 +408,7 @@ impl SendQueue {
             slot.items.remove(pos);
             self.normalize(chat_id);
             self.deleted_total = self.deleted_total.saturating_add(1);
+            self.bump_epoch(chat_id);
             return true;
         }
         false
@@ -393,6 +416,7 @@ impl SendQueue {
 
     /// Explicit Stop pause: remaining queued items wait for a user action.
     pub fn pause_for_stop(&mut self, chat_id: ChatId) {
+        self.bump_epoch(chat_id);
         let slot = self.chats.entry(chat_id).or_default();
         slot.mode = DrainMode::Paused;
         slot.normalize_empty();
@@ -414,6 +438,7 @@ impl SendQueue {
         if self.terminal_locked.contains(&chat_id) {
             return None;
         }
+        self.bump_epoch(chat_id);
         if !normal_completion {
             let slot = self.chats.entry(chat_id).or_default();
             slot.mode = DrainMode::Paused;
@@ -432,6 +457,7 @@ impl SendQueue {
         }
         match self.chats.get_mut(&chat_id).and_then(|s| s.next_start()) {
             Some(it) => {
+                self.bump_epoch(chat_id);
                 self.dispatched_total = self.dispatched_total.saturating_add(1);
                 vec![QueueEffect::Start(it)]
             }
@@ -441,6 +467,7 @@ impl SendQueue {
 
     /// Explicit user send action resumes auto-drain after a `Paused` hold (doc on `DrainMode::Paused`).
     pub fn clear_all_for_chat(&mut self, chat_id: ChatId) -> usize {
+        self.bump_epoch(chat_id);
         let mut removed = 0usize;
         if let Some(slot) = self.chats.get_mut(&chat_id) {
             removed = removed.saturating_add(slot.items.len());
@@ -471,6 +498,7 @@ impl SendQueue {
     }
 
     pub fn resume_after_explicit_send(&mut self, chat_id: ChatId) {
+        self.bump_epoch(chat_id);
         let slot = self.chats.entry(chat_id).or_default();
         if slot.mode == DrainMode::Paused {
             slot.mode = DrainMode::Auto;
@@ -493,6 +521,7 @@ impl SendQueue {
             }
         }
         if removed > 0 {
+            self.bump_epoch(chat_id);
             self.dispatched_total = self
                 .dispatched_total
                 .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
@@ -520,6 +549,7 @@ impl SendQueue {
             slot.normalize_empty();
         }
         if removed > 0 {
+            self.bump_epoch(chat_id);
             self.deleted_total = self
                 .deleted_total
                 .saturating_add(u64::try_from(removed).unwrap_or(u64::MAX));
@@ -547,8 +577,30 @@ impl SendQueue {
         }
     }
 
+    pub fn has_dirty_snapshots(&self) -> bool {
+        if !self.force_sync.is_empty() {
+            return true;
+        }
+        self.chats.keys().any(|cid| {
+            let items = self.snapshot_for_chat(*cid).items;
+            match self.last_saved_snaps.get(cid) {
+                Some(prev) => prev.items != items,
+                None => !items.is_empty(),
+            }
+        })
+    }
+
     /// Takes snapshots for chats modified since last sync.
     pub fn take_dirty_snapshots(&mut self) -> Vec<QueueChatSnapshot> {
+        let mut out = Vec::new();
+        while let Some((_, snap)) = self.take_next_dirty_snapshot() {
+            out.push(snap);
+        }
+        out
+    }
+
+    /// Pops one dirty chat snapshot in deterministic chat_id order (sequential persistence worker).
+    pub(crate) fn take_next_dirty_snapshot(&mut self) -> Option<(ChatId, QueueChatSnapshot)> {
         let mut ids: Vec<ChatId> = self.chats.keys().copied().collect();
         for cid in self.last_saved_snaps.keys() {
             if !ids.contains(cid) {
@@ -556,27 +608,37 @@ impl SendQueue {
             }
         }
         ids.sort();
-        let mut out = Vec::new();
         for cid in ids {
-            let mut snap = self.snapshot_for_chat(cid);
-            let changed = match self.last_saved_snaps.get(&cid) {
-                Some(prev) => prev.items != snap.items,
-                None => !snap.items.is_empty(),
-            };
+            let forced = self.force_sync.contains(&cid);
+            let current_items = self.snapshot_for_chat(cid).items;
+            let changed = forced
+                || match self.last_saved_snaps.get(&cid) {
+                    Some(prev) => prev.items != current_items,
+                    None => !current_items.is_empty(),
+                };
             if changed {
                 if let Some(slot) = self.chats.get_mut(&cid) {
                     slot.revision = slot.revision.saturating_add(1);
                 }
-                snap.revision = self
-                    .chats
-                    .get(&cid)
-                    .map(|s| s.revision)
-                    .unwrap_or(snap.revision);
-                self.last_saved_snaps.insert(cid, snap.clone());
-                out.push(snap);
+                let out = self.snapshot_for_chat(cid);
+                self.last_saved_snaps.insert(cid, out.clone());
+                self.force_sync.remove(&cid);
+                return Some((cid, out));
             }
         }
-        out
+        None
+    }
+
+    /// Raises slot revision floor from store-reported persisted revision (never lowers).
+    pub fn bump_revision_floor(&mut self, chat_id: ChatId, floor_rev: u64) {
+        if let Some(slot) = self.chats.get_mut(&chat_id) {
+            slot.revision = slot.revision.max(floor_rev);
+        }
+    }
+
+    /// Forces current in-memory state to be written on next scan (heals stale DB snapshot).
+    pub fn mark_for_sync(&mut self, chat_id: ChatId) {
+        self.force_sync.insert(chat_id);
     }
 
     /// Restores a persisted snapshot into this chat queue in safe paused mode.
@@ -628,6 +690,29 @@ impl SendQueue {
         let snap_now = self.snapshot_for_chat(chat_id);
         self.last_saved_snaps.insert(chat_id, snap_now);
         Ok(count)
+    }
+
+    /// Applies persisted snapshot ONLY when no local mutation/turn activity happened since hydrate began.
+    pub fn apply_hydrated_snapshot(
+        &mut self,
+        chat_id: ChatId,
+        snapshot: QueueChatSnapshot,
+        start_epoch: u64,
+    ) -> Result<bool, String> {
+        if snapshot.chat_id != chat_id.to_string()
+            || snapshot
+                .items
+                .iter()
+                .any(|it| it.chat_id != snapshot.chat_id)
+        {
+            return Err("queue snapshot chat_id does not match target chat".to_string());
+        }
+        if self.local_epoch(chat_id) != start_epoch {
+            self.mark_for_sync(chat_id);
+            return Ok(false);
+        }
+        self.restore_snapshot(chat_id, snapshot)?;
+        Ok(true)
     }
 
     pub fn enqueued_total(&self) -> u64 {

@@ -138,7 +138,7 @@ impl ChatStore for StorageStore {
     async fn save_send_queue_snapshot(
         &self,
         snapshot: tessari_chat_ui::send_queue::QueueChatSnapshot,
-    ) -> std::result::Result<(), String> {
+    ) -> std::result::Result<u64, String> {
         if snapshot.chat_id.is_empty()
             || snapshot
                 .items
@@ -154,17 +154,17 @@ impl ChatStore for StorageStore {
             .get::<tessari_chat_ui::send_queue::QueueChatSnapshot>(&key)
             .await
             .map_err(|e| e.to_string())?;
-        if cur
-            .as_ref()
-            .is_some_and(|old| snapshot.revision < old.revision)
-        {
-            return Ok(());
+        if let Some(old) = cur.as_ref() {
+            if snapshot.revision < old.revision {
+                return Ok(old.revision);
+            }
         }
         self.services
             .settings
             .set(&key, &snapshot)
             .await
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        Ok(snapshot.revision)
     }
 
     async fn chat_tasks_with_rev(

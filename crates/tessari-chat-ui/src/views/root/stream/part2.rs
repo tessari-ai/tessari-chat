@@ -430,6 +430,7 @@ impl RootView {
         if busy {
             if let Some(target) = chat_id.or(self.active_turn_chat) {
                 self.send_queue.enqueue(target, text, attachments, skill);
+                self.flush_send_queue_persistence(cx);
                 cx.notify();
                 return;
             }
@@ -464,6 +465,7 @@ impl RootView {
         self.turn_cancel_kind = TurnCancelKind::Normal;
         if let Some(id) = chat_id {
             self.active_turn_chat = Some(id);
+            self.send_queue.note_chat_activity(id);
         }
         self.stick_to_bottom = true;
         let viewing_target = self.state.current == chat_id;

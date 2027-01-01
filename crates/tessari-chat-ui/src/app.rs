@@ -1398,12 +1398,31 @@ impl AppState {
             },
             Message::ChatUpserted(chat) => {
                 let id = chat.id();
+                let mut merged = chat;
+                if let Some(existing) = self.chats.iter().find(|c| c.id() == id) {
+                    if existing.messages().len() > merged.messages().len() {
+                        // CB-09 parity: keep newer in-memory rows; apply metadata from incoming upsert.
+                        let mut keep = existing.clone();
+                        let _ = keep.set_title(merged.title());
+                        keep.set_project_id(merged.project_id());
+                        keep.set_chat_mode(merged.chat_mode());
+                        merged = keep;
+                    }
+                }
+                let pending_persisted = self.pending_user.as_ref().is_some_and(|pending| {
+                    merged.messages().iter().any(|m| {
+                        m.role() == tessari_chat_core::chats::Role::User
+                            && m.content() == pending.as_str()
+                    })
+                });
                 self.chats.retain(|existing| existing.id() != id);
-                self.chats.insert(0, chat);
+                self.chats.insert(0, merged);
                 self.current = Some(self.chats[0].id());
                 self.last_error = None;
-                self.pending_user = None;
-                self.pending_attachments.clear();
+                if pending_persisted {
+                    self.pending_user = None;
+                    self.pending_attachments.clear();
+                }
                 if self.renaming == Some(RenameSubject::Chat(id)) {
                     self.renaming = None;
                 }
