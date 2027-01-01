@@ -249,6 +249,7 @@ impl StorageStore {
                 .await
                 .unwrap_or_default();
             todo_reminder_tracker.seed_open_tasks(&initial_todos);
+            let todo_tool_offered = offered_tools.iter().any(|t| t.name == "todo_write");
             let mut current_todos = initial_todos;
             let mut compaction_todo_flag = false;
             let mut mid_turn_compact_attempted = false;
@@ -547,8 +548,12 @@ impl StorageStore {
                 // role:"user" in place right after tool results (Strata rule).
                 let after_compact_now = compaction_todo_flag;
                 compaction_todo_flag = false;
-                if let Some(rem) = todo_reminder_tracker.take_reminder(&current_todos, after_compact_now) {
+                if let Some(rem) = todo_reminder_tracker.take_reminder_checked(&current_todos, after_compact_now, todo_tool_offered) {
                     pending_notices.push(rem);
+                } else if !current_todos.iter().any(|t| !t.done) {
+                    if let Some(rem) = todo_reminder_tracker.take_empty_plan_reminder(todo_tool_offered) {
+                        pending_notices.push(rem);
+                    }
                 }
                 for notice in pending_notices.drain(..) {
                     if let Ok(message) = tessari_chat_core::chats::ChatMessage::new(
@@ -863,6 +868,20 @@ impl StorageStore {
                         if let Some(d) = st_out.deny_reason {
                             stop_continued = true;
                             pending_notices.push(d);
+                            continue;
+                        }
+                    }
+                    if !cancel.load(Ordering::Relaxed) && !outcome.text.trim().is_empty() {
+                        if let Some(rem) = todo_reminder_tracker.take_turn_end_reminder(&current_todos, todo_tool_offered) {
+                            if let Some(reason) = guard.end_step() {
+                                record_event(&event_log, &log_file, "stream", reason.note().as_str());
+                                let _ = append_chat_row(
+                                    &chats, chat_id, Role::Assistant, reason.note(), 0, 0,
+                                )
+                                .await;
+                                break;
+                            }
+                            pending_notices.push(rem);
                             continue;
                         }
                     }
@@ -1218,7 +1237,7 @@ impl StorageStore {
                             Ok(summary) => {
                                 let tasks = parse_todo_tasks(arguments);
                                 current_todos = tasks.clone();
-                                todo_reminder_tracker.record_todo_write();
+                                todo_reminder_tracker.record_todo_write_with_args(arguments);
                                 if let Err(error) = crate::store::skills_1::todo::save_chat_tasks(
                                     &settings_service,
                                     chat_id,
