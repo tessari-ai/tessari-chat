@@ -7383,8 +7383,10 @@ dependencies = [
  "sysinfo 0.30.13",
  "tessari-chat-constants",
  "tessari-chat-core",
+ "tessari-chat-engine",
  "tessari-chat-types",
  "thiserror 2.0.21",
+ "zip 2.6.1",
 ]
 
 [[package]]
