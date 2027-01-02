@@ -433,6 +433,10 @@ impl Render for RootView {
 }
 
 #[cfg(test)]
+mod cmdattachtests;
+#[cfg(test)]
+mod cmdattspy;
+#[cfg(test)]
 #[path = "../root_chatfix_tests.rs"]
 mod root_chatfix_tests;
 

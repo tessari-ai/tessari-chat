@@ -181,7 +181,8 @@ impl RootView {
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
                 if !args.trim().is_empty() {
-                    self.enqueue_command_or_launch(chat_id, raw_command, Vec::new(), cx);
+                    let attachments = std::mem::take(&mut self.state.draft_attachments);
+                    self.enqueue_command_or_launch(chat_id, raw_command, attachments, cx);
                     return;
                 }
                 let store = self.store.clone();
@@ -210,13 +211,14 @@ impl RootView {
             }
             Ok(Some(crate::commands::ComposerCommand::PluginCommand { .. })) => {
                 let raw_command = draft.clone();
+                let attachments = std::mem::take(&mut self.state.draft_attachments);
                 self.composer
                     .update(cx, |input, cx| input.set_value("", window, cx));
                 self.paste_model.clear();
                 self.paste_preview_id = None;
                 self.dispatch(Message::DraftChanged(String::new()), cx);
                 self.close_palette_popup();
-                self.enqueue_command_or_launch(chat_id, raw_command, Vec::new(), cx);
+                self.enqueue_command_or_launch(chat_id, raw_command, attachments, cx);
                 return;
             }
             Ok(Some(crate::commands::ComposerCommand::Mcp(action))) => {
@@ -300,6 +302,7 @@ impl RootView {
             }
             self.send_queue
                 .enqueue_command(target_id, raw_command, attachments);
+            self.flush_send_queue_persistence(cx);
             if !busy {
                 for eff in self.send_queue.kick_if_idle(target_id, false) {
                     if let QueueEffect::Start(item) = eff {
