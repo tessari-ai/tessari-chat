@@ -132,7 +132,7 @@ pub(crate) fn tasks_popover_overlay(
         .rounded(px(theme.radius_card))
         .border_1()
         .border_color(t.border)
-        .bg(crate::views::chat_chrome::surface::popup_panel_bg(theme))
+        .bg(crate::views::chat_chrome::surface::popup_glass_bg(theme))
         .shadow_lg()
         .p_4()
         .gap(px(theme.space_3))

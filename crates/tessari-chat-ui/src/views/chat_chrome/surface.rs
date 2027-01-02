@@ -14,6 +14,20 @@ pub(crate) fn popup_surface<E: IntoElement + Styled>(card: E, theme: &Theme) -> 
     gpui::deferred(card.bg(popup_panel_bg(theme)).shadow_md()).into_any_element()
 }
 
+/// Translucent frosted popup background for floating queue and utility panels.
+///
+/// Alpha floor 0.88 dark / 0.90 light keeps text contrast above WCAG AA 4.5:1.
+pub(crate) fn popup_glass_bg(theme: &Theme) -> Hsla {
+    let mut bg = theme.colors.surface_overlay;
+    bg.a = if theme.palette.is_dark() { 0.88 } else { 0.90 };
+    bg
+}
+
+/// Wraps a positioned floating panel in GPUI's deferred pass with glass background.
+pub(crate) fn glass_popup_surface<E: IntoElement + Styled>(card: E, theme: &Theme) -> AnyElement {
+    gpui::deferred(card.bg(popup_glass_bg(theme)).shadow_md()).into_any_element()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

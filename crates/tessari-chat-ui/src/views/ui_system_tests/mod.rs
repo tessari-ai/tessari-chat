@@ -2,6 +2,7 @@ mod appearance_transparency;
 mod chat_switch_focus;
 mod close_appearance;
 mod g24sg01;
+mod g24sg02;
 mod opencode_audit;
 mod p1f_ux;
 mod queue_and_restart;

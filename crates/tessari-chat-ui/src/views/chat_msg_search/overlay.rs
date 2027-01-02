@@ -74,7 +74,7 @@ impl RootView {
             .flex_col()
             .gap(px(theme.space_4))
             .rounded(px(theme.radius_card))
-            .bg(t.surface_raised)
+            .bg(crate::views::chat_chrome::surface::popup_glass_bg(theme))
             .border_1()
             .border_color(t.border)
             .text_color(t.text_primary)
@@ -214,7 +214,7 @@ impl RootView {
                     .children(rows),
             );
 
-        Some(crate::views::chat_chrome::surface::popup_surface(
+        Some(crate::views::chat_chrome::surface::glass_popup_surface(
             card, theme,
         ))
     }

@@ -286,6 +286,7 @@ fn render_card(
     items: &[QueuedItem],
     mode: DrainMode,
     scroll_handle: &gpui::ScrollHandle,
+    card_w: f32,
     theme: &crate::theme::Theme,
     cx: &mut Context<RootView>,
 ) -> gpui::AnyElement {
@@ -350,12 +351,12 @@ fn render_card(
             v_flex()
                 .id("send-queue-popover-el")
                 .debug_selector(|| "send-queue-popover".to_string())
-                .w(px(popover_max_width_px()))
+                .w(px(card_w))
                 .flex_none()
                 .rounded(px(theme.radius_card))
                 .border_1()
                 .border_color(t.border)
-                .bg(t.surface_raised)
+                .bg(crate::views::chat_chrome::surface::popup_glass_bg(theme))
                 .p(px(theme.space_2))
                 .gap(px(theme.space_1))
                 .child(
@@ -404,30 +405,76 @@ fn render_card(
         .into_any_element()
 }
 
-pub(crate) fn render_send_queue_area(
+fn active_queue_chat_id(this: &RootView) -> Option<tessari_chat_types::ChatId> {
+    this.state
+        .current
+        .or_else(|| this.state.chats.first().map(|c| c.id()))
+        .or(this.active_turn_chat)
+}
+
+/// Width of the floating queue card clamped inside the current viewport with margins.
+pub(crate) fn queue_overlay_card_width(viewport_w: f32) -> f32 {
+    if viewport_w.is_finite() && viewport_w > 0.0 {
+        popover_max_width_px().min((viewport_w - 32.0).max(200.0))
+    } else {
+        popover_max_width_px()
+    }
+}
+
+/// Flow-level pill anchor used in both collapsed and expanded queue states (zero flow shift).
+pub(crate) fn render_send_queue_pill_flow(
     this: &RootView,
     theme: &crate::theme::Theme,
     cx: &mut Context<RootView>,
 ) -> Option<gpui::AnyElement> {
-    let chat_id = this
-        .state
-        .current
-        .or_else(|| this.state.chats.first().map(|c| c.id()))
-        .or(this.active_turn_chat)?;
+    let chat_id = active_queue_chat_id(this)?;
     let items = this.send_queue.items(chat_id);
     if items.is_empty() {
         return None;
     }
     let mode = this.send_queue.mode(chat_id);
+    Some(render_pill(items.len(), mode, theme, cx))
+}
+
+/// In-flow queue area now renders only the compact pill anchor, never the expanded card.
+pub(crate) fn render_send_queue_area(
+    this: &RootView,
+    theme: &crate::theme::Theme,
+    cx: &mut Context<RootView>,
+) -> Option<gpui::AnyElement> {
+    render_send_queue_pill_flow(this, theme, cx)
+}
+
+/// Floating expanded queue card rendered as an absolute deferred overlay inside message area.
+pub(crate) fn render_send_queue_overlay(
+    this: &RootView,
+    theme: &crate::theme::Theme,
+    window: &gpui::Window,
+    cx: &mut Context<RootView>,
+) -> Option<gpui::AnyElement> {
     if this.send_queue.collapsed() {
-        Some(render_pill(items.len(), mode, theme, cx))
-    } else {
-        Some(render_card(
-            &items,
-            mode,
-            &this.send_queue_list_scroll,
-            theme,
-            cx,
-        ))
+        return None;
     }
+    let chat_id = active_queue_chat_id(this)?;
+    let items = this.send_queue.items(chat_id);
+    if items.is_empty() {
+        return None;
+    }
+    let mode = this.send_queue.mode(chat_id);
+    let card_w = queue_overlay_card_width(f32::from(window.viewport_size().width));
+    let card = render_card(
+        &items,
+        mode,
+        &this.send_queue_list_scroll,
+        card_w,
+        theme,
+        cx,
+    );
+    let positioned = div()
+        .absolute()
+        .right(px(0.0))
+        .bottom(px(8.0))
+        .w(px(card_w))
+        .child(card);
+    Some(gpui::deferred(positioned).into_any_element())
 }

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::views::preview_panel::{preview_panel_element, preview_toggle_button};
+use crate::views::send_queue_popover::render_send_queue_overlay;
 
 impl RootView {
     pub(crate) fn render_root(
@@ -257,7 +258,7 @@ impl RootView {
                                         )
                                 }),
                         )
-
+                        .children(render_send_queue_overlay(self, &theme, _window, cx))
                 )
                 .children(self.state.pending_approvals.iter().map(|request| {
                     let args_preview: String = request.arguments.chars().take(120).collect();
@@ -446,6 +447,7 @@ impl RootView {
                 .gap(px(theme.space_4))
                 .child(
                     v_flex()
+                        .relative()
                         .flex_1()
                         .items_center()
                         .justify_center()
@@ -459,7 +461,8 @@ impl RootView {
                         )
                         .child(crate::views::switch_controls::render_chat_mode_segment(
                             self, &theme, cx,
-                        )),
+                        ))
+                        .children(render_send_queue_overlay(self, &theme, _window, cx)),
                 )
                 // The same composer as in a chat: effort/mode chips,
                 // attachments and send — the first window is a ready chat

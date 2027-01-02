@@ -54,7 +54,8 @@ pub(crate) fn render_queue_tasks_area(
         this.state.tasks_popover_open,
     );
 
-    if plan.combined_single_row {
+    let has_queue = q_len > 0;
+    if has_queue && plan.show_tasks_toggle {
         let mode = chat_id
             .map(|id| this.send_queue.mode(id))
             .unwrap_or(crate::send_queue::DrainMode::Auto);
@@ -79,8 +80,10 @@ pub(crate) fn render_queue_tasks_area(
     }
 
     let mut out = Vec::new();
-    if plan.show_queue_pill || !this.send_queue.collapsed() {
-        if let Some(q) = crate::views::send_queue_popover::render_send_queue_area(this, theme, cx) {
+    if has_queue {
+        if let Some(q) =
+            crate::views::send_queue_popover::render_send_queue_pill_flow(this, theme, cx)
+        {
             out.push(q);
         }
     }

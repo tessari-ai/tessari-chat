@@ -400,8 +400,8 @@ fn labels_and_bounds_geometry_contracts() {
 fn popover_geometry_constants_in_compact_envelope() {
     let w = popover_max_width_px();
     assert!(
-        (300.0..=340.0).contains(&w),
-        "popover max width {w} must be within 300-340px"
+        (520.0..=620.0).contains(&w),
+        "popover max width {w} must be within 520-620px"
     );
     let h = popover_max_height_px();
     assert!(

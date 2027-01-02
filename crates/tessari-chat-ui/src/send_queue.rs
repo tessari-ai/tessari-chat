@@ -880,7 +880,7 @@ pub fn queue_item_preview_text(item: &QueuedItem, max_chars: usize) -> String {
 
 /// Maximum popover card width in pixels.
 pub fn popover_max_width_px() -> f32 {
-    320.0
+    560.0
 }
 
 /// Maximum internal list height in pixels before scrolling.

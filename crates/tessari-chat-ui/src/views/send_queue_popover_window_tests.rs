@@ -117,12 +117,14 @@ fn mq3_window_popover_layout_non_overlap_and_four_actions(cx: &mut TestAppContex
 
     let px_w = f32::from(pop.size.width);
     assert!(
-        (299.0..=341.0).contains(&px_w),
-        "popover width {px_w} in 300-340px"
+        px_w >= 520.0 && px_w <= 700.0,
+        "popover width {px_w} in 520-700px"
     );
+    let card_right = card.origin.x + card.size.width;
+    let pop_right = pop.origin.x + pop.size.width;
     assert!(
-        pop.origin.x >= card.origin.x + card.size.width * 0.5,
-        "popover anchored at RIGHT edge of chat/composer area"
+        (card_right - pop_right).abs() <= gpui::px(40.0) && pop.origin.x > card.origin.x,
+        "popover anchored at RIGHT edge inside chat/composer area (pop_right={pop_right:?}, card_right={card_right:?})"
     );
     assert!(
         pop.origin.y + pop.size.height <= card.origin.y + gpui::px(1.0),
