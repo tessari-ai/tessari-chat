@@ -204,6 +204,7 @@ pub struct RootView {
     pub(crate) sidebar_width_px: f32,
     pub(crate) sidebar_drag: Option<crate::views::sidebar::resize::state::SidebarDragSession>,
     pub(crate) sidebar_handle_focus: gpui::FocusHandle,
+    pub(crate) sidebar_width_menu_open: bool,
     pub(crate) media: super::media::page::MediaPanelState,
     pub(crate) store: Arc<dyn ChatStore>,
     pub(crate) composer: Entity<TextareaState>,
@@ -355,6 +356,10 @@ pub struct RootView {
     /// Right preview/browser panel state and native `WKWebView` bridge.
     pub(crate) preview_open: bool,
     pub(crate) workspace_panel: crate::views::workspace_panel::WorkspacePanelState,
+    pub(crate) terminal_pane: crate::terminal::state::TerminalPaneState,
+    pub(crate) terminal_focus: gpui::FocusHandle,
+    pub(crate) terminal_factory_override:
+        Option<std::sync::Arc<dyn crate::terminal::port::TerminalFactory>>,
     pub(crate) preview_preferred_width: f32,
     pub(crate) preview_url: Option<String>,
     pub(crate) preview_error: Option<String>,

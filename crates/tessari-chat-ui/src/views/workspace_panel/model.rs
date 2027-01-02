@@ -7,7 +7,7 @@ pub enum WorkspaceTab {
     #[default]
     Files,
     Browser,
-    Consoles,
+    Terminal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,8 +122,8 @@ pub struct WorkspacePanelState {
     pub player: PlayerState,
     pub consoles: Vec<WorkspaceConsole>,
     pub active_console_id: Option<String>,
-    pub console_menu_open: bool,
     pub root_override: Option<PathBuf>,
+    pub explorer_rel_dir: String,
     pub export_dir: Option<PathBuf>,
     pub last_export: Option<PathBuf>,
     pub notice: Option<String>,
@@ -141,8 +141,8 @@ impl Default for WorkspacePanelState {
                 console_for_source(ConsoleSource::ModelServer),
             ],
             active_console_id: Some("app".to_string()),
-            console_menu_open: false,
             root_override: None,
+            explorer_rel_dir: String::new(),
             export_dir: None,
             last_export: None,
             notice: None,
@@ -151,6 +151,7 @@ impl Default for WorkspacePanelState {
 }
 
 impl WorkspacePanelState {
+    #[cfg(test)]
     pub fn open_console_ids(&self) -> Vec<String> {
         self.consoles.iter().map(|c| c.id.clone()).collect()
     }
@@ -163,11 +164,13 @@ impl WorkspacePanelState {
         self.image_zoom = (self.image_zoom / 1.25).clamp(0.25, 5.0);
     }
 
+    #[cfg(test)]
     pub fn close_console(&mut self, id: &str) {
         self.consoles.retain(|c| c.id != id);
         self.fix_active_console();
     }
 
+    #[cfg(test)]
     pub fn select_console(&mut self, id: &str) {
         if self.consoles.iter().any(|c| c.id == id) {
             self.active_console_id = Some(id.to_string());

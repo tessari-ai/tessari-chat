@@ -47,6 +47,23 @@ pub struct PtySpawn {
 }
 
 pub fn spawn_shell_pty(cwd: &Path) -> Result<PtySpawn, String> {
+    spawn_shell_pty_with(
+        Path::new("/bin/bash"),
+        &["--noprofile", "--norc", "-i"],
+        cwd,
+        160,
+        40,
+    )
+}
+
+/// Spawns a specific interactive shell in `cwd` with initial `(cols, rows)` on a fresh PTY.
+pub fn spawn_shell_pty_with(
+    shell: &Path,
+    args: &[&str],
+    cwd: &Path,
+    cols: u16,
+    rows: u16,
+) -> Result<PtySpawn, String> {
     // SAFETY: posix_openpt/grantpt/unlockpt/ptsname operate on a freshly opened PTY master fd.
     let master_raw = unsafe { posix_openpt(O_RDWR | O_NOCTTY) };
     if master_raw < 0 {
@@ -85,8 +102,8 @@ pub fn spawn_shell_pty(cwd: &Path) -> Result<PtySpawn, String> {
     let slave_stderr = slave.try_clone().map_err(|e| e.to_string())?;
     let slave_fd = slave.as_raw_fd();
 
-    let mut cmd = Command::new("/bin/bash");
-    cmd.args(["--noprofile", "--norc", "-i"])
+    let mut cmd = Command::new(shell);
+    cmd.args(args)
         .current_dir(cwd)
         .env("TERM", "xterm-256color")
         .stdin(Stdio::from(slave_stdin))
@@ -103,8 +120,8 @@ pub fn spawn_shell_pty(cwd: &Path) -> Result<PtySpawn, String> {
                 return Err(std::io::Error::last_os_error());
             }
             let win = WinSize {
-                rows: 40,
-                cols: 160,
+                rows,
+                cols,
                 xpixel: 0,
                 ypixel: 0,
             };
@@ -134,6 +151,23 @@ pub fn spawn_shell_pty(cwd: &Path) -> Result<PtySpawn, String> {
         child: Arc::new(Mutex::new(child)),
         pid,
     })
+}
+
+/// Resizes an open PTY master window size to `(cols, rows)`.
+pub fn resize_pty_master(master_fd: i32, cols: u16, rows: u16) -> Result<(), String> {
+    let win = WinSize {
+        rows,
+        cols,
+        xpixel: 0,
+        ypixel: 0,
+    };
+    // SAFETY: master_fd is borrowed from a live PTY master File; win is a valid stack WinSize pointer for this ioctl.
+    let rc = unsafe { ioctl(master_fd, TIOCSWINSZ, std::ptr::from_ref(&win)) };
+    if rc < 0 {
+        Err(std::io::Error::last_os_error().to_string())
+    } else {
+        Ok(())
+    }
 }
 
 unsafe extern "C" {

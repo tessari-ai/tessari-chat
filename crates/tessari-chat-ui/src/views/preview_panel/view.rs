@@ -125,30 +125,29 @@ pub(crate) fn preview_panel_element(
             .into_any_element()
     };
 
-    Some(
-        v_flex()
-            .id("preview-panel")
-            .debug_selector(|| "preview-panel".to_string())
-            .w(px(panel_w))
-            .h_full()
-            .flex_none()
-            .min_h_0()
-            .overflow_hidden()
-            .border_l_1()
-            .border_color(rim)
-            .bg(panel_bg)
-            .child(header_row(theme, cx))
+    let panel_base = v_flex()
+        .id("preview-panel")
+        .debug_selector(|| "preview-panel".to_string())
+        .w(px(panel_w))
+        .h_full()
+        .flex_none()
+        .min_h_0()
+        .overflow_hidden()
+        .border_l_1()
+        .border_color(rim)
+        .bg(panel_bg)
+        .child(header_row(theme, cx))
+        .child(crate::views::workspace_panel::panel::workspace_tabs_bar(
+            this, theme, cx,
+        ));
+    let body =
+        crate::views::workspace_panel::panel::select_workspace_body(this, theme, browser_body, cx);
+    Some(match this.workspace_panel.tab {
+        crate::views::workspace_panel::model::WorkspaceTab::Browser => panel_base
             .child(toolbar_row(this, theme, cx))
             .children(error_strip)
-            .child(crate::views::workspace_panel::panel::workspace_tabs_bar(
-                this, theme, cx,
-            ))
-            .child(crate::views::workspace_panel::panel::select_workspace_body(
-                this,
-                theme,
-                browser_body,
-                cx,
-            ))
+            .child(body)
             .into_any_element(),
-    )
+        _ => panel_base.child(body).into_any_element(),
+    })
 }

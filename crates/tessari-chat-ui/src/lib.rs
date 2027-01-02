@@ -77,6 +77,7 @@ pub mod ssh_state;
 mod ssh_state_tests;
 pub mod strata_update;
 pub mod tasklist_command;
+pub mod terminal;
 pub mod tool_blocks;
 pub mod tool_diff;
 pub mod tool_icons;

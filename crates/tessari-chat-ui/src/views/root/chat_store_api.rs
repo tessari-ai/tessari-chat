@@ -937,4 +937,11 @@ pub trait ChatStore: Send + Sync {
     ) -> std::result::Result<String, String> {
         Err("Local preview server is unavailable in this store".to_string())
     }
+
+    /// Returns factory for system PTY terminal sessions (`None` for stores without PTY support).
+    fn terminal_pty_factory(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::terminal::port::TerminalFactory>> {
+        None
+    }
 }

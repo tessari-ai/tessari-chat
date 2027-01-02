@@ -805,4 +805,12 @@ impl ChatStore for StorageStore {
     async fn cloud_connect(&self, id: String, model_id: String) -> Result<String, String> {
         StorageStore::cloud_connect_impl(self, id, model_id).await
     }
+
+    fn terminal_pty_factory(
+        &self,
+    ) -> Option<std::sync::Arc<dyn tessari_chat_ui::terminal::port::TerminalFactory>> {
+        let f: std::sync::Arc<dyn tessari_chat_ui::terminal::port::TerminalFactory> =
+            std::sync::Arc::new(crate::ptybridge::InfraTerminalFactory);
+        Some(f)
+    }
 }

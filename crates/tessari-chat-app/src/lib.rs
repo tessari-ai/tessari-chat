@@ -93,6 +93,7 @@ mod plugin_w4_mcp_tests;
 mod plugin_w4_test_support;
 #[cfg(test)]
 mod plugin_w4_tests;
+mod ptybridge;
 pub mod runtime;
 #[cfg(test)]
 mod send_queue_stream_tests;

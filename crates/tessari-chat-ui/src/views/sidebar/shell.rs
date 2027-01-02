@@ -74,7 +74,8 @@ pub(super) fn brand_logo_badge(theme: &Theme, selector: &'static str) -> gpui::S
                 .data(brand_logo_svg_bytes(theme))
                 .w(px(36.0))
                 .h(px(36.0))
-                .flex_none(),
+                .flex_none()
+                .text_color(brand_logo_mark_color(theme)),
         )
 }
 
@@ -264,4 +265,13 @@ pub(super) fn rail_tooltip_pill(text: &str, theme: &Theme) -> gpui::Stateful<gpu
         .flex()
         .items_center()
         .child(text.to_string())
+}
+
+/// Theme brand mark tint color (`#FFFFFF` dark / `#000000` light; stub value before GREEN).
+pub(crate) fn brand_logo_mark_color(theme: &Theme) -> gpui::Rgba {
+    if theme.palette.is_dark() {
+        gpui::rgb(0xFFFFFF)
+    } else {
+        gpui::rgb(0x000000)
+    }
 }

@@ -158,6 +158,27 @@ fn preview_toggle_sits_at_far_top_right_and_push_panel_toggles_without_covering_
     );
 
     let panel = require_bounds(vtc, "preview-panel");
+    // C23 (G24-AMEND-3): URL toolbar lives on Browser tab only; tabs sit above toolbar.
+    for sel in ["preview-panel-close-btn", "workspace-tabs-bar"] {
+        let b = require_bounds(vtc, sel);
+        assert!(
+            f32::from(b.origin.y) >= f32::from(panel.origin.y) - 0.5
+                && f32::from(b.size.width) >= 24.0,
+            "always-mounted control {sel} inside preview panel bounds"
+        );
+    }
+    assert!(
+        bounds_opt(vtc, "preview-address-input").is_none(),
+        "URL input hidden on default Files tab per C23"
+    );
+    click_selector(vtc, "workspace-tab-browser");
+    let tabs_b = require_bounds(vtc, "workspace-tabs-bar");
+    let panel = require_bounds(vtc, "preview-panel");
+    assert!(
+        f32::from(tabs_b.origin.y)
+            < f32::from(require_bounds(vtc, "preview-address-input").origin.y),
+        "tabs bar above browser URL toolbar"
+    );
     for sel in [
         "preview-panel-close-btn",
         "preview-back-btn",

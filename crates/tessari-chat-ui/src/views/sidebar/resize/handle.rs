@@ -55,6 +55,14 @@ pub(crate) fn sidebar_resize_handle(
                 this.begin_sidebar_drag(f32::from(event.position.x), window, cx);
             }),
         )
+        .on_mouse_down(
+            gpui::MouseButton::Right,
+            cx.listener(|this, _event: &gpui::MouseDownEvent, _window, cx| {
+                cx.stop_propagation();
+                this.sidebar_width_menu_open = true;
+                cx.notify();
+            }),
+        )
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
             if this.handle_resize_key(&event.keystroke.key, window, cx) {
                 cx.stop_propagation();

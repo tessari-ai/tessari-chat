@@ -13,6 +13,7 @@ pub mod models_companions;
 pub mod models_discovery;
 pub mod plugins;
 pub mod preview;
+pub mod pty;
 pub mod server;
 pub mod skills;
 pub mod ssh_config;

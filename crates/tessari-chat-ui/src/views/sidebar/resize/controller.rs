@@ -23,6 +23,7 @@ impl crate::views::RootView {
             start_x_px,
             start_width_px: self.sidebar_width_px,
         });
+        self.sidebar_width_menu_open = false;
         let fh = self.sidebar_handle_focus.clone();
         fh.focus(window, cx);
         cx.notify();
@@ -92,8 +93,18 @@ impl crate::views::RootView {
                 self.commit_sidebar_width_value(self.sidebar_width_px + SIDEBAR_WIDTH_STEP_PX, cx);
                 true
             }
+            "escape" if self.sidebar_width_menu_open => {
+                self.sidebar_width_menu_open = false;
+                cx.notify();
+                true
+            }
             "escape" if self.sidebar_drag_active() => {
                 self.cancel_sidebar_drag(cx);
+                true
+            }
+            "enter" => {
+                self.sidebar_width_menu_open = !self.sidebar_width_menu_open;
+                cx.notify();
                 true
             }
             _ => false,

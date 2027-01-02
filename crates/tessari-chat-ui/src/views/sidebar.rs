@@ -126,7 +126,6 @@ pub(super) fn sidebar(
                 .child(bottom_nav_bar(this, theme, cx)),
         )
         .child(shell::night_mode_row(this, theme, cx))
-        .child(resize::controls::sidebar_width_controls(this, theme, cx))
         .child(divider)
         .child(
             div()
@@ -153,7 +152,18 @@ pub(super) fn sidebar(
         .pb(px(8.0))
         .flex()
         .child(card)
+        .children(
+            this.sidebar_width_menu_open
+                .then(|| resize::controls::sidebar_width_context_menu(this, theme, cx)),
+        )
         .child(resize::handle::sidebar_resize_handle(this, theme, cx))
+        .on_mouse_down(
+            gpui::MouseButton::Right,
+            cx.listener(|this, _event: &gpui::MouseDownEvent, _window, cx| {
+                this.sidebar_width_menu_open = true;
+                cx.notify();
+            }),
+        )
         .into_any_element()
 }
 

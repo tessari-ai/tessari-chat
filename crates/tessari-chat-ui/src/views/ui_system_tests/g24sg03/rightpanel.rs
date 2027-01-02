@@ -55,18 +55,18 @@ fn right_panel_opens_on_all_main_routes(cx: &mut TestAppContext) {
         );
     }
 
-    // Switch to Browser and Consoles tabs to ensure all workspace modes stay mounted on non-Chats route
+    // Switch to Terminal tab (amendment G24-AMEND-3: Terminal replaces Consoles) on non-Chats route
     view.update(vtc, |v, cx| {
         v.dispatch(Message::Nav(NavSection::Media), cx);
     });
     vtc.run_until_parked();
     draw_now(vtc);
     assert!(
-        try_click(vtc, "workspace-tab-consoles"),
-        "Consoles tab clickable on Media route"
+        try_click(vtc, "workspace-tab-terminal"),
+        "Terminal tab clickable on Media route"
     );
     assert!(
-        vtc.debug_bounds("workspace-consoles-pane").is_some(),
-        "Consoles workspace pane renders on Media route with right panel open"
+        vtc.debug_bounds("workspace-terminal-pane").is_some(),
+        "Terminal workspace pane renders on Media route with right panel open"
     );
 }

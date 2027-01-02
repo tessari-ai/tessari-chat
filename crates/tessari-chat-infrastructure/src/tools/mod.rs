@@ -27,7 +27,7 @@ mod ask_user;
 mod delegation_schemas;
 mod delegation_types;
 mod editor_op;
-mod pty_driver;
+pub(crate) mod pty_driver;
 mod terminal_buf;
 mod terminal_ops;
 mod terminal_schemas;
