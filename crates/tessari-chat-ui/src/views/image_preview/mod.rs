@@ -15,8 +15,13 @@ use crate::views::RootView;
 pub(crate) const THUMB_W: f32 = 220.0;
 pub(crate) const THUMB_H: f32 = 160.0;
 
+mod filekind;
+mod intent;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use filekind::attachment_type_icon_for_path;
+pub(crate) use intent::AttachmentOpenIntent;
 
 /// Local filesystem image source (`Resource::Path`, never `Embedded`).
 pub(crate) fn local_image_source(path: &str) -> gpui::ImageSource {
@@ -68,6 +73,7 @@ impl RootView {
         let t = theme.colors;
         if is_image_path(path) {
             let path_for_click = path.to_string();
+            let img_badge = attachment_type_icon_for_path(Path::new(path)).badge;
             let selector_owned = selector_id.to_string();
             div()
                 .id(SharedString::from(selector_id.to_string()))
@@ -89,24 +95,76 @@ impl RootView {
                 )
                 .on_click(cx.listener(move |this, _event, _window, cx| {
                     cx.stop_propagation();
-                    this.open_image_preview(path_for_click.clone(), cx);
+                    this.open_attachment_typed(
+                        AttachmentOpenIntent {
+                            path: PathBuf::from(&path_for_click),
+                            is_image: true,
+                            badge: img_badge.clone(),
+                        },
+                        cx,
+                    );
                 }))
                 .into_any_element()
         } else {
+            let info = attachment_type_icon_for_path(Path::new(path));
+            let chip_id = selector_id.replacen("image-thumb", "file-chip", 1);
+            let icon_sel = format!("{chip_id}-icon");
+            let badge_sel = format!("{chip_id}-badge");
             let file_name = Path::new(path)
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_else(|| path.to_string());
+            let shown: String = file_name.chars().take(20).collect();
+            let badge = info.badge.clone();
+            let badge_click = badge.clone();
+            let path_for_click = PathBuf::from(path);
             h_flex()
+                .id(SharedString::from(chip_id.clone()))
+                .debug_selector(move || chip_id.clone())
+                .role(Role::Button)
+                .aria_label(format!("Open attachment {badge}: {file_name}"))
+                .cursor_pointer()
+                .flex_none()
+                .min_h(px(28.0))
                 .items_center()
-                .gap(px(theme.space_1))
+                .gap(px(theme.space_2))
                 .rounded(px(theme.radius_interactive))
-                .px_2p5()
+                .px_2()
                 .py_1()
                 .bg(t.surface_hover)
-                .text_color(t.text_secondary)
+                .text_color(t.text_primary)
                 .text_xs()
-                .child(format!("\u{2261} {file_name}"))
+                .child(
+                    div()
+                        .debug_selector(move || icon_sel.clone())
+                        .flex()
+                        .items_center()
+                        .child(crate::tool_icons::chip_icon_element(
+                            info.icon_stem,
+                            t.text_secondary,
+                        )),
+                )
+                .child(
+                    div()
+                        .debug_selector(move || badge_sel.clone())
+                        .rounded(px(theme.radius_interactive))
+                        .px_1()
+                        .bg(t.surface_base)
+                        .text_color(t.text_secondary)
+                        .child(badge.clone()),
+                )
+                .child(shown)
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    cx.stop_propagation();
+                    this.open_attachment_typed(
+                        AttachmentOpenIntent {
+                            path: path_for_click.clone(),
+                            is_image: false,
+                            badge: badge_click.clone(),
+                        },
+                        cx,
+                    );
+                }))
                 .into_any_element()
         }
     }

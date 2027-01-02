@@ -63,6 +63,8 @@ fn settings_to_request_applies_enabled_local_and_override_mapping_once() {
         false,
         Some(Path::new("/tmp/proj")),
         &s,
+        &[],
+        true,
     )
     .expect("enabled local trusted request built");
     assert!(req.enabled);
@@ -88,7 +90,9 @@ fn settings_to_request_applies_enabled_local_and_override_mapping_once() {
         false,
         false,
         Some(Path::new("/tmp")),
-        &s
+        &s,
+        &[],
+        true
     )
     .is_none());
     s.lsp_diagnostics.enabled = true;
@@ -100,7 +104,9 @@ fn settings_to_request_applies_enabled_local_and_override_mapping_once() {
         false,
         true,
         Some(Path::new("/tmp")),
-        &s
+        &s,
+        &[],
+        true
     )
     .is_none());
     // missing working_dir -> None
@@ -110,7 +116,9 @@ fn settings_to_request_applies_enabled_local_and_override_mapping_once() {
         false,
         false,
         None,
-        &s
+        &s,
+        &[],
+        true
     )
     .is_none());
     // non-edit / failed -> None
@@ -120,7 +128,9 @@ fn settings_to_request_applies_enabled_local_and_override_mapping_once() {
         false,
         false,
         Some(Path::new("/tmp")),
-        &s
+        &s,
+        &[],
+        true
     )
     .is_none());
 }

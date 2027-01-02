@@ -368,6 +368,8 @@ pub struct RootView {
     pub(crate) preview_next_action: Option<crate::views::preview_panel::NativePreviewCommand>,
     pub(crate) preview_native: crate::views::preview_panel::NativePreviewWebView,
     pub(crate) ui_panel_bridge: std::sync::Arc<crate::uipanelbridge::UiPanelBridgeHandle>,
+    pub(crate) last_attachment_open_intent:
+        Option<crate::views::image_preview::AttachmentOpenIntent>,
     pub(crate) draft_stash: tessari_chat_core::chats::draft::DraftStash,
     pub(crate) pending_composer_apply: Option<String>,
     pub(crate) staged_revert_queue_ids:

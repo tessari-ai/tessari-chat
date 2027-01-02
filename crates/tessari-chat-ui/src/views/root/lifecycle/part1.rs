@@ -275,6 +275,7 @@ impl RootView {
             preview_next_action: None,
             preview_native: crate::views::preview_panel::NativePreviewWebView::default(),
             ui_panel_bridge,
+            last_attachment_open_intent: None,
             chat_msg_search_all_chats: true,
             chat_msg_search_hits: Vec::new(),
             chat_msg_search_target: None,

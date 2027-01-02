@@ -109,7 +109,10 @@ pub(crate) fn composer_bar(
                     this.state
                         .draft_attachments
                         .iter()
-                        .map(|path| staged_attachment_card(path, theme, cx).into_any_element()),
+                        .enumerate()
+                        .map(|(idx, path)| {
+                            staged_attachment_card(idx, path, theme, cx).into_any_element()
+                        }),
                 )
         }))
         .children(this.paste_chip_ui(theme, cx))
@@ -273,11 +276,14 @@ pub(crate) fn round_action_button(
 /// One staged-attachment card above the tools row: image thumbnail or file
 /// glyph, truncated name, trailing ✕ to remove.
 pub(crate) fn staged_attachment_card(
+    idx: usize,
     path: &str,
     theme: &crate::theme::Theme,
     cx: &mut Context<RootView>,
 ) -> impl IntoElement {
     let t = theme.colors;
+    let info =
+        crate::views::image_preview::attachment_type_icon_for_path(std::path::Path::new(path));
     let file_name = std::path::Path::new(path)
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -288,15 +294,21 @@ pub(crate) fn staged_attachment_card(
     } else {
         shown
     };
-    let is_image = matches!(
-        std::path::Path::new(path)
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .map(str::to_lowercase)
-            .as_deref(),
-        Some("png" | "jpg" | "jpeg" | "gif" | "webp")
-    );
     let staged = path.to_string();
+    let open_path = std::path::PathBuf::from(path);
+    let open_badge = info.badge.clone();
+    let open_is_image = info.is_image;
+    let open_badge_label = open_badge.clone();
+    let open_name_label = file_name.clone();
+    let thumb_or_icon = if info.is_image {
+        gpui::img(path.to_string())
+            .w(px(28.0))
+            .h(px(28.0))
+            .rounded(px(theme.radius_interactive))
+            .into_any_element()
+    } else {
+        crate::tool_icons::chip_icon_element(info.icon_stem, t.text_secondary).into_any_element()
+    };
     h_flex()
         .flex_none()
         .items_center()
@@ -305,20 +317,40 @@ pub(crate) fn staged_attachment_card(
         .px_2()
         .py_1()
         .bg(t.surface_hover)
-        .child(if is_image {
-            gpui::img(path.to_string())
-                .w(px(28.0))
-                .h(px(28.0))
-                .rounded(px(theme.radius_interactive))
-                .into_any_element()
-        } else {
-            div()
-                .text_xl()
-                .text_color(t.text_secondary)
-                .child("\u{25a4}")
-                .into_any_element()
-        })
-        .child(div().text_xs().text_color(t.text_secondary).child(shown))
+        .child(
+            h_flex()
+                .id(gpui::SharedString::from(format!(
+                    "draft-attachment-chip-{idx}"
+                )))
+                .debug_selector(move || format!("draft-attachment-chip-{idx}"))
+                .role(gpui::Role::Button)
+                .aria_label(format!(
+                    "Open attachment {open_badge_label}: {open_name_label}"
+                ))
+                .cursor_pointer()
+                .min_h(px(28.0))
+                .items_center()
+                .gap(px(theme.space_1))
+                .child(thumb_or_icon)
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(t.text_secondary)
+                        .child(open_badge.clone()),
+                )
+                .child(div().text_xs().text_color(t.text_secondary).child(shown))
+                .on_click(cx.listener(move |this, _event, _window, cx| {
+                    cx.stop_propagation();
+                    this.open_attachment_typed(
+                        crate::views::image_preview::AttachmentOpenIntent {
+                            path: open_path.clone(),
+                            is_image: open_is_image,
+                            badge: open_badge.clone(),
+                        },
+                        cx,
+                    );
+                })),
+        )
         .child(
             div()
                 .id(gpui::SharedString::from(format!("clear-{staged}")))

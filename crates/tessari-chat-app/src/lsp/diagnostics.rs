@@ -9,6 +9,8 @@ use tessari_chat_infrastructure::lsp::{
 };
 use tessari_chat_ui::{AppSettings, LspDiagnosticsSettings};
 
+use super::roots::merge_lsp_roots;
+
 #[derive(Debug, Deserialize)]
 struct ToolPathArgs {
     file_path: Option<String>,
@@ -32,6 +34,10 @@ pub(crate) fn extract_post_edit_target(
 }
 
 /// Pure request builder applying `enabled` and local-only (`!is_remote`) once (no duplicate gate inside).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "8-argument signature pinned by lsp/tests.rs and rootstest.rs call contracts; delegates directly to PostEditCheckRequest fields"
+)]
 pub(crate) fn settings_to_request(
     name: &str,
     arguments: &str,
@@ -39,8 +45,10 @@ pub(crate) fn settings_to_request(
     is_remote: bool,
     working_dir: Option<&Path>,
     settings: &AppSettings,
+    extra_trusted_roots: &[PathBuf],
+    is_coding_chat: bool,
 ) -> Option<PostEditCheckRequest> {
-    if !settings.lsp_diagnostics.enabled || is_remote {
+    if !settings.lsp_diagnostics.enabled || is_remote || !is_coding_chat {
         return None;
     }
     let target = extract_post_edit_target(name, arguments, failed)?;
@@ -50,12 +58,15 @@ pub(crate) fn settings_to_request(
         remote: is_remote,
         workspace_root: root,
         file_path: target,
-        trusted_roots: settings
-            .lsp_diagnostics
-            .trusted_roots
-            .iter()
-            .map(PathBuf::from)
-            .collect(),
+        trusted_roots: {
+            let persisted: Vec<PathBuf> = settings
+                .lsp_diagnostics
+                .trusted_roots
+                .iter()
+                .map(PathBuf::from)
+                .collect();
+            merge_lsp_roots(&persisted, extra_trusted_roots)
+        },
         overrides: overrides_from_lsp_settings(&settings.lsp_diagnostics),
     })
 }
@@ -99,6 +110,8 @@ pub(crate) struct PostEditToolCall<'a> {
     pub(crate) failed: bool,
     pub(crate) is_remote: bool,
     pub(crate) working_dir: Option<&'a Path>,
+    pub(crate) active_lsp_roots: &'a [PathBuf],
+    pub(crate) is_coding_chat: bool,
 }
 
 /// Runs one non-blocking post-edit LSP check and appends a notice to `pending_notices` when due.
@@ -116,6 +129,8 @@ pub(crate) async fn maybe_run_post_edit_lsp_check(
         call.is_remote,
         call.working_dir,
         settings,
+        call.active_lsp_roots,
+        call.is_coding_chat,
     ) else {
         return;
     };

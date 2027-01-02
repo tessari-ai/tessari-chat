@@ -32,6 +32,7 @@ impl StorageStore {
         let log_file = self.log_file.clone();
         let mcp_manager = self.mcp_manager.clone();
         let lsp_pool = self.lsp_pool.clone();
+        let lsp_active_handle = self.lsp_active_roots.clone();
         let mcp_settings_svc = self.services.settings.clone();
         let ssh_hosts_for_tools = self.ssh_hosts.clone();
         let ssh_transport_for_tools = self.ssh_transport.clone();
@@ -157,6 +158,23 @@ impl StorageStore {
                 }
             }
             send(Ok(StreamEvent::Chat(chat.clone())));
+            let lsp_turn_root = working_dir
+                .as_deref()
+                .map(PathBuf::from)
+                .unwrap_or_else(|| default_work_dir.clone());
+            let lsp_coding_turn = crate::lsp::is_lsp_coding_chat(
+                chat.chat_mode(),
+                mode,
+                turn_remote_target.is_some(),
+            );
+            let _lsp_root_guard = crate::lsp::enter_turn_lsp_roots(
+                &lsp_active_handle,
+                &chat_id.to_string(),
+                chat.chat_mode(),
+                mode,
+                turn_remote_target.is_some(),
+                &lsp_turn_root,
+            );
             hook_handle.set_chat_hooks_allowed(chat_id, chat.chat_mode().hooks_enabled());
             if let Some(svc) = &hook_plugins_svc {
                 let _ = hook_handle.refresh(svc, &hook_plugins_root).await;
@@ -1518,6 +1536,14 @@ impl StorageStore {
                         .await;
                     }
                     if !cancel.load(Ordering::Relaxed) {
+                        let lsp_persisted_trusted: Vec<PathBuf> = app_settings
+                            .lsp_diagnostics
+                            .trusted_roots
+                            .iter()
+                            .map(PathBuf::from)
+                            .collect();
+                        let lsp_roots_for_check =
+                            lsp_active_handle.effective_roots(&lsp_persisted_trusted);
                         crate::lsp::maybe_run_post_edit_lsp_check(
                             &lsp_pool,
                             crate::lsp::PostEditToolCall {
@@ -1528,6 +1554,8 @@ impl StorageStore {
                                 working_dir: working_dir
                                     .as_deref()
                                     .map(std::path::Path::new),
+                                active_lsp_roots: &lsp_roots_for_check,
+                                is_coding_chat: lsp_coding_turn,
                             },
                             &app_settings,
                             &mut pending_notices,

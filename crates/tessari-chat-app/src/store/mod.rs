@@ -128,6 +128,7 @@ pub struct StorageStore {
     /// Root of the installed engines (`<data root>/engines`).
     engines_root: PathBuf,
     lsp_pool: std::sync::Arc<tessari_chat_infrastructure::lsp::LspPool>,
+    pub(crate) lsp_active_roots: crate::lsp::ActiveLspHandle,
     /// Lazily started loopback preview HTTP server (shared across window roots).
     preview_server:
         std::sync::OnceLock<std::sync::Arc<tessari_chat_infrastructure::preview::PreviewServer>>,

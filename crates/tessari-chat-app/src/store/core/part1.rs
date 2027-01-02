@@ -86,6 +86,7 @@ impl StorageStore {
                     ..Default::default()
                 },
             )),
+            lsp_active_roots: crate::lsp::ActiveLspHandle::new(),
             preview_server: std::sync::OnceLock::new(),
             skill_dirs,
             engine,

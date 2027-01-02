@@ -4,6 +4,7 @@ mod close_appearance;
 mod g24sg01;
 mod g24sg02;
 mod g24sg03;
+mod g24sg04;
 mod g24sg10;
 mod g24sg11;
 mod g24sg12;
