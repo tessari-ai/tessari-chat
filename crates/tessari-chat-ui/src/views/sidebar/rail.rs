@@ -8,7 +8,7 @@ use tessari_chat_types::{ChatId, ProjectId};
 
 use crate::app::{Message, NavSection, RailFlyout, RailItemKey};
 use crate::theme::Theme;
-use crate::views::glass::{glass_card_shadows, glass_circle_button, ui_icon};
+use crate::views::glass::{glass_card_shadows, ui_icon};
 use crate::views::RootView;
 
 /// Tooltip label + optional count model (`Monitor` or `Monitor 3`).
@@ -17,22 +17,6 @@ pub fn rail_tooltip_label(item: RailItemKey, count: Option<usize>) -> String {
         Some(n) => format!("{} {n}", item.label()),
         None => item.label().to_string(),
     }
-}
-
-/// Expanded/collapsed switch affordance used on expanded header too.
-pub(super) fn collapse_button(
-    theme: &Theme,
-    cx: &mut Context<RootView>,
-) -> gpui::Stateful<gpui::Div> {
-    glass_circle_button(
-        "sidebar-collapse-button",
-        "<",
-        "Collapse sidebar",
-        true,
-        theme,
-        cx,
-        |this, cx| this.dispatch(Message::ToggleSidebarCollapsed, cx),
-    )
 }
 
 fn rail_icon_slot(
@@ -328,6 +312,7 @@ pub(super) fn rail_sidebar(
             .state
             .chats
             .iter()
+            .filter(|c| c.project_id().is_none())
             .take(40)
             .map(|c| (c.id(), c.title().to_string()))
             .collect();
@@ -525,21 +510,6 @@ pub(super) fn rail_sidebar(
             this.dispatch(Message::Nav(NavSection::ActiveModel), cx);
         }));
 
-    let expand_bubble = glass_circle_button(
-        "glass-rail-expand",
-        ">",
-        "Expand sidebar",
-        true,
-        theme,
-        cx,
-        |this, cx| this.dispatch(Message::ToggleSidebarCollapsed, cx),
-    )
-    .w(px(26.0))
-    .h(px(26.0))
-    .absolute()
-    .top(px(56.0))
-    .right(px(1.0));
-
     div()
         .id("sidebar-rail-slot")
         .debug_selector(|| "sidebar-rail-slot".to_string())
@@ -552,7 +522,6 @@ pub(super) fn rail_sidebar(
         .flex()
         .justify_center()
         .child(capsule.child(cluster).child(model_badge))
-        .child(expand_bubble)
         .into_any_element()
 }
 

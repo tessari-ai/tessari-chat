@@ -46,12 +46,8 @@ pub const BUILTIN_COMMANDS: &[(&str, &str)] = &[
         "Manage MCP servers: /mcp [list|status|test [<server-name>]]",
     ),
     (
-        "/task-list-add",
-        "Add a local task: /task-list-add <text> [position] (1-based)",
-    ),
-    (
         "/tasklist-add",
-        "Alias of /task-list-add (local, never sent to model)",
+        "Add a local task: /tasklist-add <text> [position] (1-based)",
     ),
     (
         "/tasklist-show",

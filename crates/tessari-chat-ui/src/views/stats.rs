@@ -24,21 +24,44 @@ pub(crate) fn top_bar_tps_color(theme: &Theme) -> gpui::Hsla {
     }
 }
 
+pub(super) const TOP_BAR_TPS_BADGE_W_PX: f32 = 112.0;
+pub(super) const TOP_BAR_TPS_FONT_PX: f32 = 13.0;
+
+pub(super) fn top_bar_model_font_px() -> f32 {
+    14.0
+}
+
+pub(super) fn top_bar_stats_for_rate(rate: f64, theme: &Theme) -> AnyElement {
+    h_flex()
+        .gap(px(theme.space_3))
+        .items_center()
+        .child(
+            div()
+                .id("top-bar-tps")
+                .debug_selector(|| "top-bar-tps".to_string())
+                .w(px(TOP_BAR_TPS_BADGE_W_PX))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_end()
+                .text_size(px(TOP_BAR_TPS_FONT_PX))
+                .text_color(top_bar_tps_color(theme))
+                .font_weight(FontWeight::MEDIUM)
+                .child(
+                    div()
+                        .id("top-bar-tps-value")
+                        .debug_selector(|| "top-bar-tps-value".to_string())
+                        .text_right()
+                        .child(crate::views::chat_chrome::model::format_tps_rate(rate)),
+                ),
+        )
+        .into_any_element()
+}
+
 /// Live throughput figure for the global top bar (context meter lives above composer).
 pub(super) fn top_bar_stats(state: &AppState, theme: &Theme) -> AnyElement {
-    let now = now_millis();
-    let row = h_flex().gap(px(theme.space_3)).items_center().child(
-        div()
-            .id("top-bar-tps")
-            .debug_selector(|| "top-bar-tps".to_string())
-            .text_size(px(13.0))
-            .text_color(top_bar_tps_color(theme))
-            .font_weight(FontWeight::MEDIUM)
-            .child(crate::views::chat_chrome::model::top_bar_tps_label(
-                state, now,
-            )),
-    );
-    row.into_any_element()
+    let rate = crate::views::chat_chrome::model::top_bar_tps_rate(state, now_millis());
+    top_bar_stats_for_rate(rate, theme)
 }
 
 /// Human-readable count for header figures (12345 -> "12.3K").

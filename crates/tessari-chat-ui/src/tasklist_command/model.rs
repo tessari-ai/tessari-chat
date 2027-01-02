@@ -76,7 +76,7 @@ pub fn apply_tasklist_command(
             let text = bounded_text(text);
             if text.is_empty() {
                 return Err(
-                    "usage: /task-list-add <text> [position] — task text cannot be empty"
+                    "usage: /tasklist-add <text> [position] — task text cannot be empty"
                         .to_string(),
                 );
             }
@@ -89,7 +89,7 @@ pub fn apply_tasklist_command(
                 Some(raw_p) => {
                     if *raw_p == 0 {
                         return Err(
-                            "usage: /task-list-add <text> [position] — position 0 is invalid"
+                            "usage: /tasklist-add <text> [position] — position 0 is invalid"
                                 .to_string(),
                         );
                     }

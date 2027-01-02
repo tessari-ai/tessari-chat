@@ -171,8 +171,8 @@ fn p1c_clean_brand_logo_svg_and_more_translucent_rail_tokens() {
 
     let shell_src = include_str!("../sidebar/shell.rs");
     assert!(
-        shell_src.contains("logo-mark-clean.svg"),
-        "brand_logo_badge must render logo-mark-clean.svg, not web mesh logo"
+        shell_src.contains("logo-mark-white.svg") && shell_src.contains("logo-mark-black.svg"),
+        "brand_logo_badge selects theme white/black transparent logo variants"
     );
 
     let mut alphas = Vec::new();

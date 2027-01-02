@@ -54,6 +54,7 @@ pub fn icon_bytes(stem: &str) -> &'static [u8] {
         "chevron-left" => include_bytes!("../assets/tools/chevron-left.svg"),
         "reload" => include_bytes!("../assets/tools/reload.svg"),
         "sidebar-right" => include_bytes!("../assets/tools/sidebar-right.svg"),
+        "sidebar-left" => include_bytes!("../assets/tools/sidebar-left.svg"),
         "external-link" => include_bytes!("../assets/tools/external-link.svg"),
         "chevron-down" => include_bytes!("../assets/tools/chevron-down.svg"),
         "activity" => include_bytes!("../assets/tools/activity.svg"),

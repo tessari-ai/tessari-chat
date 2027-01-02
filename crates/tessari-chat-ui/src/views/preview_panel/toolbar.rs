@@ -14,16 +14,18 @@ use crate::views::glass::{
     field_style, ui_button_style, ui_icon, ButtonSize, ButtonVariant, MODAL_CLOSE_GLYPH,
 };
 
+pub(crate) const PANEL_TOGGLE_ICON_PX: f32 = 16.0;
+
 #[derive(Clone, Copy)]
-struct IconButtonSpec {
-    id: &'static str,
-    selector: &'static str,
-    aria: &'static str,
-    tip: &'static str,
-    icon_stem: &'static str,
+pub(crate) struct IconButtonSpec {
+    pub(crate) id: &'static str,
+    pub(crate) selector: &'static str,
+    pub(crate) aria: &'static str,
+    pub(crate) tip: &'static str,
+    pub(crate) icon_stem: &'static str,
 }
 
-fn icon_button(
+pub(crate) fn icon_button(
     spec: IconButtonSpec,
     theme: &Theme,
     active: bool,
@@ -60,7 +62,7 @@ fn icon_button(
             cx.new(|_| gpui_component::tooltip::Tooltip::new(spec.tip))
                 .into()
         })
-        .child(ui_icon(spec.icon_stem, 16.0, icon_color))
+        .child(ui_icon(spec.icon_stem, PANEL_TOGGLE_ICON_PX, icon_color))
         .on_click(cx.listener(move |this, _event, _window, cx| {
             action(this, cx);
         }))

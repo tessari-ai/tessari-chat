@@ -20,7 +20,7 @@ fn tasklist_commands_add_appends_persists_kv_and_updates_state_live() {
     let (store, view, vtc) =
         mount_tasklist_fixture(&mut cx, vec![t("first", false), t("second", true)]);
 
-    send_composer_text(&view, vtc, "/task-list-add append item");
+    send_composer_text(&view, vtc, "/tasklist-add append item");
     let after = tasks_of(&view, vtc);
     assert_eq!(after.len(), 3, "append must add one task to chat_tasks");
     assert_eq!(after[2].content, "append item");
@@ -67,7 +67,7 @@ fn tasklist_commands_add_position_insert_clamp_and_alias() {
     let mut cx = TestAppContext::single();
     let (store, view, vtc) = mount_tasklist_fixture(&mut cx, vec![t("a", false), t("b", true)]);
 
-    send_composer_text(&view, vtc, "/task-list-add inserted-top 1");
+    send_composer_text(&view, vtc, "/tasklist-add inserted-top 1");
     let after1 = tasks_of(&view, vtc);
     assert_eq!(
         after1
@@ -104,11 +104,11 @@ fn tasklist_commands_add_invalid_usage_non_mutating_zero_saves() {
     let before_saves = saves_of(&store).len();
 
     for bad in [
-        "/task-list-add",
-        "/task-list-add    ",
-        "/task-list-add hello 0",
-        "/task-list-add {}",
-        "/task-list-add {   }",
+        "/tasklist-add",
+        "/tasklist-add    ",
+        "/tasklist-add hello 0",
+        "/tasklist-add {}",
+        "/tasklist-add {   }",
     ] {
         send_composer_text(&view, vtc, bad);
         assert_eq!(
@@ -137,7 +137,7 @@ fn tasklist_commands_add_invalid_usage_non_mutating_zero_saves() {
 
 #[test]
 fn tasklist_commands_palette_registration_and_run_command_path_local() {
-    for req in ["/task-list-add", "/tasklist-show", "/tasklist-update"] {
+    for req in ["/tasklist-add", "/tasklist-show", "/tasklist-update"] {
         assert!(
             BUILTIN_COMMANDS.iter().any(|(n, _)| *n == req),
             "BUILTIN_COMMANDS must contain {req}"

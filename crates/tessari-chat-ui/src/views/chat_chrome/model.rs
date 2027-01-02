@@ -21,13 +21,18 @@ pub(crate) fn live_tok_per_second(
 }
 
 /// Text rendered in the top bar throughput label (`0.0 tok/s` when idle, never stale last-turn rate).
-pub(crate) fn top_bar_tps_label(state: &AppState, now_ms: i64) -> String {
-    let v = state
+/// Instantaneous throughput rate in tok/s (`0.0` when idle or not streaming).
+pub(crate) fn top_bar_tps_rate(state: &AppState, now_ms: i64) -> f64 {
+    state
         .streaming
         .as_ref()
         .map(|r| r.display_tokens_per_second(now_ms))
-        .unwrap_or(0.0);
-    format!("{v:.1} tok/s")
+        .unwrap_or(0.0)
+}
+
+/// Formats a throughput rate as `"{rate:.1} tok/s"`.
+pub(crate) fn format_tps_rate(rate: f64) -> String {
+    format!("{rate:.1} tok/s")
 }
 
 /// Milliseconds until the current non-zero tok/s first reaches the idle cutoff (`None` once already 0).
@@ -69,26 +74,27 @@ mod tests {
     }
 
     #[test]
-    fn top_bar_tps_label_never_shows_stale_last_turn_average_when_idle() {
+    fn top_bar_tps_rate_never_shows_stale_last_turn_average_when_idle() {
         let mut state = AppState::default();
         state.update(crate::app::Message::ReplyStarted);
         state.update(crate::app::Message::ReplyToken { delta: "hi".into() });
         state.update(crate::app::Message::ReplyFinished);
         state.last_tok_per_second = Some(37.5);
         assert_eq!(
-            top_bar_tps_label(&state, 99_999),
+            format_tps_rate(top_bar_tps_rate(&state, 99_999)),
             "0.0 tok/s",
             "idle after finish shows 0.0 tok/s"
         );
+        assert_eq!(format_tps_rate(123.4), "123.4 tok/s");
         state.update(crate::app::Message::ReplyStarted);
         state.update(crate::app::Message::ReplyToken {
             delta: "hello".into(),
         });
         assert!(
-            !top_bar_tps_label(&state, 0).is_empty(),
+            !format_tps_rate(top_bar_tps_rate(&state, 0)).is_empty(),
             "active label non-empty"
         );
-        assert!(top_bar_tps_label(&state, 0).ends_with(" tok/s"));
+        assert!(format_tps_rate(top_bar_tps_rate(&state, 0)).ends_with(" tok/s"));
     }
 
     #[test]

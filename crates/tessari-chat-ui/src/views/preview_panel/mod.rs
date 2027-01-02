@@ -9,7 +9,7 @@ mod view;
 pub use native::NativePreviewCommand;
 pub use native::NativePreviewRect;
 pub use native::NativePreviewWebView;
-pub(crate) use toolbar::preview_toggle_button;
+pub(crate) use toolbar::{icon_button, preview_toggle_button, IconButtonSpec};
 pub(crate) use view::preview_panel_element;
 
 #[cfg(test)]

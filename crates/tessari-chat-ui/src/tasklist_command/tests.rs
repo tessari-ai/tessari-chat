@@ -21,7 +21,7 @@ fn expect_err(res: Option<Result<TasklistCommand, String>>) {
 #[test]
 fn pure_parse_add_appends_plain_words_without_position() {
     assert_eq!(
-        parse_tasklist_command("/task-list-add buy milk and eggs"),
+        parse_tasklist_command("/tasklist-add buy milk and eggs"),
         Some(Ok(TasklistCommand::Add {
             text: "buy milk and eggs".to_string(),
             position: None,
@@ -39,7 +39,7 @@ fn pure_parse_add_alias_and_outer_braces_tolerated() {
         }))
     );
     assert_eq!(
-        parse_tasklist_command("/task-list-add {insert me} 2"),
+        parse_tasklist_command("/tasklist-add {insert me} 2"),
         Some(Ok(TasklistCommand::Add {
             text: "insert me".to_string(),
             position: Some(2),
@@ -49,14 +49,14 @@ fn pure_parse_add_alias_and_outer_braces_tolerated() {
 
 #[test]
 fn pure_parse_add_position_zero_is_usage_error() {
-    expect_err(parse_tasklist_command("/task-list-add write docs 0"));
+    expect_err(parse_tasklist_command("/tasklist-add write docs 0"));
 }
 
 #[test]
 fn pure_parse_add_missing_or_empty_text_is_usage_error() {
-    expect_err(parse_tasklist_command("/task-list-add"));
-    expect_err(parse_tasklist_command("/task-list-add {}"));
-    expect_err(parse_tasklist_command("/task-list-add {   }"));
+    expect_err(parse_tasklist_command("/tasklist-add"));
+    expect_err(parse_tasklist_command("/tasklist-add {}"));
+    expect_err(parse_tasklist_command("/tasklist-add {   }"));
 }
 
 #[test]
@@ -65,6 +65,7 @@ fn pure_parse_non_tasklist_strings_return_none() {
         "hello world",
         "/tasklist-show-all",
         "/task-list-addition x",
+        "/task-list-add x",
         "/tasklist",
         "/mcp list",
         "/compact",
@@ -207,7 +208,7 @@ fn pure_apply_invalid_add_non_mutating_and_utf8_cap() {
 
     let long_text = "я".repeat(600);
     let Some(Ok(TasklistCommand::Add { text, .. })) =
-        parse_tasklist_command(&format!("/task-list-add {long_text}"))
+        parse_tasklist_command(&format!("/tasklist-add {long_text}"))
     else {
         panic!("valid long text must parse");
     };

@@ -199,7 +199,7 @@ pub(crate) fn tasks_popover_overlay(
                 .py_2()
                 .text_size(px(14.0))
                 .text_color(t.text_secondary)
-                .child("No tasks yet — add one with /task-list-add <text>"),
+                .child("No tasks yet — add one with /tasklist-add <text>"),
         );
     } else {
         for (idx, task) in tasks.iter().enumerate() {

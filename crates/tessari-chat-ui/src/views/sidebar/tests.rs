@@ -71,7 +71,7 @@ fn glass_sidebar_ui_expanded_glass_panel_search_and_floating_insets() {
         "sidebar-glass-panel",
         "sidebar-brand-logo",
         "sidebar-brand-name",
-        "sidebar-collapse-button",
+        "topbar-left-sidebar-toggle",
         "sidebar-search-pill",
         "sidebar-search-kbd",
         "new-chat",
@@ -207,18 +207,18 @@ fn glass_sidebar_ui_primary_nav_chat_click_and_more_menu_parity() {
 fn glass_sidebar_ui_collapse_button_toggles_to_rail_and_expand_back() {
     let mut cx = TestAppContext::single();
     let (_view, vtc, _cid, _store) = mount(&mut cx);
-    assert_present(vtc, "sidebar-collapse-button");
+    assert_present(vtc, "topbar-left-sidebar-toggle");
     assert_present(vtc, "sidebar-search-pill");
 
-    click_sel(vtc, "sidebar-collapse-button");
+    click_sel(vtc, "topbar-left-sidebar-toggle");
     assert_present(vtc, "glass-rail-capsule");
-    assert_present(vtc, "glass-rail-expand");
+    assert!(vtc.debug_bounds("glass-rail-expand").is_none());
     assert!(
         vtc.debug_bounds("sidebar-search-pill").is_none(),
         "expanded search pill hidden in collapsed rail mode"
     );
 
-    click_sel(vtc, "glass-rail-expand");
+    click_sel(vtc, "topbar-left-sidebar-toggle");
     assert_present(vtc, "sidebar-search-pill");
     assert!(
         vtc.debug_bounds("glass-rail-capsule").is_none(),

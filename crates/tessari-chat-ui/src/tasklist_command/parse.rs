@@ -2,18 +2,18 @@
 
 use super::model::{clean_task_text, TasklistCommand, TasklistUpdate};
 
-const USAGE_ADD: &str = "usage: /task-list-add <text> [position] (position 1-based >= 1)";
+const USAGE_ADD: &str = "usage: /tasklist-add <text> [position] (position 1-based >= 1)";
 const USAGE_UPDATE: &str =
     "usage: /tasklist-update <position> [done|open|toggle|<new text>] (or bare /tasklist-update)";
 
-/// Parses exact `/task-list-add`, `/tasklist-add`, `/tasklist-show`, `/tasklist-update` on first token.
+/// Parses exact `/tasklist-add`, `/tasklist-show`, `/tasklist-update` on first token.
 /// Non-tasklist inputs return `None`; malformed tasklist arguments return `Some(Err(usage))`.
 pub fn parse_tasklist_command(input: &str) -> Option<Result<TasklistCommand, String>> {
     let trimmed = input.trim_start();
     let word = trimmed.split_whitespace().next()?;
     let rest = trimmed[word.len()..].trim();
     match word {
-        "/task-list-add" | "/tasklist-add" => Some(parse_add(rest)),
+        "/tasklist-add" => Some(parse_add(rest)),
         "/tasklist-show" => Some(Ok(TasklistCommand::Show)),
         "/tasklist-update" => Some(parse_update(rest)),
         _ => None,

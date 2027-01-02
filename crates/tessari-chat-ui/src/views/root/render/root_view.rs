@@ -821,8 +821,15 @@ impl RootView {
                 )
         });
 
+        let left_sidebar_toggle = crate::views::sidebar::shell::left_sidebar_toggle_button(
+            &theme,
+            self.state.sidebar_collapsed,
+            cx,
+        );
+
         div()
             .size_full()
+            .relative()
             .bg(if theme.is_glass() {
                 gpui::transparent_black()
             } else {
@@ -881,26 +888,6 @@ impl RootView {
                                             .items_center()
                                             .child(
                                                 div()
-                                                    .id("chat-msg-search-open-button")
-                                                    .debug_selector(|| {
-                                                        "chat-msg-search-open-button".to_string()
-                                                    })
-                                                    .role(gpui::Role::Button)
-                                                    .aria_label("Search messages in chats")
-                                                    .cursor_pointer()
-                                                    .px_3()
-                                                    .py_1()
-                                                    .rounded(px(theme.radius_interactive))
-                                                    .text_xs()
-                                                    .bg(t.surface_hover)
-                                                    .text_color(t.text_primary)
-                                                    .child("Search messages")
-                                                    .on_click(cx.listener(|this, _e, _w, cx| {
-                                                        this.open_chat_msg_search(cx);
-                                                    })),
-                                            )
-                                            .child(
-                                                div()
                                                     .id("status-bar-model-link")
                                                     .debug_selector(|| {
                                                         "status-bar-model-link".to_string()
@@ -908,7 +895,10 @@ impl RootView {
                                                     .role(gpui::Role::Button)
                                                     .aria_label("Open active model")
                                                     .cursor_pointer()
-                                                    .text_xs()
+                                                    .text_size(px(
+                                                        crate::views::stats::top_bar_model_font_px(
+                                                        ),
+                                                    ))
                                                     .text_color(t.text_primary)
                                                     .child(engine_label.clone())
                                                     .on_click(cx.listener(|this, _e, _w, cx| {
@@ -949,5 +939,6 @@ impl RootView {
                     .children(self.chat_msg_search_target_banner(&theme))
                     .children(copy_toast),
             )
+            .child(left_sidebar_toggle)
     }
 }

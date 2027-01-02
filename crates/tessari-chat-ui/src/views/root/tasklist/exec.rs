@@ -8,7 +8,7 @@ use crate::tasklist_command::{apply_tasklist_command, parse_tasklist_command, Ta
 use crate::views::RootView;
 
 impl RootView {
-    /// Executes `/task-list-add`, `/tasklist-add`, `/tasklist-show`, `/tasklist-update` locally via store
+    /// Executes `/tasklist-add`, `/tasklist-show`, `/tasklist-update` locally via store
     /// bridge. Returns `true` when `raw` is a tasklist command (handled locally, never sent to LLM).
     pub(crate) fn try_handle_local_tasklist(
         &mut self,

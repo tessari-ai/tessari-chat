@@ -142,7 +142,7 @@ fn glass_rail_ui_capsule_bounds_ratio_and_expand_back_click() {
         "rail More item button present for More reachability"
     );
 
-    click_sel(vtc, "glass-rail-expand");
+    click_sel(vtc, "topbar-left-sidebar-toggle");
     draw_now(vtc);
     assert!(
         vtc.debug_bounds("sidebar-search-pill").is_some(),

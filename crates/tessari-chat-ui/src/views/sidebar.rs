@@ -8,7 +8,7 @@ use gpui_component::{h_flex, v_flex};
 
 mod drill_in;
 mod rail;
-mod shell;
+pub(crate) mod shell;
 
 use crate::app::Message;
 use crate::menu_density::{
@@ -74,38 +74,33 @@ pub(super) fn sidebar(
 
     let card = card
         .child(
-            h_flex()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .child(
-                    h_flex()
-                        .items_center()
-                        .gap(px(8.0))
-                        .child(shell::brand_logo_badge(theme, "sidebar-brand-logo"))
-                        .child(
-                            div()
-                                .id("sidebar-brand-name")
-                                .debug_selector(|| "sidebar-brand-name".to_string())
-                                .flex()
-                                .flex_col()
-                                .gap(px(1.0))
-                                .child(
-                                    div()
-                                        .text_base()
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(t.text_primary)
-                                        .child(tessari_chat_constants::APP_NAME),
-                                )
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(t.text_secondary)
-                                        .child("AI workspace"),
-                                ),
-                        ),
-                )
-                .child(rail::collapse_button(theme, cx)),
+            h_flex().w_full().items_center().justify_between().child(
+                h_flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(shell::brand_logo_badge(theme, "sidebar-brand-logo"))
+                    .child(
+                        div()
+                            .id("sidebar-brand-name")
+                            .debug_selector(|| "sidebar-brand-name".to_string())
+                            .flex()
+                            .flex_col()
+                            .gap(px(1.0))
+                            .child(
+                                div()
+                                    .text_base()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(t.text_primary)
+                                    .child(tessari_chat_constants::APP_NAME),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(t.text_secondary)
+                                    .child("AI workspace"),
+                            ),
+                    ),
+            ),
         )
         .child(shell::search_pill(this, theme, cx))
         .child(shell::new_chat_cta(this, theme, cx))

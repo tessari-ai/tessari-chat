@@ -10,41 +10,71 @@ use crate::theme::Theme;
 use crate::views::glass::glass_pill_switch;
 use crate::views::RootView;
 
-/// Brand logo badge using official indigo tile (`#6562E4` from docs/brand/logo.svg) and pale mark (no yellow-lime fill).
+/// Top-left overlay sidebar toggle beside window traffic lights (shared icon button contract).
+pub(crate) fn left_sidebar_toggle_button(
+    theme: &Theme,
+    sidebar_collapsed: bool,
+    cx: &mut Context<RootView>,
+) -> gpui::Div {
+    let t = theme.colors;
+    div()
+        .absolute()
+        .left(px(80.0))
+        .top(px(11.0))
+        .w(px(26.0))
+        .h(px(26.0))
+        .flex_none()
+        .child(crate::views::preview_panel::icon_button(
+            crate::views::preview_panel::IconButtonSpec {
+                id: "topbar-left-sidebar-toggle",
+                selector: "topbar-left-sidebar-toggle",
+                aria: "Toggle sidebar",
+                tip: if sidebar_collapsed {
+                    "Show sidebar"
+                } else {
+                    "Hide sidebar"
+                },
+                icon_stem: "sidebar-left",
+            },
+            theme,
+            !sidebar_collapsed,
+            if !sidebar_collapsed {
+                t.accent
+            } else {
+                t.text_secondary
+            },
+            cx,
+            |this, cx| this.dispatch(Message::ToggleSidebarCollapsed, cx),
+        ))
+}
+
+/// Theme-selected transparent brand SVG bytes (white on dark, black on light).
+pub(crate) fn brand_logo_svg_bytes(theme: &Theme) -> &'static [u8] {
+    if theme.palette.is_dark() {
+        include_bytes!("../../../assets/logo-mark-white.svg")
+    } else {
+        include_bytes!("../../../assets/logo-mark-black.svg")
+    }
+}
+
+/// Transparent circular brand logo badge sized 36x36 with the theme-adaptive mark.
 pub(super) fn brand_logo_badge(theme: &Theme, selector: &'static str) -> gpui::Stateful<gpui::Div> {
-    let tile_bg: gpui::Hsla = gpui::Rgba {
-        r: 101.0 / 255.0,
-        g: 98.0 / 255.0,
-        b: 228.0 / 255.0,
-        a: 1.0,
-    }
-    .into();
-    let mark_color: gpui::Hsla = gpui::Rgba {
-        r: 244.0 / 255.0,
-        g: 244.0 / 255.0,
-        b: 1.0,
-        a: 1.0,
-    }
-    .into();
     div()
         .id(selector)
         .debug_selector(move || selector.to_string())
         .size(px(36.0))
         .flex_none()
-        .rounded(px(10.0))
-        .bg(tile_bg)
-        .border_1()
-        .border_color(theme.colors.hairline_rim)
+        .rounded(px(18.0))
+        .bg(gpui::transparent_black())
         .flex()
         .items_center()
         .justify_center()
         .child(
             gpui::svg()
-                .data(include_bytes!("../../../assets/logo-mark-clean.svg"))
-                .w(px(26.0))
-                .h(px(26.0))
-                .flex_none()
-                .text_color(mark_color),
+                .data(brand_logo_svg_bytes(theme))
+                .w(px(36.0))
+                .h(px(36.0))
+                .flex_none(),
         )
 }
 
