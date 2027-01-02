@@ -201,6 +201,9 @@ pub(crate) enum TurnCancelKind {
 
 pub struct RootView {
     pub(crate) state: AppState,
+    pub(crate) sidebar_width_px: f32,
+    pub(crate) sidebar_drag: Option<crate::views::sidebar::resize::state::SidebarDragSession>,
+    pub(crate) sidebar_handle_focus: gpui::FocusHandle,
     pub(crate) media: super::media::page::MediaPanelState,
     pub(crate) store: Arc<dyn ChatStore>,
     pub(crate) composer: Entity<TextareaState>,

@@ -834,6 +834,10 @@ pub enum Message {
     ToggleSidebarMore,
     /// Toggles sidebar between expanded Glass panel and collapsed Glass rail.
     ToggleSidebarCollapsed,
+    /// Set expanded left sidebar width in logical pixels (clamped `220..=480`, persisted on commit).
+    SetSidebarWidthPx(u16),
+    /// Explicitly set left sidebar collapsed/expanded state.
+    SetSidebarCollapsed(bool),
     /// Sets hovered rail item for tooltip (`None` clears).
     RailHover(Option<RailItemKey>),
     /// Closes the sidebar `More` popup menu.
@@ -1606,6 +1610,13 @@ impl AppState {
                 self.sidebar_more_open = false;
                 self.rail_hovered = None;
             }
+            Message::SetSidebarCollapsed(collapsed) => {
+                self.rail_flyout = None;
+                self.sidebar_collapsed = collapsed;
+                self.sidebar_more_open = false;
+                self.rail_hovered = None;
+            }
+            Message::SetSidebarWidthPx(_) => {}
             Message::RailHover(key) => self.rail_hovered = key,
             Message::CloseSidebarMore => self.sidebar_more_open = false,
             Message::ShowCopyToast => {

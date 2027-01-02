@@ -15,6 +15,7 @@
 
 ## Features
 
+- **Resizable left sidebar:** drag the sidebar right edge to widen or narrow it between 220 and 480 px (double-click resets to 276 px, Escape or pointer exit cancels), or use the compact -, + and Reset buttons or Left/Right arrow keys on the handle; your chosen width is saved and restored on launch.
 - **Right workspace panel everywhere:** open the side panel from any main route (chat, Media Studio, Models, Settings, Server and more) to browse workspace files with syntax-colored code preview, image zoom and metadata, media player controls and download/save, switch or close multiple consoles from its list menu, and choose which app console sources feed it in Settings.
 - **Floating queue and glass panels:** queued messages open in a wider, translucent floating card above the chat that no longer pushes messages upward, and the message-search and task-list popovers now share the frosted glass surface in every theme.
 - **Header, sidebar and tasklist polish:** show or hide the left sidebar from a matching icon beside the window controls; crisp white and black transparent logo variants for dark and light themes; a steady-width tokens/sec counter with a larger model name; a cleaner top bar (message search stays in the sidebar and on its keyboard shortcut); a general Chats list with only chats that are not in a project; and local task creation under `/tasklist-add`.

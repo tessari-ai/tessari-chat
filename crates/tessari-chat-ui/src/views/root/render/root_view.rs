@@ -841,7 +841,34 @@ impl RootView {
             .font_family(self.applied_font_family())
             .text_size(px(self.ui_base_font_px()))
             .text_color(t.text_primary)
+            .on_mouse_move(
+                cx.listener(|this, event: &gpui::MouseMoveEvent, _window, cx| {
+                    if this.sidebar_drag_active() {
+                        this.preview_sidebar_drag(f32::from(event.position.x), cx);
+                    }
+                }),
+            )
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|this, event: &gpui::MouseUpEvent, _window, cx| {
+                    if this.sidebar_drag_active() {
+                        this.end_sidebar_drag(Some(f32::from(event.position.x)), true, cx);
+                    }
+                }),
+            )
+            .on_mouse_exit(
+                cx.listener(|this, _event: &gpui::MouseExitEvent, _window, cx| {
+                    if this.sidebar_drag_active() {
+                        this.cancel_sidebar_drag(cx);
+                    }
+                }),
+            )
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                if event.keystroke.key.as_str() == "escape" && this.sidebar_drag_active() {
+                    this.cancel_sidebar_drag(cx);
+                    cx.stop_propagation();
+                    return;
+                }
                 if event.keystroke.key.as_str() == "escape"
                     && this.preview_open
                     && !this.preview_overlay_open()

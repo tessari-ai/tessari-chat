@@ -10,9 +10,28 @@ pub const UI_SCALE_MIN_PCT: u8 = 85;
 pub const UI_SCALE_MAX_PCT: u8 = 125;
 /// Default main canvas background opacity percent (higher = denser, lower = clearer).
 pub const MAIN_BG_OPACITY_DEFAULT_PCT: u8 = 28;
+/// Minimum left sidebar width in logical pixels.
+pub const SIDEBAR_MIN_PX: f32 = 220.0;
+/// Maximum left sidebar width in logical pixels.
+pub const SIDEBAR_MAX_PX: f32 = 480.0;
+/// Default expanded left sidebar width in logical pixels.
+pub const SIDEBAR_DEFAULT_PX: f32 = 276.0;
+
+/// Serde default helper for `AppearanceSettings.sidebar_width_px`.
+pub fn default_sidebar_width_px() -> f32 {
+    SIDEBAR_DEFAULT_PX
+}
+
+/// Clamp sidebar width into `220.0..=480.0` (non-finite falls back to default).
+pub fn clamp_sidebar_width_bounds(width_px: f32) -> f32 {
+    if !width_px.is_finite() {
+        return SIDEBAR_DEFAULT_PX;
+    }
+    width_px.clamp(SIDEBAR_MIN_PX, SIDEBAR_MAX_PX)
+}
 
 /// Persisted appearance preferences (every field filled from defaults when missing).
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct AppearanceSettings {
     /// Active theme palette (`Glass Dark` default; classic presets preserved).
     pub theme_palette: ThemePalette,
@@ -30,6 +49,8 @@ pub struct AppearanceSettings {
     pub code_font: CodeFontPreset,
     /// UI chrome font scale percent (`100` default; `85..=125` bounds).
     pub ui_font_scale_pct: u8,
+    /// Expanded left sidebar width in logical pixels (`220..=480`, `276.0` default).
+    pub sidebar_width_px: f32,
 }
 
 impl Default for AppearanceSettings {
@@ -43,6 +64,7 @@ impl Default for AppearanceSettings {
             ui_font_family: String::new(),
             code_font: CodeFontPreset::Menlo,
             ui_font_scale_pct: 100,
+            sidebar_width_px: default_sidebar_width_px(),
         }
     }
 }
@@ -59,6 +81,8 @@ struct RawAppearanceSettings {
     ui_font_family: String,
     code_font: CodeFontPreset,
     ui_font_scale_pct: u8,
+    #[serde(default = "default_sidebar_width_px")]
+    sidebar_width_px: f32,
 }
 
 impl Default for RawAppearanceSettings {
@@ -73,6 +97,7 @@ impl Default for RawAppearanceSettings {
             ui_font_family: d.ui_font_family,
             code_font: d.code_font,
             ui_font_scale_pct: d.ui_font_scale_pct,
+            sidebar_width_px: d.sidebar_width_px,
         }
     }
 }
@@ -89,6 +114,7 @@ impl<'de> serde::Deserialize<'de> for AppearanceSettings {
             ui_font_family: raw.ui_font_family.chars().take(80).collect(),
             code_font: raw.code_font,
             ui_font_scale_pct: Self::clamped_scale_value(raw.ui_font_scale_pct),
+            sidebar_width_px: clamp_sidebar_width_bounds(raw.sidebar_width_px),
         })
     }
 }

@@ -92,6 +92,7 @@ fn appearance_settings_save_load_roundtrip_and_defaults_on_real_store() {
             ui_font_family: String::new(),
             code_font: CodeFontPreset::Monaco,
             ui_font_scale_pct: 112,
+            sidebar_width_px: 276.0,
         };
         let s = AppSettings {
             appearance: custom.clone(),
@@ -193,6 +194,7 @@ fn appearance_settings_disk_reopen_after_restart_restores_and_applies_theme() {
             ui_font_family: String::new(),
             code_font: CodeFontPreset::SfMono,
             ui_font_scale_pct: 105,
+            sidebar_width_px: 276.0,
         };
         {
             let storage = open_disk_with_retry(&db_dir).await;

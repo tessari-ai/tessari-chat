@@ -8,6 +8,7 @@ use gpui_component::{h_flex, v_flex};
 
 mod drill_in;
 mod rail;
+pub(crate) mod resize;
 pub(crate) mod shell;
 
 use crate::app::Message;
@@ -125,6 +126,7 @@ pub(super) fn sidebar(
                 .child(bottom_nav_bar(this, theme, cx)),
         )
         .child(shell::night_mode_row(this, theme, cx))
+        .child(resize::controls::sidebar_width_controls(this, theme, cx))
         .child(divider)
         .child(
             div()
@@ -140,7 +142,10 @@ pub(super) fn sidebar(
         );
 
     div()
-        .w(px(276.0))
+        .id("left-sidebar-shell")
+        .debug_selector(|| "left-sidebar-shell".to_string())
+        .relative()
+        .w(px(this.sidebar_width_px()))
         .h_full()
         .flex_none()
         .px(px(8.0))
@@ -148,6 +153,7 @@ pub(super) fn sidebar(
         .pb(px(8.0))
         .flex()
         .child(card)
+        .child(resize::handle::sidebar_resize_handle(this, theme, cx))
         .into_any_element()
 }
 

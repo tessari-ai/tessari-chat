@@ -180,6 +180,7 @@ fn appearance_settings_serialization_round_trip_preserves_all_fields() {
         ui_font_family: String::new(),
         code_font: CodeFontPreset::Monaco,
         ui_font_scale_pct: 115,
+        sidebar_width_px: 276.0,
     };
     let s = AppSettings {
         appearance: custom_app.clone(),

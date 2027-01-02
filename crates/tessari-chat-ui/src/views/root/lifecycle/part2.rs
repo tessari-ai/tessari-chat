@@ -3,6 +3,25 @@
 use super::*;
 
 impl RootView {
+    pub(crate) fn persist_app_settings_to_store(
+        &mut self,
+        settings: &crate::app_settings::AppSettings,
+        cx: &mut Context<Self>,
+    ) {
+        let store = self.store.clone();
+        let settings = settings.clone();
+        cx.spawn(async move |this, cx| {
+            if let Some(msg) = crate::views::db_error::settings_save_error_message(
+                store.save_app_settings(&settings).await,
+            ) {
+                let _ = this.update(&mut *cx, |this, cx| {
+                    this.dispatch(Message::SkillStatusNotice(Some(msg)), cx)
+                });
+            }
+        })
+        .detach();
+    }
+
     pub(crate) fn dispatch(&mut self, message: Message, cx: &mut Context<Self>) {
         match &message {
             // A fresh slash-word typed in the chat composer opens the palette,
@@ -89,18 +108,7 @@ impl RootView {
             // The settings row moved: apply it, then persist it.
             Message::AppSettingsChanged(settings) => {
                 self.state.app_settings = settings.clone();
-                let store = self.store.clone();
-                let settings = settings.clone();
-                cx.spawn(async move |this, cx| {
-                    if let Some(msg) = crate::views::db_error::settings_save_error_message(
-                        store.save_app_settings(&settings).await,
-                    ) {
-                        let _ = this.update(&mut *cx, |this, cx| {
-                            this.dispatch(Message::SkillStatusNotice(Some(msg)), cx)
-                        });
-                    }
-                })
-                .detach();
+                self.persist_app_settings_to_store(settings, cx);
             }
             Message::SupportedEfforts(levels) => {
                 // Persist the learned levels under this model's path so the
@@ -125,7 +133,13 @@ impl RootView {
                 })
                 .detach();
             }
+            Message::SetSidebarWidthPx(width_px) => {
+                self.commit_sidebar_width_value(f32::from(*width_px), cx);
+            }
             Message::AppSettingsLoaded(settings) => {
+                self.sidebar_width_px = crate::app_settings::clamp_sidebar_width_bounds(
+                    settings.appearance.sidebar_width_px,
+                );
                 // Apply the saved composer/load defaults on launch. The
                 // prompt Textarea is filled at render time (window lives there).
                 self.state.effort = settings.defaults.effort;

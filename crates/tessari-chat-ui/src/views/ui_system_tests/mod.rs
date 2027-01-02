@@ -4,6 +4,7 @@ mod close_appearance;
 mod g24sg01;
 mod g24sg02;
 mod g24sg03;
+mod g24sg10;
 mod opencode_audit;
 mod p1f_ux;
 mod queue_and_restart;

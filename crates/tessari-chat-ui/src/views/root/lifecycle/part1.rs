@@ -156,6 +156,9 @@ impl RootView {
         .detach();
         let mut view = Self {
             state: AppState::default(),
+            sidebar_width_px: crate::app_settings::SIDEBAR_DEFAULT_PX,
+            sidebar_drag: None,
+            sidebar_handle_focus: cx.focus_handle(),
             store: store.clone(),
             composer,
             duration_tracker: Default::default(),

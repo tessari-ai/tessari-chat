@@ -5,6 +5,10 @@
 pub mod appearance;
 
 pub use appearance::AppearanceSettings;
+pub use appearance::{
+    clamp_sidebar_width_bounds, default_sidebar_width_px, SIDEBAR_DEFAULT_PX, SIDEBAR_MAX_PX,
+    SIDEBAR_MIN_PX,
+};
 
 use crate::app::{ComposerEffort, ComposerMode};
 use crate::views::LoadPreset;
@@ -164,7 +168,7 @@ impl LspDiagnosticsSettings {
 }
 
 /// The whole app-settings row.
-#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
     /// Context compaction policy.
@@ -199,3 +203,5 @@ pub struct AppSettings {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod widthtests;

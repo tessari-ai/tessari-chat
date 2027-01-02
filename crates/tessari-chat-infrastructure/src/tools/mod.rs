@@ -93,6 +93,7 @@ mod table_op;
 mod table_op_tests;
 #[cfg(test)]
 mod tests;
+pub mod uipanel;
 mod web_bing_parse;
 mod web_bridge;
 mod web_fetch_op;
@@ -152,6 +153,7 @@ impl ToolSessionOutcome {
 
 /// Every dsh-compatible tool offered to the model (28 dsh tools + `read_skill_ref` after B5).
 pub use contracts::is_read_only;
+pub use uipanel::{sidebar_control_tool_spec, validate_sidebar_control_args, SidebarControlAction};
 
 pub fn tool_specs() -> Vec<ToolSpec> {
     contracts::core_tool_specs()

@@ -68,6 +68,7 @@ mod sidebar_marquee_tests;
 pub mod sidebar_popover;
 #[cfg(test)]
 mod sidebar_popover_tests;
+pub mod sidebarcontrol;
 pub mod skill_toggle;
 #[cfg(test)]
 mod skill_toggle_tests;
