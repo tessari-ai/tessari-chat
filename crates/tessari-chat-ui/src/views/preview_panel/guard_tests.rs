@@ -168,8 +168,8 @@ fn preview_closes_on_escape_hides_on_non_chats_nav_and_tracks_modal_overlays(
     });
     draw_now(vtc);
     assert!(
-        bounds_opt(vtc, "preview-panel").is_none(),
-        "leaving Chats unmounts preview panel"
+        bounds_opt(vtc, "preview-panel").is_some(),
+        "leaving Chats keeps right panel mounted on Settings per C03"
     );
 
     view.update(vtc, |v, cx| v.dispatch(Message::Nav(NavSection::Chats), cx));

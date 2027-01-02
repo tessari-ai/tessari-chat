@@ -109,11 +109,13 @@ pub fn section_order(tab: ModalityTab, mode: StudioMode) -> Vec<MediaModelSectio
 }
 
 /// Groups catalog row indices into non-empty `(section, (checkpoint role, row indices))` groups.
+pub type CatalogSectionGroup = (MediaModelSection, Vec<(MediaModelRole, Vec<usize>)>);
+
 pub fn catalog_sections(
     rows: &[CatalogRow],
     tab: ModalityTab,
     mode: StudioMode,
-) -> Vec<(MediaModelSection, Vec<(MediaModelRole, Vec<usize>)>)> {
+) -> Vec<CatalogSectionGroup> {
     let mut out = Vec::new();
     for section in section_order(tab, mode) {
         let mut role_groups = Vec::new();

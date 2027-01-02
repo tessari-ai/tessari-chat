@@ -498,6 +498,7 @@ fn context_screen(this: &RootView, theme: &Theme, cx: &mut Context<RootView>) ->
     }
 
     section_card("Context window", theme)
+        .child(crate::views::workspace_panel::consoles::settings_console_sources_section(this, theme, cx))
         .child(settings_rows_list(rows, theme))
         .child(caption(
             "Percent left = remaining context (20% left acts at 80% full). Compaction summarizes older messages and keeps recent ones; expansion offers a doubled window on the notice; notify-only shows a notice.",

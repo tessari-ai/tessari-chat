@@ -60,7 +60,7 @@ pub(crate) fn preview_panel_element(
             )
     });
 
-    let body: AnyElement = if this.preview_url.is_some() && native_available {
+    let browser_body: AnyElement = if this.preview_url.is_some() && native_available {
         gpui::canvas(
             move |bounds, window, app_cx: &mut gpui::App| {
                 view_entity.update(app_cx, |this, _cx| {
@@ -140,7 +140,15 @@ pub(crate) fn preview_panel_element(
             .child(header_row(theme, cx))
             .child(toolbar_row(this, theme, cx))
             .children(error_strip)
-            .child(body)
+            .child(crate::views::workspace_panel::panel::workspace_tabs_bar(
+                this, theme, cx,
+            ))
+            .child(crate::views::workspace_panel::panel::select_workspace_body(
+                this,
+                theme,
+                browser_body,
+                cx,
+            ))
             .into_any_element(),
     )
 }

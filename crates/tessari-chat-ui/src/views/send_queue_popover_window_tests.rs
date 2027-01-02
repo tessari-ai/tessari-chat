@@ -117,7 +117,7 @@ fn mq3_window_popover_layout_non_overlap_and_four_actions(cx: &mut TestAppContex
 
     let px_w = f32::from(pop.size.width);
     assert!(
-        px_w >= 520.0 && px_w <= 700.0,
+        (520.0..=700.0).contains(&px_w),
         "popover width {px_w} in 520-700px"
     );
     let card_right = card.origin.x + card.size.width;

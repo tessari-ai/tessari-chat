@@ -351,6 +351,7 @@ pub struct RootView {
     pub(crate) chat_msg_search_target: Option<tessari_chat_types::MessageId>,
     /// Right preview/browser panel state and native `WKWebView` bridge.
     pub(crate) preview_open: bool,
+    pub(crate) workspace_panel: crate::views::workspace_panel::WorkspacePanelState,
     pub(crate) preview_preferred_width: f32,
     pub(crate) preview_url: Option<String>,
     pub(crate) preview_error: Option<String>,

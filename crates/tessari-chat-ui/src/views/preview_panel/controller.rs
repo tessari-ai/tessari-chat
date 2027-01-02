@@ -2,15 +2,13 @@
 
 use gpui::{Context, Focusable, Window};
 
-use crate::app::NavSection;
-
 use super::super::RootView;
 use super::policy::{normalize_preview_url, presented_html_paths_from_output};
 use super::NativePreviewCommand;
 
 impl RootView {
     pub(crate) fn preview_should_mount(&self) -> bool {
-        self.preview_open && self.state.nav == NavSection::Chats
+        self.preview_open
     }
 
     pub(crate) fn preview_overlay_open(&self) -> bool {
@@ -51,6 +49,8 @@ impl RootView {
         match normalize_preview_url(raw) {
             Ok(url) => {
                 self.preview_error = None;
+                self.workspace_panel.tab =
+                    crate::views::workspace_panel::model::WorkspaceTab::Browser;
                 self.preview_open = true;
                 self.preview_url = Some(url.clone());
                 self.preview_pending_address_sync = Some(url.clone());
@@ -102,6 +102,8 @@ impl RootView {
                 match result {
                     Ok(url) => {
                         this.preview_error = None;
+                        this.workspace_panel.tab =
+                            crate::views::workspace_panel::model::WorkspaceTab::Browser;
                         this.preview_url = Some(url.clone());
                         this.preview_pending_address_sync = Some(url.clone());
                         this.preview_next_action = Some(NativePreviewCommand::Load(url));

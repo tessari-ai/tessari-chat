@@ -192,6 +192,9 @@ pub struct AppSettings {
     /// Appearance settings (palette, accent preset, fonts, glass opacity).
     #[serde(default)]
     pub appearance: AppearanceSettings,
+    /// Selected workspace console source IDs (`None` = default sources, `Some` = explicit list).
+    #[serde(default)]
+    pub workspace_console_sources: Option<Vec<String>>,
 }
 
 #[cfg(test)]

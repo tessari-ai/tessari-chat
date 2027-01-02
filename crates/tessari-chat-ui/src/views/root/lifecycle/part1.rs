@@ -256,6 +256,7 @@ impl RootView {
             sidebar_search_input,
             settings_nav_search,
             preview_open: false,
+            workspace_panel: Default::default(),
             preview_preferred_width: 440.0,
             preview_url: None,
             preview_error: None,

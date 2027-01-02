@@ -77,11 +77,11 @@ fn queue_popup_is_wide_overlay_and_does_not_shift_messages_and_uses_glass_surfac
         let ms0 = vtc
             .debug_bounds("messages-scroll")
             .expect("messages-scroll container must exist before expanding queue");
-        let pill0 = vtc
-            .debug_bounds("send-queue-pill")
-            .expect("collapsed queue pill must exist before expand");
+        assert!(
+            vtc.debug_bounds("send-queue-pill").is_some(),
+            "collapsed queue pill must exist before expand"
+        );
         let bub0 = vtc.debug_bounds(leak(&format!("msg-bubble-{last_mid}")));
-        let pill_r0 = pill0.origin.x + pill0.size.width;
 
         click_selector(vtc, "queue-expand-toggle");
 
@@ -105,7 +105,7 @@ fn queue_popup_is_wide_overlay_and_does_not_shift_messages_and_uses_glass_surfac
         let cx0 = f32::from(card.origin.x);
         let cy0 = f32::from(card.origin.y);
         assert!(
-            cw >= 520.0 && cw <= 700.0,
+            (520.0..=700.0).contains(&cw),
             "queue popup must be wide (>=520px) at 1280px window, got width {cw}"
         );
         assert!(

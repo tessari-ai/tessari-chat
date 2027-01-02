@@ -196,3 +196,4 @@ mod strata_engine_window_tests;
 
 #[cfg(test)]
 mod ui_system_tests;
+pub(crate) mod workspace_panel;
