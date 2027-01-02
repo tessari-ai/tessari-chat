@@ -69,8 +69,8 @@ fn notebook_edit_schema_matches_upstream_fields_and_order() {
     assert!(!is_read_only("NotebookEdit"), "NotebookEdit writes files");
     assert_eq!(
         tool_specs().len(),
-        39,
-        "37 base + NotebookEdit + ReportFindings = 39"
+        42,
+        "37 base + NotebookEdit + ReportFindings + 3 UI panel tools = 42"
     );
     let raw = &s.parameters_json;
     let order = [

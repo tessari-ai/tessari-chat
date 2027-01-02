@@ -115,11 +115,13 @@ fn check_valid_actions_and_invariants() {
         "is_read_only(sidebar_control) must be false (ReadOnly excludes it)"
     );
     let specs = crate::tools::tool_specs();
-    assert_eq!(specs.len(), 39, "tool_specs() must stay 39 in SG-10");
-    assert!(
-        !specs.iter().any(|sp| sp.name == "sidebar_control"),
-        "sidebar_control must NOT be registered in tool_specs before T-27"
-    );
+    assert_eq!(specs.len(), 42, "tool_specs() must be 42 after T-27");
+    for expected_ui in ["sidebar_control", "open_file_in_panel", "browser_control"] {
+        assert!(
+            specs.iter().any(|sp| sp.name == expected_ui),
+            "{expected_ui} must be registered in tool_specs after T-27"
+        );
+    }
 }
 
 fn check_invalid_args() {

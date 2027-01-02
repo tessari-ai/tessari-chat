@@ -813,4 +813,10 @@ impl ChatStore for StorageStore {
             std::sync::Arc::new(crate::ptybridge::InfraTerminalFactory);
         Some(f)
     }
+
+    fn ui_panel_bridge(
+        &self,
+    ) -> Option<std::sync::Arc<tessari_chat_ui::uipanelbridge::UiPanelBridgeHandle>> {
+        Some(self.ui_panel_bridge.clone())
+    }
 }

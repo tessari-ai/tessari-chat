@@ -241,6 +241,8 @@ fn test_anthropic_tool_result_image_and_merged_user_ordering_follow_anthropic_co
     let dir_str = dir.to_string_lossy().into_owned();
     let goal_store = crate::tools::shared_goal_store();
     let ctx = crate::tools::ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: None,
         image_route: Some(crate::tools::ImageRouteInfo {
             model_label: "test-vision".to_string(),

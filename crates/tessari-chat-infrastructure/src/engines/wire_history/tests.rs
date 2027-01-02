@@ -346,6 +346,8 @@ fn read_image_tool_result_serializes_multimodal_content_array_on_wire() {
         Some(roots[0].to_string_lossy().as_ref()),
         &[],
         &crate::tools::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("wire-img-test"),
             image_route: Some(route),
             goal_authority: crate::tools::GoalAuthority::DirectHuman,

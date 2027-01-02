@@ -944,4 +944,9 @@ pub trait ChatStore: Send + Sync {
     ) -> Option<std::sync::Arc<dyn crate::terminal::port::TerminalFactory>> {
         None
     }
+
+    /// Returns shared UI panel effect bridge (`None` for stores without UI panel bridge support).
+    fn ui_panel_bridge(&self) -> Option<std::sync::Arc<crate::uipanelbridge::UiPanelBridgeHandle>> {
+        None
+    }
 }

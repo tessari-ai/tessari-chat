@@ -165,6 +165,8 @@ pub(crate) async fn execute_allowlisted_read_tool(args: ReadToolExecArgs) -> Str
     let cancel_watch = Arc::clone(&args.cancel);
     let join = tokio::task::spawn_blocking(move || {
         let ctx = tessari_chat_infrastructure::tools::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some(args.owner.as_str()),
             image_route,
             goal_authority: args.goal_authority,

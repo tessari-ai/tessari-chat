@@ -193,6 +193,9 @@ pub fn core_tool_specs() -> Vec<ToolSpec> {
     specs.push(super::table_op::draw_table_tool_spec());
     specs.push(super::notebook_edit_op::notebook_edit_tool_spec());
     specs.push(super::report_findings_op::report_findings_tool_spec());
+    specs.push(super::uipanel::sidebar_control_tool_spec());
+    specs.push(super::uipanel::open_file_in_panel_tool_spec());
+    specs.push(super::uipanel::browser_control_tool_spec());
     specs
 }
 

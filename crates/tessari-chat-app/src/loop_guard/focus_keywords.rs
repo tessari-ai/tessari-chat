@@ -84,6 +84,14 @@ pub(super) fn focus_keywords(name: &str) -> &'static [&'static str] {
             "review findings",
             "findings",
         ],
+        "sidebar_control" => &["sidebar_control", "left sidebar", "widen or narrow", "sidebar width"],
+        "open_file_in_panel" => &[
+            "open_file_in_panel",
+            "in the right panel",
+            "show in side panel",
+            "display file in panel",
+        ],
+        "browser_control" => &["browser_control", "embedded browser", "browser panel", "drive the browser"],
         _ => &[],
     }
 }

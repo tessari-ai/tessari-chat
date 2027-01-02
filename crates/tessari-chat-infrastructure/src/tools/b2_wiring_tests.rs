@@ -28,6 +28,8 @@ fn b2_execute_tool_session_dispatches_b2_tools_with_context_effects() {
     let store = GoalStore::new();
     let sk = "b2-wiring-session";
     let ctx = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(sk),
         image_route: Some(ImageRouteInfo {
             model_label: "vision".to_string(),
@@ -56,6 +58,8 @@ fn b2_execute_tool_session_dispatches_b2_tools_with_context_effects() {
 
     let start = start_next_goal_round(sk, &store).expect("round 1 admitted");
     let round_ctx = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(sk),
         image_route: None,
         goal_authority: GoalAuthority::GoalRound {
@@ -134,6 +138,8 @@ fn b2_execute_tool_session_dispatches_b2_tools_with_context_effects() {
     assert!(img.contains("<type>image</type>"), "{img}");
 
     let blind_ctx = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(sk),
         image_route: None,
         goal_authority: GoalAuthority::DirectHuman,

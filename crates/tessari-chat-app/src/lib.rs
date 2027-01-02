@@ -113,6 +113,7 @@ mod store_mcp_tool_prefs_tests;
 #[cfg(test)]
 mod tessari_first_plugin_tests;
 pub(crate) mod tool_dispatch;
+pub(crate) mod uipanelport;
 
 #[cfg(test)]
 mod data_layout_tests;

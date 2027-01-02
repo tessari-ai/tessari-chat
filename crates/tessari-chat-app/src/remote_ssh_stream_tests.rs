@@ -160,8 +160,8 @@ async fn sh3_stream_reply_remote_transport_failures_never_fallback_to_local() {
 }
 
 #[tokio::test]
-async fn sh3_stream_reply_remote_all_38_unsupported_tools_refuse_zero_side_effects() {
-    let probe = TempDir::new("all38-p");
+async fn sh3_stream_reply_remote_all_41_unsupported_tools_refuse_zero_side_effects() {
+    let probe = TempDir::new("all41-p");
     let sentinel_path = probe.0.join("must-never-be-written-locally.txt");
     let args = serde_json::json!({
         "file_path": sentinel_path.to_string_lossy(),
@@ -173,7 +173,7 @@ async fn sh3_stream_reply_remote_all_38_unsupported_tools_refuse_zero_side_effec
     })
     .to_string();
     let names = non_bash_tool_names();
-    assert_eq!(names.len(), 38);
+    assert_eq!(names.len(), 41);
     let mut round_events: Vec<EngineEvent> = names
         .iter()
         .enumerate()
@@ -181,17 +181,17 @@ async fn sh3_stream_reply_remote_all_38_unsupported_tools_refuse_zero_side_effec
         .collect();
     round_events.push(EngineEvent::Done);
     let fx = remote_fixture(
-        "all38",
-        vec![round_events, text_turn("done after 38")],
+        "all41",
+        vec![round_events, text_turn("done after 41")],
         FakeSshTransport::with_results(Vec::new()),
     )
     .await;
     let before = snapshot_dir_files(&fx.local_dir);
     let errs = run_turn(&fx.store, fx.cid, "try all local-only tools on remote").await;
-    assert!(errs.is_empty(), "stream errors in 38 sweep: {errs:?}");
+    assert!(errs.is_empty(), "stream errors in 41 sweep: {errs:?}");
     assert!(
         !sentinel_path.exists(),
-        "sentinel written during 38-tool sweep!"
+        "sentinel written during 41-tool sweep!"
     );
     assert_eq!(
         snapshot_dir_files(&fx.local_dir),
@@ -214,7 +214,7 @@ async fn sh3_stream_reply_remote_all_38_unsupported_tools_refuse_zero_side_effec
         .map(|m| m.content())
         .filter(|c| c.contains("is not available for Remote SSH folders"))
         .collect();
-    assert_eq!(refusals.len(), 38, "expected 38 refusal rows: {refusals:?}");
+    assert_eq!(refusals.len(), 41, "expected 41 refusal rows: {refusals:?}");
     for name in &names {
         assert!(
             refusals

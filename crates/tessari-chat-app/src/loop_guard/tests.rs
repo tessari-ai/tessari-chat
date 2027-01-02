@@ -225,8 +225,8 @@ fn test_offered_tools_match_composer_mode() {
         let tools = offered_tools_for_mode(mode);
         assert_eq!(
             tools.len(),
-            39,
-            "offered tools = 35 dsh + read_skill_ref + draw_table + NotebookEdit + ReportFindings"
+            42,
+            "offered tools = 35 dsh + read_skill_ref + draw_table + NotebookEdit + ReportFindings + 3 UI panel tools"
         );
         assert!(tools.iter().any(|t| t.name == "draw_table"));
     }
@@ -408,5 +408,57 @@ fn draw_table_prompt_guidance_present_in_non_chat_only_modes_only() {
     assert!(
         !chat_only.contains("draw_table"),
         "Chat only prompt must not guide draw_table"
+    );
+}
+
+#[test]
+fn ui_panel_focus_keywords_summon_by_name_and_intent() {
+    let cases = [
+        (
+            "sidebar_control",
+            "widen or narrow the left sidebar",
+            "left sidebar",
+        ),
+        (
+            "open_file_in_panel",
+            "show this file in the right panel",
+            "in the right panel",
+        ),
+        (
+            "browser_control",
+            "control the embedded browser panel",
+            "embedded browser",
+        ),
+    ];
+    for (name, natural_prompt, phrase_kw) in cases {
+        let kws = super::focus_keywords::focus_keywords(name);
+        assert!(
+            kws.contains(&name),
+            "focus_keywords({name}) must include exact tool name {name}"
+        );
+        assert!(
+            kws.contains(&phrase_kw) && natural_prompt.contains(phrase_kw),
+            "focus_keywords({name}) must include intent phrase '{phrase_kw}' present in prompt"
+        );
+        let by_name = focus_tools_for_turn(ComposerMode::Auto, name);
+        assert!(
+            by_name.iter().any(|s| s.name == name),
+            "focus_tools_for_turn must summon {name} by explicit name"
+        );
+        let by_intent = focus_tools_for_turn(ComposerMode::Auto, natural_prompt);
+        assert!(
+            by_intent.iter().any(|s| s.name == name),
+            "focus_tools_for_turn must summon {name} by natural intent prompt '{natural_prompt}'"
+        );
+    }
+    let read_kws = super::focus_keywords::focus_keywords("read");
+    assert!(
+        !read_kws.contains(&"in the right panel"),
+        "read keywords must not absorb right-panel phrase"
+    );
+    let web_kws = super::focus_keywords::focus_keywords("web_fetch");
+    assert!(
+        !web_kws.contains(&"embedded browser"),
+        "web_fetch keywords must not absorb embedded browser phrase"
     );
 }

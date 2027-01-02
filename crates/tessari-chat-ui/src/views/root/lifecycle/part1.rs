@@ -154,6 +154,9 @@ impl RootView {
             }
         })
         .detach();
+        let ui_panel_bridge = store
+            .ui_panel_bridge()
+            .unwrap_or_else(crate::uipanelbridge::UiPanelBridgeHandle::shared);
         let mut view = Self {
             state: AppState::default(),
             sidebar_width_px: crate::app_settings::SIDEBAR_DEFAULT_PX,
@@ -271,6 +274,7 @@ impl RootView {
             preview_pending_address_sync: None,
             preview_next_action: None,
             preview_native: crate::views::preview_panel::NativePreviewWebView::default(),
+            ui_panel_bridge,
             chat_msg_search_all_chats: true,
             chat_msg_search_hits: Vec::new(),
             chat_msg_search_target: None,
@@ -336,6 +340,20 @@ impl RootView {
             media: crate::views::media::page::MediaPanelState::new(window, cx),
             models_root_cache: String::new(),
         };
+        if let Some(mut wake_rx) = view.ui_panel_bridge.take_wake_receiver() {
+            cx.spawn(async move |this, cx| {
+                use futures::StreamExt as _;
+                while wake_rx.next().await.is_some() {
+                    if this
+                        .update(&mut *cx, |this, cx| this.drain_ui_panel_bridge(cx))
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
         view.reload_chats(cx);
         view.reload_models(cx);
         view.resume_pending_pack_downloads(cx);

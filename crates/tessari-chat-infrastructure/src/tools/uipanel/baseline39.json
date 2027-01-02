@@ -1,0 +1,197 @@
+[
+  {
+    "name": "read",
+    "description": "Read a UTF-8 text file and return line-numbered content.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"file_path\":{\"description\":\"Path to read, resolved by the filesystem backend.\",\"type\":\"string\"},\"offset\":{\"description\":\"1-based first line to return. Defaults to 1.\",\"type\":\"number\"},\"limit\":{\"description\":\"Maximum number of lines to return. Defaults to 2000.\",\"type\":\"number\"}},\"required\":[\"file_path\"]}"
+  },
+  {
+    "name": "write",
+    "description": "Create or fully replace a UTF-8 text file.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"file_path\":{\"description\":\"Path to write, resolved by the filesystem backend. Provide `file_path` before `content` in the arguments.\",\"type\":\"string\"},\"content\":{\"description\":\"Full UTF-8 text content to write.\",\"type\":\"string\"}},\"required\":[\"file_path\",\"content\"]}"
+  },
+  {
+    "name": "edit",
+    "description": "Edit an existing UTF-8 text file by replacing literal text.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"file_path\":{\"description\":\"Path to edit, resolved by the filesystem backend. Provide `file_path` before `old_string` and `new_string` in the arguments.\",\"type\":\"string\"},\"old_string\":{\"description\":\"Literal text to replace.\",\"type\":\"string\"},\"new_string\":{\"description\":\"Literal replacement text. Use an empty string to delete the match.\",\"type\":\"string\"},\"replace_all\":{\"description\":\"Replace all matches. Defaults to false; when false, old_string must appear exactly once.\",\"type\":\"boolean\"}},\"required\":[\"file_path\",\"old_string\",\"new_string\"]}"
+  },
+  {
+    "name": "glob",
+    "description": "Find files, not directories, whose paths match a glob pattern, including hidden and ignored files. Returns up to 100 paths in modification-time order; a larger result keeps the first paths and reports where the complete list was saved.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"pattern\":{\"description\":\"Glob pattern to match file paths against (e.g. \\\"**/*.ts\\\", \\\"src/**/*.test.js\\\"). A pattern with no \\\"/\\\" matches the basename at any depth, so \\\"*\\\" and \\\"*.ts\\\" both search the whole tree; include a separator to anchor the depth.\",\"type\":\"string\"},\"path\":{\"description\":\"Directory to search in. Defaults to the session workspace; a relative path resolves against it.\",\"type\":\"string\"}},\"required\":[\"pattern\"]}"
+  },
+  {
+    "name": "grep",
+    "description": "Search file contents with a ripgrep regular expression. Returns matching lines with line numbers, grouped by file. Returns up to 250 matches; a larger result reports where the complete match list was saved.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"pattern\":{\"description\":\"Regular expression to search for (ripgrep syntax).\",\"type\":\"string\"},\"path\":{\"description\":\"File or directory to search. Defaults to the session workspace; a relative path resolves against it.\",\"type\":\"string\"},\"include\":{\"description\":\"One glob filter for which files to search (e.g. \\\"*.ts\\\", \\\"*.{js,jsx}\\\"). Not a list; negation is not supported.\",\"type\":\"string\"}},\"required\":[\"pattern\"]}"
+  },
+  {
+    "name": "bash",
+    "description": "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell; pass `workdir` instead of using `cd`. Managed `$DSH_*` variables expose current harness environment facts. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Provide `description` before `command` in the arguments. Before any delete or move, verify that the resolved absolute target path is the intended one; never run it against a computed path you have not checked. An unset variable expands to an empty string, so guard variables in such paths with `${VAR:?}`. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]`, a policy denial: do not retry another way.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"description\":{\"description\":\"Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \\\"ls\\\" → \\\"List files in current directory\\\"; \\\"git status\\\" → \\\"Show working tree status\\\"; \\\"npm install\\\" → \\\"Install package dependencies\\\".\",\"type\":\"string\"},\"command\":{\"description\":\"The bash command to execute.\",\"type\":\"string\"},\"timeoutMs\":{\"description\":\"Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed.\",\"type\":\"number\"},\"workdir\":{\"description\":\"Working directory for this command. Defaults to the session workspace; a relative path is resolved against it.\",\"type\":\"string\"},\"run_in_background\":{\"description\":\"Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies.\",\"type\":\"boolean\"},\"timeoutAction\":{\"description\":\"What to do when a foreground command exceeds timeoutMs: background (default) moves it to a background job and returns its job id (do not start another copy); kill terminates and reaps the process group (SIGTERM then SIGKILL after grace) and returns timeout output.\",\"enum\":[\"background\",\"kill\"],\"type\":\"string\"}},\"required\":[\"description\",\"command\"]}"
+  },
+  {
+    "name": "skill",
+    "description": "Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The exact skill name from the available skills list.\",\"type\":\"string\"}},\"required\":[\"name\"]}"
+  },
+  {
+    "name": "todo_write",
+    "description": "Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"todos\":{\"type\":\"array\",\"description\":\"The COMPLETE task list, replacing any previous list.\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"content\":{\"description\":\"What the task is — a short imperative line.\",\"type\":\"string\"},\"status\":{\"description\":\"pending (not started) | in_progress (now) | completed (done).\",\"enum\":[\"pending\",\"in_progress\",\"completed\"],\"type\":\"string\"}},\"required\":[\"content\",\"status\"]}}},\"required\":[\"todos\"]}"
+  },
+  {
+    "name": "read_skill_ref",
+    "description": "Reads a reference or markdown file of a skill (`references/...`, `SKILL.md`), whole or a line range, when full reference details are needed beyond `skill`.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"skill\":{\"description\":\"Exact skill name from the available skills list\",\"type\":\"string\"},\"file\":{\"description\":\"File relative to the skill folder, e.g. references/foo.md or SKILL.md (default SKILL.md when omitted)\",\"type\":\"string\"},\"start_line\":{\"description\":\"1-indexed first line (optional)\",\"type\":\"integer\"},\"end_line\":{\"description\":\"1-indexed last line, inclusive (optional)\",\"type\":\"integer\"}},\"required\":[\"skill\"]}"
+  },
+  {
+    "name": "job_output",
+    "description": "Read a background job: output since the previous read for stream jobs, or the result of a finished final-output job.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"job_id\":{\"description\":\"Job id returned by the tool that started the background work.\",\"type\":\"string\"},\"wait\":{\"description\":\"Block until the job finishes or the timeout expires; a timed-out wait leaves the job running. Defaults to false.\",\"type\":\"boolean\"},\"timeout_ms\":{\"description\":\"Max wait in milliseconds with wait: true. Defaults to and is capped by configuration.\",\"type\":\"number\"}},\"required\":[\"job_id\"]}"
+  },
+  {
+    "name": "job_list",
+    "description": "List your background jobs (running and finished) with their ids, kinds, and statuses.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{}}"
+  },
+  {
+    "name": "job_kill",
+    "description": "Request cancellation of a running background job.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"job_id\":{\"description\":\"Job id returned by the tool that started the background work.\",\"type\":\"string\"},\"reason\":{\"description\":\"Optional short reason, recorded in the log and forwarded to the job.\",\"type\":\"string\"}},\"required\":[\"job_id\"]}"
+  },
+  {
+    "name": "get_goal",
+    "description": "Read the current session goal, including the id and revision that update_goal requires.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{}}"
+  },
+  {
+    "name": "create_goal",
+    "description": "Create a persisted goal that keeps this session working across automatic continuation rounds. Use it when the direct human request is a long-running objective, even if the user did not say \"goal\"; not for single-turn work.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"objective\":{\"description\":\"The concrete completion objective inferred from the direct human request.\",\"type\":\"string\"},\"max_goal_rounds\":{\"description\":\"Optional positive safe-integer limit on automatic continuation rounds.\",\"type\":\"number\"}},\"required\":[\"objective\"]}"
+  },
+  {
+    "name": "update_goal",
+    "description": "Update the current goal.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"goal_id\":{\"description\":\"Exact id returned by get_goal.\",\"type\":\"string\"},\"revision\":{\"description\":\"Exact positive revision returned by get_goal.\",\"type\":\"number\"},\"action\":{\"type\":\"string\",\"enum\":[\"edit\",\"pause\",\"resume\",\"complete\",\"blocked\"],\"description\":\"edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.\"},\"objective\":{\"description\":\"Replacement objective; valid only with action edit.\",\"type\":\"string\"},\"max_goal_rounds\":{\"description\":\"Replacement cap; valid only with action edit.\",\"type\":\"number\"},\"blocked_reason\":{\"description\":\"Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.\",\"type\":\"string\"}},\"required\":[\"goal_id\",\"revision\",\"action\"]}"
+  },
+  {
+    "name": "present",
+    "description": "Declare existing files as final deliverables for the user. Use it when the user needs a separate file, especially Office documents, spreadsheets, and slide decks; prefer your final response when that suffices. The user opens the current files; their contents are not copied.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"files\":{\"type\":\"array\",\"description\":\"Usually the 1-2 most important deliverables; at most 4 per call.\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"path\":{\"description\":\"Path of an existing regular file. Relative paths use the Session working directory.\",\"type\":\"string\"},\"description\":{\"description\":\"Brief description for the user.\",\"type\":\"string\"}},\"required\":[\"path\"]}}},\"required\":[\"files\"]}"
+  },
+  {
+    "name": "working_directory",
+    "description": "Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"cd\":{\"description\":\"Existing directory to enter. Omit to read the current directory.\",\"type\":\"string\"}}}"
+  },
+  {
+    "name": "read_image",
+    "description": "Read a PNG/JPEG/WebP/GIF file and return the image itself. Large images are downscaled automatically; do not install image libraries or create thumbnails to inspect an image.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"file_path\":{\"description\":\"Path to the image file, resolved by the filesystem backend.\",\"type\":\"string\"}},\"required\":[\"file_path\"]}"
+  },
+  {
+    "name": "web_fetch",
+    "description": "Fetch the content of a specific HTTP(S) URL and return it decoded to text.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"url\":{\"description\":\"The HTTP(S) URL to fetch.\",\"type\":\"string\"}},\"required\":[\"url\"]}"
+  },
+  {
+    "name": "web_search",
+    "description": "Search the web for current information. Returns an optional summary answer and a list of source URLs.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"queries\":{\"description\":\"1–4 search queries; their results are merged.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"queries\"]}"
+  },
+  {
+    "name": "ask_user_question",
+    "description": "Ask the user a concise question when you need confirmation, a choice, or missing information before proceeding.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"questions\":{\"type\":\"array\",\"description\":\"Questions to ask the user before continuing.\",\"items\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"Stable id for this question; echoed in the answer.\"},\"question\":{\"type\":\"string\",\"description\":\"The specific question to ask the user.\"},\"header\":{\"type\":\"string\",\"description\":\"Optional short heading for the question, such as \\\"Confirm\\\" or \\\"Choose Mode\\\".\"},\"options\":{\"type\":\"array\",\"description\":\"Optional choices to show the user. If you recommend one, put it first and append \\\"(Recommended)\\\" to that label.\",\"items\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"label\":{\"type\":\"string\",\"description\":\"Short user-facing option label.\"},\"description\":{\"type\":\"string\",\"description\":\"One sentence explaining the tradeoff or impact.\"}},\"required\":[\"label\"]}},\"multi_select\":{\"type\":\"boolean\",\"description\":\"Whether the user may select more than one option. Defaults to false.\"}},\"required\":[\"id\",\"question\"]}}},\"required\":[\"questions\"]}"
+  },
+  {
+    "name": "str_replace_editor",
+    "description": "Custom editing tool for viewing, creating and editing files\n* State is persistent across command calls and discussions with the user\n* If `path` is a file, `view` displays the result of applying `cat -n`. If `path` is a directory, `view` lists non-hidden files and directories up to 2 levels deep\n* The `create` command cannot be used if the specified `path` already exists as a file\n* If a `command` generates a long output, it will be truncated and marked with `<response clipped>`\n* A null placeholder for a parameter unused by the selected command is treated as omitted. Required parameters still need values; omit `str_replace.new_str` rather than setting it to null when deleting a match\n\nNotes for using the `str_replace` command:\n* The `old_str` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!\n* If the `old_str` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in `old_str` to make it unique\n* The `new_str` parameter should contain the edited lines that should replace the `old_str`",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`.\",\"enum\":[\"view\",\"create\",\"str_replace\",\"insert\"]},\"path\":{\"type\":\"string\",\"description\":\"Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`.\"},\"file_text\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter.\"},\"insert_line\":{\"oneOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"description\":\"Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter.\"},\"new_str\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter.\"},\"old_str\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter.\"},\"view_range\":{\"oneOf\":[{\"type\":\"array\",\"items\":{\"type\":\"integer\"}},{\"type\":\"null\"}],\"description\":\"Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file.\"}},\"required\":[\"command\",\"path\"]}"
+  },
+  {
+    "name": "terminal_open",
+    "description": "Create a persistent, owner-isolated terminal session from a registered backend type. Use this for shell or REPL state that must survive across tool calls.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"description\":\"Registered terminal backend type, usually \\\"shell\\\".\"},\"name\":{\"type\":\"string\",\"description\":\"Optional owner-local display name such as \\\"main\\\" or \\\"gdb\\\".\"},\"cwd\":{\"type\":\"string\",\"description\":\"Initial working directory, relative to the Session current directory when not absolute.\"}},\"required\":[\"type\"]}"
+  },
+  {
+    "name": "terminal_send",
+    "description": "Send text to a persistent terminal. By default Enter is submitted and the call waits for a prompt, stdin wait, output silence, timeout, or session exit. Background mode returns a job id for job_output/job_kill.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"sessionId\":{\"type\":\"string\",\"description\":\"Terminal session id returned by terminal_open or terminal_list.\"},\"text\":{\"type\":\"string\",\"description\":\"UTF-8 text to write to the terminal.\"},\"submit\":{\"type\":\"boolean\",\"description\":\"Submit Enter after text (default true). Set false for control characters or incomplete REPL input.\"},\"run_in_background\":{\"type\":\"boolean\",\"description\":\"Return a job id immediately; collect with job_output or stop with job_kill.\"}},\"required\":[\"sessionId\",\"text\"]}"
+  },
+  {
+    "name": "terminal_read",
+    "description": "Read a bounded page of retained output from a persistent terminal without sending input.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"sessionId\":{\"type\":\"string\",\"description\":\"Terminal session id.\"},\"offset\":{\"type\":\"number\",\"description\":\"Newest-relative line offset (default 0).\"},\"count\":{\"type\":\"number\",\"description\":\"Requested line count (default 500; backend caps apply).\"}},\"required\":[\"sessionId\"]}"
+  },
+  {
+    "name": "terminal_signal",
+    "description": "Send an allowed signal to the current foreground process group of a persistent terminal.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"sessionId\":{\"type\":\"string\",\"description\":\"Terminal session id.\"},\"signal\":{\"type\":\"string\",\"description\":\"Signal to deliver. Shell-targeted SIGKILL is rejected; use terminal_close.\",\"enum\":[\"SIGINT\",\"SIGTERM\",\"SIGKILL\",\"SIGTSTP\",\"SIGHUP\"]}},\"required\":[\"sessionId\",\"signal\"]}"
+  },
+  {
+    "name": "terminal_close",
+    "description": "Close one persistent terminal and wait until its captured owned process tree is gone.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"sessionId\":{\"type\":\"string\",\"description\":\"Terminal session id.\"}},\"required\":[\"sessionId\"]}"
+  },
+  {
+    "name": "terminal_list",
+    "description": "List persistent terminal sessions owned by the current agent.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{}}"
+  },
+  {
+    "name": "load_workspace_dependencies",
+    "description": "Get absolute paths to bundled Python and library directories, plus bundled Python distribution versions. Node.js and pnpm paths are included when the payload provides them. Python includes numpy, pandas, python-docx, python-pptx, openpyxl, Pillow, lxml, and XlsxWriter. Use these libraries for Office files unless the user or workspace instructions select another environment. When Node.js and pnpm paths are returned, run pnpm with that Node executable and pnpm script path. This does not change PATH or package-manager settings.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{}}"
+  },
+  {
+    "name": "subagent",
+    "description": "Delegate a self-contained task to a subagent (a separate agent that works in its own context) to offload focused, independent work — research, a scoped implementation, an analysis — so it does not consume this conversation's context. The subagent returns its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its id. The runtime notifies you when it finishes. The child reports results with `send_message`; use `send_message` to steer it while running or continue its conversation after it finishes. Child LLM selection is optional. Omit `provider`, `model`, and `reasoning_effort` to use configured child defaults and inherit compatible missing values from the parent Agent. Supply `provider` and `model` together after using `list_subagent_models` to inspect advertised routes and efforts. Changing the effective route without naming an effort uses the selected model's default effort.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"cwd\":{\"type\":\"string\",\"description\":\"Initial child working directory. Relative paths use your current directory; omitted inherits it. Later directory changes in either agent are independent.\"},\"description\":{\"type\":\"string\",\"description\":\"A short (3-5 word) description of the delegated task, for display.\"},\"prompt\":{\"type\":\"string\",\"description\":\"The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs.\"},\"provider\":{\"type\":\"string\",\"description\":\"LLM provider route for the child. Supply together with model; omit both to use configured child defaults or inherit the parent route.\"},\"model\":{\"type\":\"string\",\"description\":\"Model id interpreted by provider. Supply together with provider; omit both to use configured child defaults or inherit the parent route.\"},\"reasoning_effort\":{\"type\":\"string\",\"description\":\"Adapter-owned reasoning effort for the effective child route. Omit to inherit a compatible configured/parent effort or use a newly selected model's default.\"}},\"required\":[\"description\",\"prompt\"]}"
+  },
+  {
+    "name": "subagent_fork",
+    "description": "Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its id. The runtime notifies you when it finishes. The child reports results with `send_message`; use `send_message` to steer it while running or continue its conversation after it finishes.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"cwd\":{\"type\":\"string\",\"description\":\"Initial child working directory. Relative paths use your current directory; omitted inherits it. Later directory changes in either agent are independent.\"},\"description\":{\"type\":\"string\",\"description\":\"A short (3-5 word) description of the delegated task, for display.\"},\"prompt\":{\"type\":\"string\",\"description\":\"The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new.\"}},\"required\":[\"description\",\"prompt\"]}"
+  },
+  {
+    "name": "list_agents",
+    "description": "List subagents you started, with their ids, labels, and status. running means it is working; inactive means it is not currently working. You will be notified when a subagent finishes; there is no need to keep checking its status. Use send_message to continue the conversation.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"scope\":{\"type\":\"string\",\"description\":\"children (default) lists direct children, which accept send_message in any status. descendants lists the whole tree below you with each entry's parent session id and depth; entries deeper than 1 accept only interrupt_agent.\",\"enum\":[\"children\",\"descendants\"]}}}"
+  },
+  {
+    "name": "send_message",
+    "description": "Send a message to an agent. A working agent receives it at its next step; an idle agent starts a new turn with it. Returns delivery confirmation, not the agent's answer.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"agent_id\":{\"type\":\"string\",\"description\":\"The agent id of your direct continuable child, or your direct parent when you are a resident continuable child.\"},\"message\":{\"type\":\"string\",\"description\":\"The message to deliver to the agent.\"}},\"required\":[\"agent_id\",\"message\"]}"
+  },
+  {
+    "name": "interrupt_agent",
+    "description": "Ask a subagent to stop its current work. This call returns without waiting for it to stop. You can continue a local direct child's conversation later with send_message. External executions stop permanently and cannot receive follow-ups. Subagents it started will keep running.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"agent_id\":{\"type\":\"string\",\"description\":\"The id of an agent created under you: your direct child or a deeper descendant.\"}},\"required\":[\"agent_id\"]}"
+  },
+  {
+    "name": "list_subagent_models",
+    "description": "Discover LLM routes for subagents without changing the current Agent. Call with no arguments to list registered providers, with `provider` to list its advertised models, or with `provider` and `model` to inspect that exact model and its reasoning efforts. Catalog membership is advisory: an adapter may accept an unlisted model id. Use the returned ids with a delegation tool's `provider`, `model`, and `reasoning_effort` fields.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"provider\":{\"type\":\"string\",\"description\":\"Registered LLM provider id. Omit to list providers.\"},\"model\":{\"type\":\"string\",\"description\":\"Exact model id to inspect. Requires provider; omit to list that provider's advertised models.\"}}}"
+  },
+  {
+    "name": "workflow",
+    "description": "Run a JavaScript workflow script that orchestrates subagents at scale. Use this for work that fans out across many independent pieces — an audit over many files, a migration, multi-angle research, adversarial verification of findings — where you write the orchestration as a script instead of delegating turn by turn.\n\nScript-body hooks:\n- `agent(prompt, opts?): Promise<any>` — run one subagent to completion. Without `opts.schema` it resolves to the child's final text; with `opts.schema` (an object-rooted JSON Schema using ONLY type/properties/required/additionalProperties/items/enum/const/oneOf) it resolves to the validated object. Resolves `null` when the child fails (filter with `.filter(Boolean)`). Other opts: `label` (display), `phase` (progress group), and independent `provider`/`model` LLM target overrides.\n- `pipeline(items, ...stages): Promise<any[]>` — run each item through the stages independently with NO barrier between stages (prefer this for multi-stage work). Each stage receives `(prev, item, index)`. A stage throw drops that ITEM to `null` and skips its remaining stages.\n- `parallel(thunks): Promise<any[]>` — run zero-argument functions concurrently and await ALL of them (a barrier; use only when a stage genuinely needs every prior result together). A throwing thunk resolves to `null`.\n- `phase(title)` — start a progress phase; `log(message)` — narrate progress; `args` — the tool call's `args` input, verbatim.\n\nMisused hooks (bad arguments, unknown options, unsupported schemas, tripped caps) end the whole script instead of producing `null`. The script has no filesystem, network, timer, or Node.js APIs; the agents do the work.",
+    "parameters_json": "{\"type\":\"object\",\"properties\":{\"script\":{\"type\":\"string\",\"description\":\"The plain JavaScript body, not TypeScript and without an `export const meta` statement; top-level await is allowed. End with `return <value>`; the JSON-serializable value is this tool's result.\"},\"meta\":{\"type\":\"object\",\"description\":\"The workflow identity as plain JSON, not code.\",\"additionalProperties\":true,\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"Short kebab-case workflow name.\"},\"description\":{\"type\":\"string\",\"description\":\"One-line description of what the workflow does.\"},\"whenToUse\":{\"type\":\"string\",\"description\":\"Optional guidance on when this workflow applies.\"},\"phases\":{\"type\":\"array\",\"description\":\"Optional phase declarations matched by phase() calls.\",\"items\":{\"type\":\"object\",\"additionalProperties\":true,\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"The phase title phase() calls match by exact string.\"},\"detail\":{\"type\":\"string\",\"description\":\"Optional one-line description of the phase.\"},\"provider\":{\"type\":\"string\",\"description\":\"Optional provider override this phase is expected to use.\"},\"model\":{\"type\":\"string\",\"description\":\"Optional model override this phase is expected to use.\"}},\"required\":[\"title\"]}}},\"required\":[\"name\",\"description\"]},\"args\":{\"type\":\"object\",\"description\":\"Optional JSON input exposed to the script as the `args` global (wrap a bare list as a field, e.g. {\\\"files\\\": [...]}).\",\"additionalProperties\":true},\"run_in_background\":{\"type\":\"boolean\",\"description\":\"Run as a background job: return a job id immediately instead of waiting; the return value arrives with the completion notice.\"}},\"required\":[\"script\",\"meta\"]}"
+  },
+  {
+    "name": "draw_table",
+    "description": "Draw a native table card in the chat UI for structured tabular data instead of writing a Markdown pipe table. Supply columns (1-12 non-blank labels), rows (1-100 arrays of string or number cells, each exactly columns.length cells) and optional title. Returns a short confirmation; the user sees the rendered table card directly.",
+    "parameters_json": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"title\":{\"description\":\"Optional short table heading shown above the grid.\",\"type\":\"string\"},\"columns\":{\"description\":\"1 to 12 non-blank column labels in display order.\",\"items\":{\"maxLength\":200,\"type\":\"string\"},\"maxItems\":12,\"minItems\":1,\"type\":\"array\"},\"rows\":{\"description\":\"1 to 100 data rows; every row must contain exactly columns.length cells, each a string or a number.\",\"items\":{\"items\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"number\"}]},\"type\":\"array\"},\"maxItems\":100,\"minItems\":1,\"type\":\"array\"}},\"required\":[\"columns\",\"rows\"]}"
+  },
+  {
+    "name": "NotebookEdit",
+    "description": "Edit cells in a Jupyter notebook (.ipynb). Modes: replace (default) replaces the source of the cell targeted by cell_id and clears saved outputs and execution count on code cells; insert adds a new cell after the target cell_id, or at the start of the notebook when cell_id is omitted, and requires cell_type (code or markdown); delete removes the cell with cell_id. Requires notebook_path and new_source. Refuses non-UTF-8 files and never executes notebook code.",
+    "parameters_json": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"notebook_path\":{\"description\":\"Absolute or workspace-relative path to the Jupyter notebook file.\",\"type\":\"string\"},\"cell_id\":{\"description\":\"Target cell identifier (required for replace and delete; omit on insert to add at the start).\",\"type\":\"string\"},\"new_source\":{\"description\":\"Replacement or inserted cell source text; pass an empty string for delete.\",\"type\":\"string\"},\"cell_type\":{\"description\":\"Type of the new cell, required for insert.\",\"enum\":[\"code\",\"markdown\"],\"type\":\"string\"},\"edit_mode\":{\"default\":\"replace\",\"description\":\"replace overwrites target source (default), insert adds after target or at start, delete removes target.\",\"enum\":[\"replace\",\"insert\",\"delete\"],\"type\":\"string\"}},\"required\":[\"notebook_path\",\"new_source\"]}"
+  },
+  {
+    "name": "ReportFindings",
+    "description": "Report code-review findings to the user in a structured list, ordered most-severe first, at most 32 per call (an empty findings array is valid when no findings survived verification). Each finding requires file (repo-relative path), summary, and failure_scenario, plus optional 1-indexed line, short_summary (at most 60 characters), category, severity, verdict, and outcome. Pass optional level (low, medium, high, xhigh, max) for the review effort level. Returns a compact count of reported findings.",
+    "parameters_json": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"level\":{\"description\":\"Optional effort level at which findings were produced.\",\"enum\":[\"low\",\"medium\",\"high\",\"xhigh\",\"max\"],\"type\":\"string\"},\"findings\":{\"type\":\"array\",\"maxItems\":32,\"description\":\"Findings ordered most-severe first, at most 32 per call; empty when none survived.\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"file\":{\"description\":\"Repo-relative path of the file the finding points to.\",\"type\":\"string\"},\"line\":{\"description\":\"Optional 1-indexed line number (minimum 1).\",\"type\":\"number\"},\"summary\":{\"description\":\"Statement of the defect or observation.\",\"type\":\"string\"},\"failure_scenario\":{\"description\":\"Concrete input or state that produces the failure.\",\"type\":\"string\"},\"short_summary\":{\"description\":\"Short label of at most 60 characters.\",\"maxLength\":60,\"type\":\"string\"},\"category\":{\"description\":\"Optional short kebab-case category slug.\",\"type\":\"string\"},\"severity\":{\"description\":\"Optional severity classification.\",\"enum\":[\"important\",\"pre_existing\",\"nit\"],\"type\":\"string\"},\"verdict\":{\"description\":\"Verification verdict when a verify pass ran.\",\"enum\":[\"CONFIRMED\",\"PLAUSIBLE\"],\"type\":\"string\"},\"outcome\":{\"description\":\"Outcome recorded when re-reporting after applying fixes.\",\"enum\":[\"fixed\",\"skipped\",\"no_change_needed\"],\"type\":\"string\"}},\"required\":[\"file\",\"summary\",\"failure_scenario\"]}}},\"required\":[\"findings\"]}"
+  }
+]

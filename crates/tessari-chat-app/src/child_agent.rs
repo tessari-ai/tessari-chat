@@ -25,6 +25,7 @@ pub(crate) struct ChildContext {
     pub mode: ComposerMode,
     pub owner: String,
     pub cancel: Arc<AtomicBool>,
+    pub ui_panel_port: Option<tessari_chat_infrastructure::tools::uipanel::SharedUiPanelPort>,
     pub parent_history: Vec<ChatMessage>,
     pub skill_roots: Vec<PathBuf>,
     pub providers: Vec<SubProviderInfo>,
@@ -222,8 +223,12 @@ pub(crate) async fn run_child_agent_turn(
                 let roots = ctx.skill_roots.clone();
                 let owner_s = child_owner.to_string();
                 let tool_cancel = std::sync::Arc::clone(&cancel_arc);
+                let ui_port_for_child_call = ctx.ui_panel_port.clone();
+                let ui_owner_for_child_call = ctx.owner.clone();
                 let join = tokio::task::spawn_blocking(move || {
                     let tctx = ToolSessionContext {
+                        ui_panel_port: ui_port_for_child_call,
+                        ui_owner_chat_id: Some(ui_owner_for_child_call.as_str()),
                         owner: Some(owner_s.as_str()),
                         image_route: None,
                         goal_authority: GoalAuthority::DirectHuman,

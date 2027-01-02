@@ -248,6 +248,8 @@ fn cd_relative_read_and_skill_root_read_only_confinement() {
         Some(&ws_s),
         &extra,
         &super::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("cd-test"),
             image_route: None,
             goal_authority: super::GoalAuthority::DirectHuman,
@@ -271,6 +273,8 @@ fn cd_relative_read_and_skill_root_read_only_confinement() {
         Some(&new_wd),
         &extra,
         &super::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("cd-test"),
             image_route: None,
             goal_authority: super::GoalAuthority::DirectHuman,
@@ -293,6 +297,8 @@ fn cd_relative_read_and_skill_root_read_only_confinement() {
         Some(&new_wd),
         &extra,
         &super::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("cd-test"),
             image_route: None,
             goal_authority: super::GoalAuthority::DirectHuman,
@@ -312,6 +318,8 @@ fn cd_relative_read_and_skill_root_read_only_confinement() {
         Some(&new_wd),
         &extra,
         &super::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("cd-test"),
             image_route: None,
             goal_authority: super::GoalAuthority::DirectHuman,
@@ -331,6 +339,8 @@ fn cd_relative_read_and_skill_root_read_only_confinement() {
         Some(&new_wd),
         &extra,
         &super::ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("cd-test"),
             image_route: None,
             goal_authority: super::GoalAuthority::DirectHuman,

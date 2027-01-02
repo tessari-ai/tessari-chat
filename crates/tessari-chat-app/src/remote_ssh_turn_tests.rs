@@ -12,11 +12,11 @@ use tessari_chat_types::{RemoteTarget, SshHostDraft};
 use super::remote_test_support::{fake_arc, non_bash_tool_names, FakeSshTransport};
 
 #[test]
-fn sh3_tool_specs_exact_39_and_parity_matrix_all_match() {
+fn sh3_tool_specs_exact_42_and_parity_matrix_all_match() {
     let specs = tool_specs();
-    assert_eq!(specs.len(), 39, "expected 39 offered schemas");
+    assert_eq!(specs.len(), 42, "expected 42 offered schemas");
     let live_names: BTreeSet<String> = specs.iter().map(|s| s.name.clone()).collect();
-    assert_eq!(live_names.len(), 39);
+    assert_eq!(live_names.len(), 42);
     let matrix_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../.bgv/reports/2026-12-26-goal013-remote-tool-parity-matrix.md");
     let matrix = fs::read_to_string(&matrix_path).unwrap_or_else(|e| panic!("read matrix: {e}"));
@@ -50,11 +50,23 @@ fn sh3_tool_specs_exact_39_and_parity_matrix_all_match() {
             );
         }
     }
-    assert_eq!(matrix_names, live_names);
+    let mut live_baseline = live_names.clone();
+    for ui_tool in ["sidebar_control", "open_file_in_panel", "browser_control"] {
+        assert!(
+            live_baseline.remove(ui_tool),
+            "{ui_tool} must be present in live tools after T-27"
+        );
+    }
+    assert_eq!(
+        live_baseline.len(),
+        39,
+        "original 39 baseline tools must remain live"
+    );
+    assert_eq!(matrix_names, live_baseline);
 }
 
 #[tokio::test]
-async fn sh3_execute_remote_ssh_tool_pure_dispatch_and_all_38_refusals() {
+async fn sh3_execute_remote_ssh_tool_pure_dispatch_and_all_41_refusals() {
     let storage = Storage::in_memory()
         .await
         .unwrap_or_else(|e| panic!("mem storage: {e}"));
@@ -174,7 +186,7 @@ async fn sh3_execute_remote_ssh_tool_pure_dispatch_and_all_38_refusals() {
     }
 
     let names = non_bash_tool_names();
-    assert_eq!(names.len(), 38);
+    assert_eq!(names.len(), 41);
     for name in &names {
         let out = crate::remote_turn::execute_remote_ssh_tool(
             name,
@@ -190,6 +202,6 @@ async fn sh3_execute_remote_ssh_tool_pure_dispatch_and_all_38_refusals() {
     assert_eq!(
         fake.call_count(),
         1,
-        "38 unsupported tools called transport"
+        "41 unsupported tools called transport"
     );
 }

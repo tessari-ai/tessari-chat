@@ -190,7 +190,7 @@ fn skills_note_renders_dsh_available_skills_catalog() {
 #[test]
 fn every_offered_tool_schema_has_a_specific_monochrome_svg_icon() {
     let specs = tessari_chat_infrastructure::tools::tool_specs();
-    assert_eq!(specs.len(), 39);
+    assert_eq!(specs.len(), 42);
     for spec in specs {
         let stem = tessari_chat_ui::tool_icons::icon_asset_for_tool(&spec.name);
         assert_ne!(stem, "tool", "{} must map to a specific icon", spec.name);

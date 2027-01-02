@@ -12,11 +12,11 @@ use tessari_chat_ui::views::ChatStore;
 use tessari_chat_ui::{ComposerEffort, ComposerMode};
 
 #[tokio::test]
-async fn mcp_loop_big_output_untrusted_bounded_and_unknown_route_and_specs_39() {
+async fn mcp_loop_big_output_untrusted_bounded_and_unknown_route_and_specs_42() {
     assert_eq!(
         tool_specs().len(),
-        39,
-        "built-in tool_specs() must remain 39"
+        42,
+        "built-in tool_specs() must equal 42"
     );
     // GOAL-020 C06 (B2): big MCP outputs now project to bounded <=8 KiB inline head+tail
     // with full pre-projection MCP session text preserved verbatim in a spill file.

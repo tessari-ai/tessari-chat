@@ -39,8 +39,8 @@ fn b2_schemas_match_dsh_names_orders_descriptions_and_required() {
     let specs = super::tool_specs();
     assert_eq!(
         specs.len(),
-        39,
-        "35 dsh + read_skill_ref + draw_table + NotebookEdit + ReportFindings = 39"
+        42,
+        "35 dsh + read_skill_ref + draw_table + NotebookEdit + ReportFindings + 3 UI panel tools = 42"
     );
 
     let by_name = |n: &str| {

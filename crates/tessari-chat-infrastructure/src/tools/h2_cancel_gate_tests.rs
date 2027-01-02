@@ -78,6 +78,8 @@ fn bash_foreground_stops_group_and_returns_within_2s_of_cancel() {
     // bgv-allow(raw-thread-spawn): test worker running blocking execute_tool_session (blocking child I/O, not CPU parallelism) to prove cancel unblocks it.
     std::thread::spawn(move || {
         let ctx = ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some("h2-cancel-bash"),
             image_route: None,
             goal_authority: GoalAuthority::DirectHuman,
@@ -128,6 +130,8 @@ fn job_output_wait_stops_within_2s_on_cancel_and_leaves_background_job_running()
     })
     .to_string();
     let ctx_bg = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(&owner),
         image_route: None,
         goal_authority: GoalAuthority::DirectHuman,
@@ -152,6 +156,8 @@ fn job_output_wait_stops_within_2s_on_cancel_and_leaves_background_job_running()
     // bgv-allow(raw-thread-spawn): test worker running blocking job_output wait (blocking Condvar I/O, not CPU parallelism) to prove cancel unblocks it.
     std::thread::spawn(move || {
         let ctx = ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some(&owner_worker),
             image_route: None,
             goal_authority: GoalAuthority::DirectHuman,
@@ -170,6 +176,8 @@ fn job_output_wait_stops_within_2s_on_cancel_and_leaves_background_job_running()
     let got = rx.recv_timeout(Duration::from_secs(2));
 
     let ctx_list = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(&owner),
         image_route: None,
         goal_authority: GoalAuthority::DirectHuman,
@@ -209,6 +217,8 @@ fn terminal_send_foreground_aborts_within_2500ms_on_cancel() {
     let wd = dir.to_string_lossy().to_string();
     let owner = format!("h2-term-owner-{}", std::process::id());
     let ctx_open = ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some(&owner),
         image_route: None,
         goal_authority: GoalAuthority::DirectHuman,
@@ -236,6 +246,8 @@ fn terminal_send_foreground_aborts_within_2500ms_on_cancel() {
     // bgv-allow(raw-thread-spawn): test worker running foreground terminal_send (blocking PTY I/O, not CPU parallelism) to prove cancel interrupts it.
     std::thread::spawn(move || {
         let ctx = ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner: Some(&owner_worker),
             image_route: None,
             goal_authority: GoalAuthority::DirectHuman,

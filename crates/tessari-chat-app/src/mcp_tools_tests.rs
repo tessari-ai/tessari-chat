@@ -54,8 +54,8 @@ fn mcp_tools_namespace_128_cap_and_builtin_non_collision() {
     let specs = tessari_chat_infrastructure::tools::tool_specs();
     assert_eq!(
         specs.len(),
-        39,
-        "built-in catalog tool_specs() must stay 39"
+        42,
+        "built-in catalog tool_specs() must equal 42"
     );
     let builtin: HashSet<String> = specs.iter().map(|s| s.name.clone()).collect();
     for srv in ["bash", "read", "mcp", "a.b"] {
@@ -160,7 +160,7 @@ fn mcp_tools_wire_offer_budget_by_mode_and_prompt_focus_control_arm() {
         .collect();
     assert_eq!(offered_tools_for_mode(ComposerMode::ChatOnly).len(), 0);
     assert_eq!(offered_tools_for_mode(ComposerMode::ReadOnly).len(), 24);
-    assert_eq!(offered_tools_for_mode(ComposerMode::AskFirst).len(), 39);
+    assert_eq!(offered_tools_for_mode(ComposerMode::AskFirst).len(), 42);
 
     let sources = vec![crate::mcp_tools::McpToolSource {
         server_id: "s".to_string(),
@@ -246,7 +246,7 @@ fn mcp_tools_wire_offer_budget_by_mode_and_prompt_focus_control_arm() {
                 <= if mode == ComposerMode::Auto {
                     crate::loop_guard::AUTO_TURN_TOOL_BUDGET
                 } else {
-                    39
+                    42
                 }
         );
     }
@@ -385,4 +385,34 @@ fn mcp_tools_disabled_tools_omitted_from_specs_budget_refilled_and_routes_kept()
     );
     assert_eq!(auto.specs.len(), 4, "Auto budget filled with enabled tools");
     assert!(!auto.specs.iter().any(|s| s.name.contains("tool_01")));
+}
+
+#[test]
+fn ui_panel_mode_offers_readonly_24_chatonly_0_askfirst_auto_42() {
+    assert_eq!(
+        offered_tools_for_mode(ComposerMode::ReadOnly).len(),
+        24,
+        "ReadOnly offer must stay 24 after T-27"
+    );
+    assert_eq!(
+        offered_tools_for_mode(ComposerMode::ChatOnly).len(),
+        0,
+        "ChatOnly offer must stay 0 after T-27"
+    );
+    assert_eq!(
+        offered_tools_for_mode(ComposerMode::AskFirst).len(),
+        42,
+        "AskFirst offer must be 42 after T-27"
+    );
+    assert_eq!(
+        offered_tools_for_mode(ComposerMode::Auto).len(),
+        42,
+        "Auto offer must be 42 after T-27"
+    );
+    for name in ["sidebar_control", "open_file_in_panel", "browser_control"] {
+        assert!(
+            !tessari_chat_infrastructure::tools::is_read_only(name),
+            "{name} must not be is_read_only"
+        );
+    }
 }

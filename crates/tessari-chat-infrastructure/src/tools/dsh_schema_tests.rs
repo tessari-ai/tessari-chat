@@ -121,9 +121,24 @@ fn tool_specs_offer_thirty_seven_tools_with_draw_table() {
     assert_eq!(dsh_only.len(), 35, "exact 35 dsh tools preserved");
     expected.sort_unstable();
     assert_eq!(
-        names, expected,
-        "offered tool names must be exact 35 dsh set + read_skill_ref + draw_table + NotebookEdit + ReportFindings"
+        names.len(),
+        42,
+        "offered catalog must contain 42 tools after T-27"
     );
+    let new_ui = ["sidebar_control", "open_file_in_panel", "browser_control"];
+    let mut baseline_live: Vec<&str> = names
+        .iter()
+        .copied()
+        .filter(|n| !new_ui.contains(n))
+        .collect();
+    baseline_live.sort_unstable();
+    assert_eq!(
+        baseline_live, expected,
+        "original 39 offered names excluding 3 UI panel tools must remain exact baseline set"
+    );
+    for u in new_ui {
+        assert!(names.contains(&u), "{u} must be offered after T-27");
+    }
 
     for s in &specs {
         let schema: serde_json::Value =

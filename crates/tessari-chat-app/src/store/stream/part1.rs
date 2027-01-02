@@ -13,6 +13,7 @@ impl StorageStore {
         skill: Option<(String, String)>,
     ) -> futures::stream::BoxStream<'static, std::result::Result<StreamEvent, String>> {
         let chats = self.services.chats.clone();
+        let ui_panel_bridge_for_tools = self.ui_panel_bridge.clone();
         let skills_service = self.services.skills.clone();
         let settings_service = self.services.settings.clone();
         let fallback = (self.engine.clone(), self.engine_id.clone());
@@ -1272,7 +1273,12 @@ impl StorageStore {
                             &eng_id,
                             &active_label,
                         );
+                        let child_ui_port: tessari_chat_infrastructure::tools::uipanel::SharedUiPanelPort =
+                            std::sync::Arc::new(crate::uipanelport::AppUiPanelPort::new(
+                                ui_panel_bridge_for_tools.clone(),
+                            ));
                         let child_ctx = crate::child_agent::ChildContext {
+                            ui_panel_port: Some(child_ui_port),
                             engine: engine.clone(),
                             engine_id: eng_id,
                             model: model.clone(),
@@ -1350,6 +1356,7 @@ impl StorageStore {
                         );
                         let authority_for_call = goal_authority.clone();
                         let cancel_for_tool = cancel.clone();
+                        let ui_bridge_for_call = ui_panel_bridge_for_tools.clone();
                         let join = tokio::task::spawn_blocking(move || {
 
                             if tessari_chat_infrastructure::tools::is_skill_tool(
@@ -1369,7 +1376,13 @@ impl StorageStore {
                                     deferred_notice: None,
                                 };
                             }
+                            let session_ui_port: tessari_chat_infrastructure::tools::uipanel::SharedUiPanelPort =
+                                std::sync::Arc::new(crate::uipanelport::AppUiPanelPort::new(
+                                    ui_bridge_for_call,
+                                ));
                             let ctx = tessari_chat_infrastructure::tools::ToolSessionContext {
+                                ui_panel_port: Some(session_ui_port),
+                                ui_owner_chat_id: Some(owner_for_call.as_str()),
                                 owner: Some(owner_for_call.as_str()),
                                 image_route: image_route_for_call,
                                 goal_authority: authority_for_call,

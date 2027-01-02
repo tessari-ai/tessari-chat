@@ -118,6 +118,7 @@ pub struct StorageServices {
 }
 pub struct StorageStore {
     services: StorageServices,
+    pub(crate) ui_panel_bridge: std::sync::Arc<tessari_chat_ui::uipanelbridge::UiPanelBridgeHandle>,
     ssh_hosts: Option<tessari_chat_storage::ssh_hosts::SshHostService>,
     plugins_service: Option<tessari_chat_storage::plugins::PluginsService>,
     plugins_root: PathBuf,

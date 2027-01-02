@@ -32,6 +32,8 @@ pub(super) fn unique_tmp(tag: &str) -> PathBuf {
 pub(super) fn exec_read_image(working_dir: &Path, args_json: &str) -> Result<String, String> {
     let store = tessari_chat_infrastructure::tools::shared_goal_store();
     let ctx = tessari_chat_infrastructure::tools::ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some("w5-read-image-test"),
         image_route: Some(tessari_chat_infrastructure::tools::ImageRouteInfo {
             model_label: "w5-vision-model".to_string(),

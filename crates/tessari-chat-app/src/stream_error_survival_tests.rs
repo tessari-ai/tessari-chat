@@ -329,7 +329,7 @@ fn w1ux_tool_search_load_all_keeps_tools_frozen_with_bounded_schemas() {
     );
     assert!(seen.len() >= 2, "expected 2 model rounds");
     let expected_total = tessari_chat_infrastructure::tools::tool_specs().len();
-    assert_eq!(expected_total, 39);
+    assert_eq!(expected_total, 42);
     let r1 = &seen[0];
     let r2 = &seen[1];
     assert_eq!(

@@ -82,6 +82,7 @@ pub mod tool_blocks;
 pub mod tool_diff;
 pub mod tool_icons;
 pub mod tool_presenters;
+pub mod uipanelbridge;
 pub mod user_questions;
 #[cfg(test)]
 mod w8c_tests;

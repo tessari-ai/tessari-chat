@@ -55,6 +55,8 @@ fn read_image_tool_search_load_all_names_match_shown_schemas_and_pool_dispatchab
     std::fs::create_dir_all(&dir).expect("mkdir audit");
     let goal_store = tessari_chat_infrastructure::tools::shared_goal_store();
     let ctx = tessari_chat_infrastructure::tools::ToolSessionContext {
+        ui_panel_port: None,
+        ui_owner_chat_id: None,
         owner: Some("w5-parity-audit-owner"),
         image_route: Some(tessari_chat_infrastructure::tools::ImageRouteInfo {
             model_label: "audit".to_string(),

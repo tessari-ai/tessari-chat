@@ -52,9 +52,9 @@ fn test_non_auto_modes_and_catalog_unchanged_and_explicit_tools_beat_web_priorit
     );
     assert_eq!(
         focus_tools_for_turn(ComposerMode::AskFirst, "web search").len(),
-        39
+        42
     );
-    assert_eq!(tessari_chat_infrastructure::tools::tool_specs().len(), 39);
+    assert_eq!(tessari_chat_infrastructure::tools::tool_specs().len(), 42);
 
     let explicit = focus_tools_for_turn(
         ComposerMode::Auto,

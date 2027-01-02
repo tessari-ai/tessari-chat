@@ -67,6 +67,7 @@ impl StorageStore {
         let lsp_managed_root =
             tessari_chat_constants::lsp_dir::lsp_root_from_engines_root(&engines_root);
         Self {
+            ui_panel_bridge: tessari_chat_ui::uipanelbridge::UiPanelBridgeHandle::shared(),
             mcp_manager,
             mcp_oauth_opener: Arc::new(open_mcp_oauth_browser),
             ssh_hosts: None,

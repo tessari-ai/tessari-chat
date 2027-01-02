@@ -4,7 +4,7 @@ use tessari_chat_infrastructure::tools::is_read_only;
 #[test]
 fn focus_auto_caps_budget_and_preserves_non_auto_modes_exactly() {
     let full_auto = offered_tools_for_mode(ComposerMode::Auto);
-    assert_eq!(full_auto.len(), 39);
+    assert_eq!(full_auto.len(), 42);
     let focused = focus_tools_for_turn(
         ComposerMode::Auto,
         "Create helper.py and app.py with write and read them back.",

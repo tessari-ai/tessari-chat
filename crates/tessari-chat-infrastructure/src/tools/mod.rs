@@ -131,6 +131,8 @@ pub struct ToolSessionContext<'a> {
     pub goal_authority: GoalAuthority,
     pub goal_store: &'a GoalStore,
     pub cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    pub ui_panel_port: Option<uipanel::SharedUiPanelPort>,
+    pub ui_owner_chat_id: Option<&'a str>,
 }
 
 /// Result of a session-scoped tool call plus optional side-channel effects.
@@ -193,6 +195,8 @@ pub fn execute_tool_with_owner(
         working_dir,
         extra_roots,
         &ToolSessionContext {
+            ui_panel_port: None,
+            ui_owner_chat_id: None,
             owner,
             image_route: None,
             goal_authority: GoalAuthority::DirectHuman,
@@ -256,6 +260,15 @@ pub fn execute_tool_session(
             }
         }
         "present" => ToolSessionOutcome::plain(present_wd_ops::execute_present_tool(&args, &roots)),
+        "sidebar_control" | "open_file_in_panel" | "browser_control" => {
+            ToolSessionOutcome::plain(uipanel::execute_ui_panel_tool(
+                name,
+                &args,
+                &roots,
+                ctx.ui_panel_port.as_ref(),
+                ctx.ui_owner_chat_id.or(ctx.owner).unwrap_or(""),
+            ))
+        }
         "draw_table" => ToolSessionOutcome::plain(table_op::execute_draw_table_tool(&args)),
         n @ ("NotebookEdit" | "ReportFindings") => notebook_edit_op::exec_ext(n, &args, &roots),
         "web_fetch" => ToolSessionOutcome::plain(web_fetch_op::execute_web_fetch_tool(&args)),
@@ -403,6 +416,25 @@ pub fn describe_call(name: &str, arguments_json: &str) -> String {
         return String::new();
     };
     let get_str = |key: &str| args.get(key).and_then(Value::as_str);
+    match name {
+        "sidebar_control" => {
+            let act = get_str("action").unwrap_or("action");
+            return format!("sidebar {act}").chars().take(120).collect();
+        }
+        "open_file_in_panel" => {
+            let p = get_str("path").unwrap_or("open");
+            return p.chars().take(120).collect();
+        }
+        "browser_control" => {
+            let act = get_str("action").unwrap_or("action");
+            let full = match get_str("url") {
+                Some(u) => format!("browser {act} {u}"),
+                None => format!("browser {act}"),
+            };
+            return full.chars().take(120).collect();
+        }
+        _ => {}
+    }
     let target = match name {
         "bash" | "shell" => get_str("description").or_else(|| get_str("command")),
         "read" | "write" | "edit" | "read_image" => get_str("file_path"),

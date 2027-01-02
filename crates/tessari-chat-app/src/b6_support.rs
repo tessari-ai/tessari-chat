@@ -78,6 +78,7 @@ pub fn run_rt<F: std::future::Future>(fut: F) -> F::Output {
 pub fn child_ctx(engine: Arc<dyn Engine>, owner: &str, mode: ComposerMode) -> ChildContext {
     let wd = std::env::temp_dir();
     ChildContext {
+        ui_panel_port: None,
         cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         engine,
         engine_id: EngineId::new("fake-engine"),
